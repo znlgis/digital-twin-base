@@ -162,7 +162,14 @@ public class GdalCliRunner {
      * @param purpose 用途（用于错误信息）
      * @return 标准输出
      */
-    String run(List<String> command, String purpose) {
+    /**
+     * 执行外部命令（通用入口，供 3D 转换等非 GDAL 工具复用）。
+     *
+     * @param command 命令与参数
+     * @param purpose 用途（用于错误提示）
+     * @return 标准输出
+     */
+    public String run(List<String> command, String purpose) {
         ProcessBuilder pb = new ProcessBuilder(command);
         pb.redirectErrorStream(false);
         log.debug("执行 GDAL 命令：{}", String.join(" ", command));
