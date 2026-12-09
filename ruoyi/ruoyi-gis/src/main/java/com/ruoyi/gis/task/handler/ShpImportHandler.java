@@ -121,7 +121,7 @@ public class ShpImportHandler implements TaskHandler {
         // 而 SHP/GeoJSON 的原始 ID（如 sample_poi.1）不是 UUID，直接入库会报
         // "invalid input syntax for type uuid"。原始 ID 保留到属性 source_id 便于溯源。
         context.progress(30, "归一要素标识");
-        int generated = normalizeFeatureUuids(normalized);
+        int generated = com.ruoyi.gis.spatial.FeatureUuidNormalizer.normalize(normalized);
         log.debug("任务 {} 要素标识归一：生成 {} 个 UUID", context.getTaskId(), generated);
 
         // 建表（动态 DDL）
