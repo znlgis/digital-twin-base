@@ -43,7 +43,7 @@ class SpatialIoServiceV1Test {
 
     @BeforeAll
     static void setUp() throws URISyntaxException {
-        service = new OguSpatialIoServiceImpl(new OguLayerConverter());
+        service = new OguSpatialIoServiceImpl(new OguLayerConverter(), new com.ruoyi.gis.spatial.impl.TransformService());
         var url = SpatialIoServiceV1Test.class.getClassLoader().getResource("spatial/" + SHP_NAME);
         assertThat(url).as("测试数据 %s 必须存在于 src/test/resources/spatial/", SHP_NAME).isNotNull();
         shpPath = Paths.get(url.toURI());

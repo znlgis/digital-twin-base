@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-layer-catalog",
+  "name": "图层目录",
+  "version": "0.1.0",
+  "description": "专题图层面板：图层目录树、分组、显隐与定位",
+  "author": "项目实施组",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "engines": ["maplibre", "cesium"]
+}

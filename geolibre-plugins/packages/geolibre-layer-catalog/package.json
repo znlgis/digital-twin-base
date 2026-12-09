@@ -1,0 +1,15 @@
+{
+  "name": "geolibre-layer-catalog",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GE-P01 专题图层面板：图层目录、分组、显隐、定位",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "8.0.0",
+    "typescript": "5.9.3"
+  }
+}

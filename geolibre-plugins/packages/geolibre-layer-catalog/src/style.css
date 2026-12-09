@@ -1,0 +1,12 @@
+/* GE-P01 面板样式 —— 选择器统一加 glp- 前缀，避免污染宿主 */
+.glp-catalog {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--text-primary, #303133);
+}
+
+.glp-catalog__empty {
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--text-secondary, #909399);
+}

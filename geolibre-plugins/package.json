@@ -1,0 +1,17 @@
+{
+  "name": "geolibre-plugins",
+  "private": true,
+  "version": "0.1.0",
+  "description": "数字孪生底座 GeoLibre 外部插件 monorepo（GE-P01~GE-P06）",
+  "type": "module",
+  "scripts": {
+    "build:all": "pnpm -r --filter=./packages/* run build",
+    "clean": "pnpm -r exec rm -rf dist",
+    "typecheck": "pnpm -r exec tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.0.0"
+  },
+  "packageManager": "pnpm@11.22.0"
+}

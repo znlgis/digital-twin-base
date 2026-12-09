@@ -36,8 +36,12 @@ public class OguSpatialIoServiceImpl implements SpatialIoService {
     /** OGU4J 图层模型转换器 */
     private final OguLayerConverter converter;
 
-    public OguSpatialIoServiceImpl(OguLayerConverter converter) {
+    /** 坐标转换服务 */
+    private final TransformService transformService;
+
+    public OguSpatialIoServiceImpl(OguLayerConverter converter, TransformService transformService) {
         this.converter = converter;
+        this.transformService = transformService;
     }
 
     @Override
@@ -111,12 +115,7 @@ public class OguSpatialIoServiceImpl implements SpatialIoService {
         if (layer == null) {
             throw new SpatialException(GisErrorCode.PARAM_MISSING, "图层数据不能为空");
         }
-        if (layer.getSrid() == targetWkid) {
-            return layer;
-        }
-        // P1 阶段（WBS-P103）：逐几何调用 CrsUtil.transform，4490 <-> 4326 <-> 3857
-        throw new SpatialException(GisErrorCode.TASK_EXECUTE_FAILED,
-                "坐标转换实现尚未接入（P1 阶段 WBS-P103 落地）");
+        return transformService.transform(layer, targetWkid);
     }
 
     @Override

@@ -1,43 +1,17 @@
 {
-  "_comment": "GeoLibre 部署能力策略 —— 开发环境。字段含义见解决方案 §4.8 与详细设计 §7.8。",
-  "_comment2": "运行时挂载到容器 /app/deployment/deployment.json，改策略仅需重启容器，无需重建镜像（L0 定制层）。",
-  "appName": "数字孪生底座",
-  "locale": "zh-CN",
-  "interface": {
-    "layout": "viewer",
-    "showWelcome": false,
-    "showExampleProjects": false,
-    "showHeaderMenu": true,
-    "showToolbar": true
-  },
-  "capabilities": {
-    "enabled": [
-      "map:view",
-      "map:navigate",
-      "layer:add",
-      "layer:style",
-      "layer:filter",
-      "feature:select",
-      "feature:draw",
-      "measure:length",
-      "measure:area",
-      "export:image",
-      "print:layout",
-      "project:save",
-      "project:load"
-    ],
-    "disabled": [
-      "data:upload-public",
-      "ai:tools",
-      "jupyter:run"
-    ]
-  },
-  "embedOrigins": [
-    "http://127.0.0.1:57058",
-    "http://localhost:57058",
-    "http://127.0.0.1:80",
-    "http://localhost"
+  "$schema": "./deployment.schema.json",
+  "version": 1,
+  "capabilities": [
+    "project:edit",
+    "data:add",
+    "processing:run",
+    "export:data"
   ],
+  "interface": {
+    "enabled": true,
+    "level": "advanced",
+    "lock": true
+  },
   "plugins": {
     "allowed": [
       "geolibre-layer-catalog",
@@ -50,14 +24,16 @@
     "blocked": [],
     "sideload": false
   },
-  "services": {
-    "catalog": [],
-    "tileBaseUrl": "/tiles",
-    "tilejsonBaseUrl": "/tilejson",
-    "terrainBaseUrl": "/terrain"
+  "sharing": {
+    "embedOrigins": [
+      "http://127.0.0.1:8081",
+      "http://localhost:8081",
+      "http://127.0.0.1",
+      "http://localhost"
+    ]
   },
   "branding": {
-    "primaryColor": "#1a5fb4",
-    "logoUrl": ""
+    "appName": "数字孪生底座",
+    "welcome": false
   }
 }
