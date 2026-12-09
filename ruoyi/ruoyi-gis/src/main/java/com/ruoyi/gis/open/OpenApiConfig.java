@@ -27,8 +27,8 @@ public class OpenApiConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(interceptor)
-                .addPathPatterns("/api/open/v1/**")
+                .addPathPatterns("/open/v1/**")
                 // 错误页与健康检查不需要签名
-                .excludePathPatterns("/api/open/v1/health");
+                .excludePathPatterns("/open/v1/health");
     }
 }

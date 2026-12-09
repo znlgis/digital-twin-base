@@ -108,7 +108,7 @@ public class SecurityConfig
                     // 不使用用户 JWT（详细设计 §6.12）。
                     // 这里 permitAll 只是放行到 OpenApiInterceptor，
                     // 签名校验、接口授权、限流都在那里完成——不是不鉴权。
-                    .requestMatchers("/api/open/v1/**").permitAll()
+                    .requestMatchers("/open/v1/**").permitAll()
                     // 除上面外的所有请求全部需要鉴权认证
                     .anyRequest().authenticated();
             })

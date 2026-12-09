@@ -39,7 +39,7 @@ import java.util.Map;
  * @author 项目实施组
  */
 @RestController
-@RequestMapping("/api/open/v1")
+@RequestMapping("/open/v1")
 public class OpenApiController extends BaseController {
 
     private static final Logger log = LoggerFactory.getLogger(OpenApiController.class);

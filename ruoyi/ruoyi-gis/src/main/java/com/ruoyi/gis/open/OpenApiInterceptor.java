@@ -134,13 +134,14 @@ public class OpenApiInterceptor implements HandlerInterceptor {
      * @return 权限串
      */
     String scopeOf(String method, String path) {
-        if (path.startsWith("/api/open/v1/auth/token")) return "open:auth";
-        if (path.startsWith("/api/open/v1/layers") && path.contains("/features")) {
+        // 服务端实际路径是 /open/v1/**（nginx 已剥掉 /api 前缀）
+        if (path.startsWith("/open/v1/auth/token")) return "open:auth";
+        if (path.startsWith("/open/v1/layers") && path.contains("/features")) {
             return "open:feature:list";
         }
-        if (path.startsWith("/api/open/v1/layers")) return "open:layer:list";
-        if (path.startsWith("/api/open/v1/spatial")) return "open:spatial:query";
-        if (path.startsWith("/api/open/v1/tasks")) {
+        if (path.startsWith("/open/v1/layers")) return "open:layer:list";
+        if (path.startsWith("/open/v1/spatial")) return "open:spatial:query";
+        if (path.startsWith("/open/v1/tasks")) {
             // 任务创建与任务查询是不同权限串，必须按方法区分
             return "POST".equalsIgnoreCase(method) ? "open:task:add" : "open:task:query";
         }
