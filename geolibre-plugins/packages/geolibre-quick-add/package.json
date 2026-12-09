@@ -1,0 +1,10 @@
+{
+  "name": "geolibre-quick-add",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GE-P03 快速上图插件",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": { "build": "vite build" },
+  "devDependencies": { "vite": "8.0.0", "typescript": "5.9.3" }
+}

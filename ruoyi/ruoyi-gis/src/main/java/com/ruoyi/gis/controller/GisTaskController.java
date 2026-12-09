@@ -40,6 +40,24 @@ public class GisTaskController extends BaseController {
     }
 
     /**
+     * 分页查询任务（API-402）。
+     *
+     * @param taskType 类型过滤
+     * @param status   状态过滤
+     * @param pageNum  页码
+     * @param pageSize 每页条数
+     * @return 分页结果
+     */
+    @PreAuthorize("@ss.hasPermi('gis:task:list')")
+    @GetMapping("/page")
+    public AjaxResult page(@RequestParam(required = false) String taskType,
+                           @RequestParam(required = false) String status,
+                           @RequestParam(defaultValue = "1") int pageNum,
+                           @RequestParam(defaultValue = "20") int pageSize) {
+        return success(taskService.selectTaskPage(taskType, status, pageNum, pageSize));
+    }
+
+    /**
      * 创建任务（内部调用，供导入接口复用）。
      *
      * @param task 任务

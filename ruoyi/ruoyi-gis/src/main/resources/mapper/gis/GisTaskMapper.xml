@@ -131,6 +131,24 @@
            and retry_count &lt; 3
     </update>
 
+    <select id="selectTaskPage" resultMap="GisTaskResult">
+        <include refid="selectTaskVo"/>
+        <where>
+            <if test="taskType != null and taskType != ''">and task_type = #{taskType}</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+        </where>
+        order by task_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countTask" resultType="java.lang.Integer">
+        select count(*) from gis_task
+        <where>
+            <if test="taskType != null and taskType != ''">and task_type = #{taskType}</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+        </where>
+    </select>
+
     <select id="countByStatus" resultType="java.lang.Integer">
         select count(*) from gis_task where status = #{status}
     </select>

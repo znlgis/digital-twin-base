@@ -103,6 +103,35 @@ public class GisTaskService {
     }
 
     /**
+     * 分页查询任务（API-402）。
+     *
+     * @param taskType 类型过滤
+     * @param status   状态过滤
+     * @param pageNum  页码（从 1 起）
+     * @param pageSize 每页条数（上限 200，§1.4.3）
+     * @return 分页结果（rows + total）
+     */
+    @DataSource(DataSourceType.SLAVE)
+    public java.util.Map<String, Object> selectTaskPage(String taskType, String status,
+                                                        int pageNum, int pageSize) {
+        if (pageSize > 200) {
+            throw new com.ruoyi.gis.common.GisBizException(
+                    com.ruoyi.gis.common.GisErrorCode.PAGE_INVALID, "pageSize 上限为 200");
+        }
+        int pn = Math.max(1, pageNum);
+        int ps = Math.max(1, pageSize);
+        int offset = (pn - 1) * ps;
+        java.util.List<GisTask> rows = taskMapper.selectTaskPage(taskType, status, offset, ps);
+        int total = taskMapper.countTask(taskType, status);
+        java.util.Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("rows", rows);
+        result.put("total", total);
+        result.put("pageNum", pn);
+        result.put("pageSize", ps);
+        return result;
+    }
+
+    /**
      * 拉取待执行任务（供自检与运维手动触发）。
      *
      * @param types 类型白名单

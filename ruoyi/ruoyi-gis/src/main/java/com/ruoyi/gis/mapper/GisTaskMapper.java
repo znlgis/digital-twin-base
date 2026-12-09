@@ -110,6 +110,29 @@ public interface GisTaskMapper {
     int countByStatus(@Param("status") String status);
 
     /**
+     * 分页查询任务（API-402）。
+     *
+     * @param taskType 类型过滤（可选）
+     * @param status   状态过滤（可选）
+     * @param offset   偏移
+     * @param limit    条数
+     * @return 任务列表
+     */
+    java.util.List<GisTask> selectTaskPage(@Param("taskType") String taskType,
+                                          @Param("status") String status,
+                                          @Param("offset") int offset,
+                                          @Param("limit") int limit);
+
+    /**
+     * 统计任务总数（与 selectTaskPage 同条件）。
+     *
+     * @param taskType 类型过滤（可选）
+     * @param status   状态过滤（可选）
+     * @return 总数
+     */
+    int countTask(@Param("taskType") String taskType, @Param("status") String status);
+
+    /**
      * 插入任务（创建入口）。
      *
      * @param task 任务

@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-quick-add",
+  "name": "快速上图",
+  "version": "0.1.0",
+  "description": "SHP/DXF/影像一键上传解析并上图（GE-P03）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "engines": ["maplibre", "cesium"]
+}
