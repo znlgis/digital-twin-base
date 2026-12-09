@@ -1,0 +1,121 @@
+# ============================================================================
+# 持续集成（首次建立——仓库此前没有任何 CI 配置）
+#
+# 三个独立 job，任一失败整体变红：
+#   backend  : Maven 全量测试（含 GDAL 依赖的测试）
+#   frontend : Vue 生产构建
+#   plugins  : GeoLibre 插件契约测试 + 8 个插件构建
+#
+# 设计取舍：
+#   - 不用 docker compose 起数据库：现有测试不连真实数据库
+#     （SpatialIoServiceV1Test 只测 FormatDetector 的字符串识别）；
+#     一旦将来引入真连库的测试，需要在这里加 services。
+#   - 装 gdal-bin：部分测试调用 GDAL 可执行文件。缺少时虽会
+#     Assumptions.abort 跳过，但跳过等于没验证，仍装上以保覆盖。
+#   - pnpm 版本锁定 11.22.0，与 packageManager 字段一致，
+#     否则供应链策略（allowBuilds）可能行为不同导致 esbuild 不下载。
+# ============================================================================
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: 后端测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+          cache: maven
+
+      # GDAL 供 ogr2ogr / gdalinfo 等外部命令测试使用
+      - name: 安装 GDAL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdal-bin
+          ogr2ogr --version
+
+      - name: Maven 测试
+        run: mvn -B -f ruoyi/pom.xml clean test
+
+      # 失败时把 surefire 报告传上来，便于逐条分析
+      - name: 上传测试报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: ruoyi/**/target/surefire-reports/
+          retention-days: 7
+          if-no-files-found: warn
+
+  frontend:
+    name: 前端构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ruoyi-ui/package-lock.json
+
+      - name: 安装依赖
+        working-directory: ruoyi-ui
+        run: npm ci
+
+      - name: 生产构建
+        working-directory: ruoyi-ui
+        run: npm run build:prod
+
+  plugins:
+    name: 插件测试与构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+
+      - name: 安装 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: geolibre-plugins/pnpm-lock.yaml
+
+      # --frozen-lockfile：CI 中必须装锁文件里的精确版本，避免漂移
+      - name: 安装依赖
+        working-directory: geolibre-plugins
+        run: pnpm install --frozen-lockfile
+
+      - name: 契约测试
+        working-directory: geolibre-plugins
+        run: pnpm test
+
+      - name: 构建全部插件
+        working-directory: geolibre-plugins
+        run: pnpm -r build
