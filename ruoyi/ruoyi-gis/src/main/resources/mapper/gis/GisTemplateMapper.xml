@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  属性模板 Mapper（PostgreSQL）
+
+  依据：详细设计 §6.9 末尾。模板变更策略是「新增版本」：
+    - 修改 field_defs 时插入新行，version + 1，旧行保留；
+    - 已绑定图层的 gis_layer.template_id 仍指向旧行，历史要素属性不失效。
+-->
+<mapper namespace="com.ruoyi.gis.mapper.GisTemplateMapper">
+
+    <resultMap id="TemplateResult" type="com.ruoyi.gis.domain.GisFeatureTemplate">
+        <id     property="templateId"   column="template_id"/>
+        <result property="templateName" column="template_name"/>
+        <result property="templateCode" column="template_code"/>
+        <result property="fieldDefs"    column="field_defs"/>
+        <result property="defaultStyle" column="default_style"/>
+        <result property="version"      column="version"/>
+        <result property="remark"       column="remark"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+    </resultMap>
+
+    <sql id="cols">
+        template_id, template_name, template_code, cast(field_defs as text) as field_defs,
+        cast(default_style as text) as default_style, version, remark, del_flag, create_by, create_time
+    </sql>
+
+    <select id="selectTemplatePage" resultMap="TemplateResult">
+        select <include refid="cols"/> from gis_feature_template
+        where del_flag = '0'
+        order by template_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countTemplate" resultType="java.lang.Integer">
+        select count(*) from gis_feature_template where del_flag = '0'
+    </select>
+
+    <select id="selectTemplateById" resultMap="TemplateResult">
+        select <include refid="cols"/> from gis_feature_template
+        where template_id = #{templateId} and del_flag = '0'
+    </select>
+
+    <select id="selectLatestByCode" resultMap="TemplateResult">
+        select <include refid="cols"/> from gis_feature_template
+        where template_code = #{templateCode} and del_flag = '0' and retired = '0'
+        order by version desc limit 1
+    </select>
+
+    <insert id="insertTemplate" useGeneratedKeys="true" keyProperty="templateId">
+        insert into gis_feature_template (template_name, template_code, field_defs, default_style,
+                                          version, retired, remark, del_flag, create_by, create_time)
+        values (#{templateName}, #{templateCode},
+                coalesce(#{fieldDefs, typeHandler=com.ruoyi.gis.config.JsonbTypeHandler}, '[]'::jsonb),
+                #{defaultStyle, typeHandler=com.ruoyi.gis.config.JsonbTypeHandler},
+                coalesce(cast(#{version} as integer), 1), '0', #{remark}, '0', #{createBy}, now())
+    </insert>
+
+    <update id="retireOldVersions">
+        update gis_feature_template set retired = '1'
+        where template_code = #{templateCode} and retired = '0'
+    </update>
+
+</mapper>

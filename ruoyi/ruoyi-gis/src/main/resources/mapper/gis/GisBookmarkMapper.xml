@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  书签 Mapper（PostgreSQL）
+
+  依据：详细设计 §6.10。
+  数据权限：scope_type 0 私有（仅 owner）/ 1 部门（同 dept）/ 2 公开。
+  越权访问他人的私有书签应返回 3004（§14.1）。
+-->
+<mapper namespace="com.ruoyi.gis.mapper.GisBookmarkMapper">
+
+    <resultMap id="BookmarkResult" type="com.ruoyi.gis.domain.GisBookmark">
+        <id     property="bookmarkId"   column="bookmark_id"/>
+        <result property="bookmarkName" column="bookmark_name"/>
+        <result property="description"  column="description"/>
+        <result property="viewState"    column="view_state"/>
+        <result property="thumbnailPath" column="thumbnail_path"/>
+        <result property="scopeType"    column="scope_type"/>
+        <result property="ownerId"      column="owner_id"/>
+        <result property="deptId"       column="dept_id"/>
+        <result property="sortOrder"    column="sort_order"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+    </resultMap>
+
+    <sql id="cols">
+        bookmark_id, bookmark_name, description, cast(view_state as text) as view_state,
+        thumbnail_path, scope_type, owner_id, dept_id, sort_order, del_flag, create_by, create_time
+    </sql>
+
+    <sql id="visibility">
+        and (
+            scope_type = '2'
+            or owner_id = #{userId}
+            or (scope_type = '1' and dept_id = #{deptId})
+        )
+    </sql>
+
+    <select id="selectBookmarkPage" resultMap="BookmarkResult">
+        select <include refid="cols"/> from gis_bookmark
+        where del_flag = '0'
+        <include refid="visibility"/>
+        order by sort_order, bookmark_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countBookmark" resultType="java.lang.Integer">
+        select count(*) from gis_bookmark
+        where del_flag = '0'
+        <include refid="visibility"/>
+    </select>
+
+    <select id="selectBookmarkById" resultMap="BookmarkResult">
+        select <include refid="cols"/> from gis_bookmark
+        where bookmark_id = #{bookmarkId} and del_flag = '0'
+    </select>
+
+    <insert id="insertBookmark" useGeneratedKeys="true" keyProperty="bookmarkId">
+        insert into gis_bookmark (bookmark_name, description, view_state, thumbnail_path,
+                                  scope_type, owner_id, dept_id, sort_order, del_flag, create_by, create_time)
+        values (#{bookmarkName}, #{description}, cast(#{viewState} as jsonb), #{thumbnailPath},
+                coalesce(#{scopeType}, '0'), #{ownerId}, #{deptId}, coalesce(#{sortOrder}, 0),
+                '0', #{createBy}, now())
+    </insert>
+
+    <update id="updateBookmark">
+        update gis_bookmark
+        set bookmark_name = #{bookmarkName}, description = #{description},
+            thumbnail_path = #{thumbnailPath}, scope_type = #{scopeType},
+            sort_order = #{sortOrder}
+        <if test="viewState != null and viewState != ''">
+            , view_state = cast(#{viewState} as jsonb)
+        </if>
+        where bookmark_id = #{bookmarkId} and del_flag = '0'
+    </update>
+
+    <update id="deleteBookmark">
+        update gis_bookmark set del_flag = '1'
+        where bookmark_id = #{bookmarkId} and del_flag = '0'
+        <if test="ownerId != null">and owner_id = #{ownerId}</if>
+    </update>
+
+</mapper>
