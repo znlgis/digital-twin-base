@@ -104,6 +104,11 @@ public class SecurityConfig
                     // 静态资源，可匿名访问
                     .requestMatchers(HttpMethod.GET, "/", "/*.html", "/**.html", "/**.css", "/**.js", "/profile/**").permitAll()
                     .requestMatchers("/swagger-ui.html", "/v3/api-docs/**", "/swagger-ui/**", "/druid/**").permitAll()
+                    // 开放接口：供第三方系统调用，用 AppKey + HMAC-SHA256 签名鉴权，
+                    // 不使用用户 JWT（详细设计 §6.12）。
+                    // 这里 permitAll 只是放行到 OpenApiInterceptor，
+                    // 签名校验、接口授权、限流都在那里完成——不是不鉴权。
+                    .requestMatchers("/api/open/v1/**").permitAll()
                     // 除上面外的所有请求全部需要鉴权认证
                     .anyRequest().authenticated();
             })
