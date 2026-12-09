@@ -1,0 +1,178 @@
+package com.ruoyi.gis.controller;
+
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.gis.domain.GisLayer;
+import com.ruoyi.gis.domain.GisLayerCatalog;
+import com.ruoyi.gis.service.GisLayerService;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 图层与目录接口（API-101 ~ API-113）。
+ *
+ * <p>依据：详细设计 §6.5。权限串与接口总表一一对应（§6.4 约束）。</p>
+ *
+ * @author 项目实施组
+ */
+@RestController
+@RequestMapping("/gis")
+public class GisLayerController extends BaseController {
+
+    private final GisLayerService layerService;
+
+    public GisLayerController(GisLayerService layerService) {
+        this.layerService = layerService;
+    }
+
+    /* ---------------------------------------------------------- 目录 */
+
+    /**
+     * 查询目录树（API-101）。
+     *
+     * @return 树形目录
+     */
+    @PreAuthorize("@ss.hasPermi('gis:catalog:list')")
+    @GetMapping("/catalog/tree")
+    public AjaxResult catalogTree() {
+        return success(layerService.selectCatalogTree());
+    }
+
+    /**
+     * 新增目录（API-102）。
+     *
+     * @param catalog 目录
+     * @return 目录 ID
+     */
+    @PreAuthorize("@ss.hasPermi('gis:catalog:add')")
+    @Log(title = "图层目录", businessType = BusinessType.INSERT)
+    @PostMapping("/catalog")
+    public AjaxResult addCatalog(@RequestBody GisLayerCatalog catalog) {
+        return success(layerService.insertCatalog(catalog));
+    }
+
+    /**
+     * 修改目录（API-103）。
+     *
+     * @param catalog 目录
+     * @return 结果
+     */
+    @PreAuthorize("@ss.hasPermi('gis:catalog:edit')")
+    @Log(title = "图层目录", businessType = BusinessType.UPDATE)
+    @PutMapping("/catalog")
+    public AjaxResult updateCatalog(@RequestBody GisLayerCatalog catalog) {
+        return toAjax(layerService.updateCatalog(catalog));
+    }
+
+    /**
+     * 删除目录（API-104）。
+     *
+     * @param catalogId 目录 ID
+     * @return 结果
+     */
+    @PreAuthorize("@ss.hasPermi('gis:catalog:remove')")
+    @Log(title = "图层目录", businessType = BusinessType.DELETE)
+    @DeleteMapping("/catalog/{catalogId}")
+    public AjaxResult delCatalog(@PathVariable Long catalogId) {
+        return toAjax(layerService.deleteCatalog(catalogId));
+    }
+
+    /* ---------------------------------------------------------- 图层 */
+
+    /**
+     * 查询图层列表（API-105）。
+     *
+     * @param catalogId 目录 ID
+     * @param layerName 名称
+     * @param layerType 类型
+     * @param status    状态
+     * @return 图层列表
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:list')")
+    @GetMapping("/layer/page")
+    public AjaxResult layerList(@RequestParam(required = false) Long catalogId,
+                                @RequestParam(required = false) String layerName,
+                                @RequestParam(required = false) String layerType,
+                                @RequestParam(required = false) String status) {
+        return success(layerService.selectLayerList(catalogId, layerName, layerType, status));
+    }
+
+    /**
+     * 查询图层详情（API-106）。
+     *
+     * @param layerId 图层 ID
+     * @return 图层
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:query')")
+    @GetMapping("/layer/{layerId}")
+    public AjaxResult layerInfo(@PathVariable Long layerId) {
+        return success(layerService.selectLayerById(layerId));
+    }
+
+    /**
+     * 查询图层有效服务地址（前端加载用）。
+     *
+     * @param layerId 图层 ID
+     * @return 服务地址列表
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:query')")
+    @GetMapping("/layer/{layerId}/services")
+    public AjaxResult layerServices(@PathVariable Long layerId) {
+        return success(layerService.selectServiceUrls(layerId));
+    }
+
+    /**
+     * 新增图层（API-107）。
+     *
+     * @param layer 图层
+     * @return 图层 ID
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:add')")
+    @Log(title = "图层", businessType = BusinessType.INSERT)
+    @PostMapping("/layer")
+    public AjaxResult addLayer(@RequestBody GisLayer layer) {
+        return success(layerService.insertLayer(layer));
+    }
+
+    /**
+     * 修改图层（API-108）。
+     *
+     * @param layer 图层
+     * @return 结果
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:edit')")
+    @Log(title = "图层", businessType = BusinessType.UPDATE)
+    @PutMapping("/layer")
+    public AjaxResult updateLayer(@RequestBody GisLayer layer) {
+        return toAjax(layerService.updateLayer(layer));
+    }
+
+    /**
+     * 逻辑删除图层（API-109）。
+     *
+     * @param layerId 图层 ID
+     * @return 结果
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:remove')")
+    @Log(title = "图层", businessType = BusinessType.DELETE)
+    @DeleteMapping("/layer/{layerId}")
+    public AjaxResult delLayer(@PathVariable Long layerId) {
+        return toAjax(layerService.deleteLayer(layerId));
+    }
+
+    /**
+     * 启用/停用图层（API-112）。
+     *
+     * @param layerId 图层 ID
+     * @param status  状态
+     * @return 结果
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:edit')")
+    @Log(title = "图层", businessType = BusinessType.UPDATE)
+    @PutMapping("/layer/{layerId}/status")
+    public AjaxResult updateStatus(@PathVariable Long layerId, @RequestParam String status) {
+        return toAjax(layerService.updateLayerStatus(layerId, status));
+    }
+}

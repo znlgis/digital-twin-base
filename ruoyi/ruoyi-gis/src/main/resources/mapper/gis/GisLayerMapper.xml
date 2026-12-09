@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  图层与目录 Mapper（PostgreSQL）
+
+  依据：详细设计 §6.5。要点：
+    1. 目录树一次查全量，Service 层内存拼装，避免前端逐层请求；
+    2. 图层列表支持目录/名称/类型/状态四条件；
+    3. bbox 以 geometry 存储，出参转成 minX/minY/maxX/maxY 便于前端直接用。
+-->
+<mapper namespace="com.ruoyi.gis.mapper.GisLayerMapper">
+
+    <resultMap id="CatalogResult" type="com.ruoyi.gis.domain.GisLayerCatalog">
+        <id     property="catalogId"   column="catalog_id"/>
+        <result property="parentId"    column="parent_id"/>
+        <result property="catalogName" column="catalog_name"/>
+        <result property="catalogCode" column="catalog_code"/>
+        <result property="sortOrder"   column="sort_order"/>
+        <result property="icon"        column="icon"/>
+        <result property="status"      column="status"/>
+        <result property="delFlag"     column="del_flag"/>
+        <result property="createBy"    column="create_by"/>
+        <result property="createTime"  column="create_time"/>
+    </resultMap>
+
+    <resultMap id="LayerResult" type="com.ruoyi.gis.domain.GisLayer">
+        <id     property="layerId"      column="layer_id"/>
+        <result property="catalogId"    column="catalog_id"/>
+        <result property="layerName"    column="layer_name"/>
+        <result property="layerCode"    column="layer_code"/>
+        <result property="tableName"    column="table_name"/>
+        <result property="layerType"    column="layer_type"/>
+        <result property="geometryType" column="geometry_type"/>
+        <result property="srid"         column="srid"/>
+        <result property="publishSrid"  column="publish_srid"/>
+        <result property="templateId"   column="template_id"/>
+        <result property="dataSource"   column="data_source"/>
+        <result property="assetId"      column="asset_id"/>
+        <result property="featureCount" column="feature_count"/>
+        <result property="minZoom"      column="min_zoom"/>
+        <result property="maxZoom"      column="max_zoom"/>
+        <result property="styleJson"    column="style_json"/>
+        <result property="isPublic"     column="is_public"/>
+        <result property="status"       column="status"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="minX"         column="min_x"/>
+        <result property="minY"         column="min_y"/>
+        <result property="maxX"         column="max_x"/>
+        <result property="maxY"         column="max_y"/>
+    </resultMap>
+
+    <sql id="catalogColumns">
+        catalog_id, parent_id, catalog_name, catalog_code, sort_order, icon, status, del_flag, create_by, create_time
+    </sql>
+
+    <sql id="layerColumns">
+        layer_id, catalog_id, layer_name, layer_code, table_name, layer_type, geometry_type, srid, publish_srid,
+        template_id, data_source, asset_id, feature_count, min_zoom, max_zoom, style_json, is_public, status,
+        del_flag, create_by, create_time, update_by, update_time,
+        CASE WHEN bbox IS NULL THEN NULL ELSE ST_XMin(box2d(bbox)) END AS min_x,
+        CASE WHEN bbox IS NULL THEN NULL ELSE ST_YMin(box2d(bbox)) END AS min_y,
+        CASE WHEN bbox IS NULL THEN NULL ELSE ST_XMax(box2d(bbox)) END AS max_x,
+        CASE WHEN bbox IS NULL THEN NULL ELSE ST_YMax(box2d(bbox)) END AS max_y
+    </sql>
+
+    <select id="selectCatalogList" resultMap="CatalogResult">
+        select <include refid="catalogColumns"/> from gis_layer_catalog
+        where del_flag = '0'
+        order by sort_order, catalog_id
+    </select>
+
+    <select id="selectCatalogById" resultMap="CatalogResult">
+        select <include refid="catalogColumns"/> from gis_layer_catalog
+        where catalog_id = #{catalogId} and del_flag = '0'
+    </select>
+
+    <insert id="insertCatalog" useGeneratedKeys="true" keyProperty="catalogId">
+        insert into gis_layer_catalog (parent_id, catalog_name, catalog_code, sort_order, icon, status, create_by, create_time)
+        values (#{parentId}, #{catalogName}, #{catalogCode}, #{sortOrder}, #{icon}, '0', #{createBy}, now())
+    </insert>
+
+    <update id="updateCatalog">
+        update gis_layer_catalog
+        set parent_id = #{parentId}, catalog_name = #{catalogName}, catalog_code = #{catalogCode},
+            sort_order = #{sortOrder}, icon = #{icon}
+        where catalog_id = #{catalogId}
+    </update>
+
+    <update id="deleteCatalogById">
+        update gis_layer_catalog set del_flag = '1' where catalog_id = #{catalogId}
+    </update>
+
+    <select id="countLayerByCatalog" resultType="java.lang.Integer">
+        select count(*) from gis_layer where catalog_id = #{catalogId} and del_flag = '0'
+    </select>
+
+    <select id="selectLayerList" resultMap="LayerResult">
+        select <include refid="layerColumns"/> from gis_layer
+        where del_flag = '0'
+        <if test="catalogId != null"> and catalog_id = #{catalogId}</if>
+        <if test="layerName != null and layerName != ''"> and layer_name like '%' || #{layerName} || '%'</if>
+        <if test="layerType != null and layerType != ''"> and layer_type = #{layerType}</if>
+        <if test="status != null and status != ''"> and status = #{status}</if>
+        order by catalog_id, layer_id
+    </select>
+
+    <select id="selectLayerById" resultMap="LayerResult">
+        select <include refid="layerColumns"/> from gis_layer
+        where layer_id = #{layerId} and del_flag = '0'
+    </select>
+
+    <select id="selectLayerByCode" resultMap="LayerResult">
+        select <include refid="layerColumns"/> from gis_layer
+        where layer_code = #{layerCode} and del_flag = '0'
+    </select>
+
+    <insert id="insertLayer" useGeneratedKeys="true" keyProperty="layerId">
+        insert into gis_layer (catalog_id, layer_name, layer_code, table_name, layer_type, geometry_type,
+                               srid, publish_srid, template_id, data_source, asset_id, feature_count,
+                               min_zoom, max_zoom, style_json, is_public, status, create_by, create_time)
+        values (#{catalogId}, #{layerName}, #{layerCode}, #{tableName}, #{layerType}, #{geometryType},
+                coalesce(#{srid}, 4490), coalesce(#{publishSrid}, 3857), #{templateId},
+                coalesce(#{dataSource}, 'MANUAL'), #{assetId}, coalesce(#{featureCount}, 0),
+                coalesce(#{minZoom}, 3), coalesce(#{maxZoom}, 18), #{styleJson},
+                coalesce(#{isPublic}, '0'), coalesce(#{status}, '0'), #{createBy}, now())
+    </insert>
+
+    <update id="updateLayer">
+        update gis_layer
+        set catalog_id = #{catalogId}, layer_name = #{layerName}, layer_code = #{layerCode},
+            layer_type = #{layerType}, geometry_type = #{geometryType}, srid = #{srid},
+            min_zoom = #{minZoom}, max_zoom = #{maxZoom}, style_json = #{styleJson},
+            is_public = #{isPublic}, update_by = #{updateBy}, update_time = now()
+        where layer_id = #{layerId}
+    </update>
+
+    <update id="deleteLayerById">
+        update gis_layer set del_flag = '1', update_time = now() where layer_id = #{layerId}
+    </update>
+
+    <update id="updateLayerStatus">
+        update gis_layer set status = #{status}, update_time = now() where layer_id = #{layerId}
+    </update>
+
+    <select id="selectActiveServiceUrls" resultType="java.lang.String">
+        select service_url from gis_layer_publish
+        where layer_id = #{layerId} and offline_time is null
+        order by publish_time desc
+    </select>
+
+</mapper>
