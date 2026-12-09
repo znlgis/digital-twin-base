@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  上传与资产 Mapper（PostgreSQL）
+
+  依据：详细设计 §6.6。
+  要点：
+    1. 同一 MD5 的资产不重复存储（§6.6 末尾要求），selectAssetByMd5 用于复用；
+    2. 分片位图 chunk_bitmap 是字符串（如 "1110011"），断点续传与合并前校验都用它。
+-->
+<mapper namespace="com.ruoyi.gis.mapper.GisUploadMapper">
+
+    <resultMap id="AssetResult" type="com.ruoyi.gis.domain.GisDataAsset">
+        <id     property="assetId"     column="asset_id"/>
+        <result property="assetName"   column="asset_name"/>
+        <result property="assetType"   column="asset_type"/>
+        <result property="storagePath" column="storage_path"/>
+        <result property="fileSize"    column="file_size"/>
+        <result property="fileMd5"     column="file_md5"/>
+        <result property="originSrid"  column="origin_srid"/>
+        <result property="metaJson"    column="meta_json"/>
+        <result property="uploadBy"    column="upload_by"/>
+        <result property="uploadTime"  column="upload_time"/>
+        <result property="status"      column="status"/>
+        <result property="delFlag"     column="del_flag"/>
+    </resultMap>
+
+    <resultMap id="ChunkResult" type="com.ruoyi.gis.domain.GisUploadChunk">
+        <id     property="uploadId"    column="upload_id"/>
+        <result property="fileName"    column="file_name"/>
+        <result property="fileSize"    column="file_size"/>
+        <result property="chunkSize"   column="chunk_size"/>
+        <result property="chunkTotal"  column="chunk_total"/>
+        <result property="chunkDone"   column="chunk_done"/>
+        <result property="chunkBitmap" column="chunk_bitmap"/>
+        <result property="fileMd5"     column="file_md5"/>
+        <result property="storagePath" column="storage_path"/>
+        <result property="status"      column="status"/>
+        <result property="createBy"    column="create_by"/>
+        <result property="createTime"  column="create_time"/>
+        <result property="updateTime"  column="update_time"/>
+        <result property="expireTime"  column="expire_time"/>
+    </resultMap>
+
+    <select id="selectAssetByMd5" resultMap="AssetResult">
+        select asset_id, asset_name, asset_type, storage_path, file_size, file_md5,
+               origin_srid, meta_json, upload_by, upload_time, status, del_flag
+        from gis_data_asset
+        where file_md5 = #{fileMd5} and del_flag = '0'
+        order by asset_id limit 1
+    </select>
+
+    <select id="selectAssetById" resultMap="AssetResult">
+        select asset_id, asset_name, asset_type, storage_path, file_size, file_md5,
+               origin_srid, meta_json, upload_by, upload_time, status, del_flag
+        from gis_data_asset
+        where asset_id = #{assetId} and del_flag = '0'
+    </select>
+
+    <insert id="insertAsset" useGeneratedKeys="true" keyProperty="assetId">
+        insert into gis_data_asset (asset_name, asset_type, storage_path, file_size, file_md5,
+                                    origin_srid, meta_json, upload_by, upload_time, status, del_flag)
+        values (#{assetName}, #{assetType}, #{storagePath}, #{fileSize}, #{fileMd5},
+                #{originSrid}, cast(#{metaJson} as jsonb), #{uploadBy}, now(), '0', '0')
+    </insert>
+
+    <update id="updateAssetStorage">
+        update gis_data_asset
+        set storage_path = #{storagePath}
+        <if test="fileSize != null">, file_size = #{fileSize}</if>
+        <if test="fileMd5 != null and fileMd5 != ''">, file_md5 = #{fileMd5}</if>
+        where asset_id = #{assetId}
+    </update>
+
+    <select id="selectChunkById" resultMap="ChunkResult">
+        select upload_id, file_name, file_size, chunk_size, chunk_total, chunk_done, chunk_bitmap,
+               file_md5, storage_path, status, create_by, create_time, update_time, expire_time
+        from gis_upload_chunk
+        where upload_id = #{uploadId}
+    </select>
+
+    <insert id="insertChunk">
+        insert into gis_upload_chunk (upload_id, file_name, file_size, chunk_size, chunk_total,
+                                      chunk_done, chunk_bitmap, file_md5, status, create_by,
+                                      create_time, update_time, expire_time)
+        values (#{uploadId}, #{fileName}, #{fileSize}, #{chunkSize}, #{chunkTotal},
+                #{chunkDone}, #{chunkBitmap}, #{fileMd5}, #{status}, #{createBy},
+                now(), now(), #{expireTime})
+    </insert>
+
+    <update id="updateChunk">
+        update gis_upload_chunk
+        set chunk_done = #{chunkDone}, chunk_bitmap = #{chunkBitmap}, status = #{status},
+            update_time = now()
+        where upload_id = #{uploadId}
+    </update>
+
+    <update id="finishChunk">
+        update gis_upload_chunk
+        set status = #{status}, storage_path = #{storagePath}, update_time = now()
+        where upload_id = #{uploadId}
+    </update>
+
+</mapper>
