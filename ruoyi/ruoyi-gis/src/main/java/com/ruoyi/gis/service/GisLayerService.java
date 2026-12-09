@@ -31,9 +31,13 @@ import java.util.Map;
 public class GisLayerService {
 
     private final GisLayerMapper layerMapper;
+    /** 图层权限判定器（§6.5）：列表查询必须按权限过滤 */
+    private final com.ruoyi.gis.permission.LayerPermissionEvaluator permissionEvaluator;
 
-    public GisLayerService(GisLayerMapper layerMapper) {
+    public GisLayerService(GisLayerMapper layerMapper,
+                           com.ruoyi.gis.permission.LayerPermissionEvaluator permissionEvaluator) {
         this.layerMapper = layerMapper;
+        this.permissionEvaluator = permissionEvaluator;
     }
 
     /**
@@ -143,6 +147,42 @@ public class GisLayerService {
     @DataSource(DataSourceType.SLAVE)
     public List<GisLayer> selectLayerList(Long catalogId, String layerName, String layerType, String status) {
         return layerMapper.selectLayerList(catalogId, layerName, layerType, status);
+    }
+
+    /**
+     * 按当前用户权限过滤的图层列表（§6.5 权限过滤）。
+     *
+     * <p><b>权限过滤必须在服务端完成</b>：前端裁剪只是显示层，</p>
+     * <p>直接调 API 仍能拿到数据，等于没有权限控制（§7.3.2 明确"前端不二次裁剪"）。</p>
+     *
+     * <p>过滤规则：逐层调 {@link com.ruoyi.gis.permission.LayerPermissionEvaluator#evaluate}，
+     * 无权限（返回 null，即默认拒绝）的图层不进入结果集。</p>
+     *
+     * @param catalogId 目录 ID（可选）
+     * @param layerName 名称（可选）
+     * @param layerType 类型（可选）
+     * @param status    状态（可选）
+     * @param userId    当前用户
+     * @param roleIds   角色 ID 列表
+     * @param deptId    部门 ID
+     * @param isAdmin   是否管理员（管理员不过滤）
+     * @return 有权访问的图层列表
+     */
+    @DataSource(DataSourceType.SLAVE)
+    public List<GisLayer> selectLayerListFiltered(Long catalogId, String layerName, String layerType,
+                                                  String status, Long userId, List<Long> roleIds,
+                                                  Long deptId, boolean isAdmin) {
+        List<GisLayer> all = layerMapper.selectLayerList(catalogId, layerName, layerType, status);
+        if (isAdmin) {
+            return all;
+        }
+        List<GisLayer> visible = new ArrayList<>();
+        for (GisLayer l : all) {
+            if (permissionEvaluator.evaluate(l, userId, roleIds, deptId, false) != null) {
+                visible.add(l);
+            }
+        }
+        return visible;
     }
 
     /**

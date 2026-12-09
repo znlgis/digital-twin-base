@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-print-helper",
+  "name": "出图助手",
+  "version": "0.1.0",
+  "description": "地图快照与出图归档（GE-P05）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "engines": ["maplibre"]
+}

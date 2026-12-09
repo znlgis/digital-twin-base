@@ -39,7 +39,17 @@ class GisLayerServiceTest {
         com.ruoyi.gis.mapper.GisLayerMapper mapper =
                 org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerMapper.class);
         when(mapper.selectCatalogList()).thenReturn(catalogs);
-        return new GisLayerService(mapper);
+        return new GisLayerService(mapper, permissionEvaluator());
+    }
+
+    /**
+     * 构造权限判定器（本类测试不涉及权限过滤，用默认拒绝的空实现即可）。
+     *
+     * @return 判定器
+     */
+    private com.ruoyi.gis.permission.LayerPermissionEvaluator permissionEvaluator() {
+        return new com.ruoyi.gis.permission.LayerPermissionEvaluator(
+                org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerPermissionMapper.class));
     }
 
     @Test
@@ -102,7 +112,7 @@ class GisLayerServiceTest {
         com.ruoyi.gis.mapper.GisLayerMapper mapper =
                 org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerMapper.class);
         when(mapper.countLayerByCatalog(any())).thenReturn(3);
-        GisLayerService svc = new GisLayerService(mapper);
+        GisLayerService svc = new GisLayerService(mapper, permissionEvaluator());
         assertThatThrownBy(() -> svc.deleteCatalog(1L))
                 .isInstanceOf(GisBizException.class)
                 .hasMessageContaining("3 个图层");

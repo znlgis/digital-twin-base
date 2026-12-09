@@ -1,2 +1,6 @@
 packages:
   - 'packages/*'
+# pnpm 11 要求对带 install 脚本的依赖显式表态（供应链策略）
+# esbuild 是 vite/vitest 的打包依赖，其 install 脚本负责下载平台二进制，必须允许
+allowBuilds:
+  esbuild: true

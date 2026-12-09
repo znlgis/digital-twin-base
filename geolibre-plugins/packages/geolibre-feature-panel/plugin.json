@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-feature-panel",
+  "name": "要素属性面板",
+  "version": "0.1.0",
+  "description": "选中要素属性编辑与模板动态表单（GE-P02）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "engines": ["maplibre"]
+}

@@ -1,0 +1,61 @@
+/* GE-P02 要素属性面板插件样式 —— 选择器统一 glp- 前缀 */
+.glp-fp-tip {
+  padding: 16px 12px;
+  font-size: 13px;
+  color: #909399;
+  text-align: center;
+}
+
+.glp-fp-tip--error {
+  color: #f56c6c;
+  text-align: left;
+}
+
+.glp-fp-form {
+  padding: 10px 12px;
+}
+
+.glp-fp-field {
+  margin-bottom: 12px;
+}
+
+.glp-fp-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #606266;
+}
+
+.glp-fp-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 13px;
+  border: 1px solid #dcdfe6;
+  border-radius: 3px;
+  outline: none;
+}
+
+.glp-fp-input:focus {
+  border-color: #409eff;
+}
+
+.glp-fp-actions {
+  margin-top: 16px;
+}
+
+.glp-fp-btn {
+  width: 100%;
+  height: 32px;
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+  background: #409eff;
+  border: 0;
+  border-radius: 3px;
+}
+
+.glp-fp-btn:hover {
+  background: #66b1ff;
+}

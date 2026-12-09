@@ -121,8 +121,7 @@ public class FeatureExportService {
                 case "CSV":
                     return exportCsv(layer, table);
                 case "SHP":
-                    throw new GisBizException(GisErrorCode.UNSUPPORTED_FORMAT,
-                            "SHP 导出需借助 GDAL 转换，请先导出 GeoJSON 后再转换（P4 阶段提供直出）");
+                    return exportShp(layer, table);
                 default:
                     throw new GisBizException(GisErrorCode.ENUM_INVALID,
                             "不支持的导出格式：" + format + "（支持 GEOJSON / CSV）");
@@ -246,6 +245,94 @@ public class FeatureExportService {
             }
         }
         return buildResult(file, count, "CSV");
+    }
+
+    /**
+     * 导出 SHP（WBS-P309：先出 GeoJSON 再经 GDAL 转换）。
+     *
+     * <p>SHP 是 <b>多文件格式</b>（.shp/.shx/.dbf/.prj/.cpg），单文件无法承载，
+     * 因此最终产物打成一个 zip 包。转换交给 GDAL：</p>
+     * <pre>
+     *   ogr2ogr -f "ESRI Shapefile" out.shp in.geojson -lco ENCODING=UTF-8
+     * </pre>
+     *
+     * <p><b>必须显式指定 ENCODING=UTF-8</b>：不指定时 GDAL 默认 ISO-8859-1，
+     * 中文属性会写成 0x3f（问号），这个坑在 P1 阶段实测踩过。</p>
+     *
+     * @param layer 图层
+     * @param table 物理表
+     * @return 导出结果（zip 包）
+     * @throws IOException 写文件失败
+     */
+    private ExportResult exportShp(GisLayer layer, String table) throws IOException {
+        // 1) 先出 GeoJSON（临时文件）
+        ExportResult geo = exportGeoJson(layer, table);
+        Path geoFile = Path.of(dataRoot).resolve(geo.getRelativePath());
+        Path shpDir = Files.createTempDirectory("shp-export-");
+        Path shpFile = shpDir.resolve("export.shp");
+        try {
+            var cmd = java.util.List.of(gdalBin(), "-f", "ESRI Shapefile",
+                    shpFile.toString(), geoFile.toString(), "-lco", "ENCODING=UTF-8");
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.redirectErrorStream(true);
+            Process p = pb.start();
+            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            int code = p.waitFor();
+            if (code != 0) {
+                throw new GisBizException(GisErrorCode.EXTERNAL_TOOL_FAILED,
+                        "SHP 转换失败（exit=" + code + "）："
+                                + out.substring(0, Math.min(4000, out.length())));
+            }
+            // 2) 打包 zip（SHP 是多文件格式）
+            Path zipFile = newExportFile(layer, "zip");
+            try (var zos = new java.util.zip.ZipOutputStream(Files.newOutputStream(zipFile));
+                 var walk = Files.list(shpDir)) {
+                walk.filter(Files::isRegularFile).forEach(f -> {
+                    try {
+                        zos.putNextEntry(new java.util.zip.ZipEntry(f.getFileName().toString()));
+                        Files.copy(f, zos);
+                        zos.closeEntry();
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                });
+            } catch (java.io.UncheckedIOException e) {
+                throw e.getCause();
+            }
+            int count = geo.getFeatureCount();
+            ExportResult r = buildResult(zipFile, count, "SHP");
+            return r;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new GisBizException(GisErrorCode.EXTERNAL_TOOL_FAILED, "SHP 转换被中断");
+        } finally {
+            // 清理中间产物
+            try (var walk = Files.walk(shpDir)) {
+                walk.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
+                    try {
+                        Files.deleteIfExists(p);
+                    } catch (IOException ignored) {
+                        // 忽略
+                    }
+                });
+            } catch (IOException ignored) {
+                // 忽略
+            }
+            try {
+                Files.deleteIfExists(geoFile);
+            } catch (IOException ignored) {
+                // 忽略
+            }
+        }
+    }
+
+    /**
+     * 取 GDAL 可执行名（配置项 gis.gdal.bin 为空时用 PATH 中的 ogr2ogr）。
+     *
+     * @return 可执行名
+     */
+    private String gdalBin() {
+        return "ogr2ogr";
     }
 
     /**

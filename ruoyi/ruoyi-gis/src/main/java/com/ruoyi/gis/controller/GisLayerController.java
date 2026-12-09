@@ -96,7 +96,46 @@ public class GisLayerController extends BaseController {
                                 @RequestParam(required = false) String layerName,
                                 @RequestParam(required = false) String layerType,
                                 @RequestParam(required = false) String status) {
-        return success(layerService.selectLayerList(catalogId, layerName, layerType, status));
+        // 权限过滤在服务端完成：前端裁剪只是显示层，直接调 API 仍能拿到数据
+        return success(layerService.selectLayerListFiltered(catalogId, layerName, layerType, status,
+                getUserId(), currentRoleIds(), getDeptId(), isAdminUser()));
+    }
+
+    /**
+     * 当前用户角色 ID 列表。
+     *
+     * @return 角色 ID
+     */
+    private java.util.List<Long> currentRoleIds() {
+        try {
+            var loginUser = getLoginUser();
+            if (loginUser == null || loginUser.getUser() == null) {
+                return java.util.List.of();
+            }
+            var roles = loginUser.getUser().getRoles();
+            if (roles == null) {
+                return java.util.List.of();
+            }
+            java.util.List<Long> ids = new java.util.ArrayList<>();
+            for (var r : roles) {
+                if (r.getRoleId() != null) {
+                    ids.add(r.getRoleId());
+                }
+            }
+            return ids;
+        } catch (RuntimeException e) {
+            // 未登录或上下文缺失时按无角色处理（权限判定会走默认拒绝）
+            return java.util.List.of();
+        }
+    }
+
+    /**
+     * 是否管理员（userId == 1，RuoYi 约定）。
+     *
+     * @return true 表示管理员
+     */
+    private boolean isAdminUser() {
+        return getUserId() != null && getUserId() == 1L;
     }
 
     /**
