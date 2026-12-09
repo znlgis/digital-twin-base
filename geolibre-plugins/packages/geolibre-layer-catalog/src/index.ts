@@ -1,83 +1,162 @@
 /**
- * GE-P01 专题图层面板（样板插件）
+ * GE-P01 专题图层面板 —— GeoLibre 官方外部插件
  *
  * 落点：右侧栏 dock=right-of-layers（解决方案 §4.8.2 表 4-7）
- * 宿主 API：registerRightPanel / addLayerGroup / moveLayersToGroup / onLayersChanged
+ * 宿主 API：registerRightPanel / onLayersChanged
  *
- * 本文件是 P0 阶段的<b>样板插件</b>，用于验证 V7/V9：
- *   V7 —— 派生镜像构建期注入生效、面板可注册、切引擎后可恢复
- *   V9 —— 按宿主 3.13.0 类型编译通过、deployment.json 严格校验通过
+ * 契约来源（实测 + 源码核对，非文档推断）：
+ *   入口模块必须 **default export** 一个 GeoLibrePlugin 对象
+ *   （packages/plugins/src/types.ts:2196），否则宿主报
+ *   "Entry must export a GeoLibrePlugin as default or plugin."
+ *
+ * GeoLibrePlugin 必填：id / name / version / activate / deactivate
+ * registerRightPanel 契约见 GeoLibreRightPanelRegistration（types.ts:2118）：
+ *   { id, title, dock?, render(container) => void | cleanup,
+ *     onOpen?, onCollapse?, onClose?, onExplicitClose? }
  *
  * 约束（解决方案 §4.8.3）：
- *   1. 插件内不得打包 maplibre-gl / deck.gl 等宿主已提供的库，统一通过宿主 API 获取；
- *   2. CSS 全局注入，选择器必须加插件前缀隔离（本插件用 .glp- 前缀）；
- *   3. deactivate 必须释放监听与控件，否则切引擎后会泄漏。
+ *   1. 不打包 maplibre-gl / deck.gl 等宿主已提供库（vite external 已配置）；
+ *   2. CSS 全局注入，选择器统一 glp- 前缀隔离；
+ *   3. deactivate 必须释放监听与 DOM（本插件用 render 的 cleanup 返回值 + deactivate 兜底）。
  */
 
 import './style.css'
 
-/** 插件宿主 API 的最小类型声明（P0 阶段手写；正式版从 @geolibre/plugins 同步 types.ts） */
-interface HostApp {
-  registerRightPanel(options: {
-    id: string
-    title: string
-    dock?: string
-    render: (container: HTMLElement) => void
-  }): () => void
-  addLayerGroup(group: { id: string; name: string }): Promise<void> | void
-  onLayersChanged?(handler: () => void): () => void
+/** 宿主 API 的最小类型声明。正式版应替换为从 @geolibre/plugins 同步的 types.ts */
+interface RightPanelRegistration {
+  id: string
+  title: string | (() => string)
+  dock?: string
+  render: (container: HTMLElement) => void | (() => void)
+  onOpen?: () => void
+  onCollapse?: () => void
+  onClose?: () => void
 }
 
-interface PluginContext {
-  app: HostApp
-  pluginId: string
+interface GeoLibreAppApiLike {
+  registerRightPanel?: (panel: RightPanelRegistration) => () => void
+  unregisterRightPanel?: (id: string) => void
+  onLayersChanged?: (callback: (layerIds: string[]) => void) => () => void
 }
 
-let disposePanel: (() => void) | null = null
+interface GeoLibrePluginLike {
+  id: string
+  name: string
+  version: string
+  engines?: string[]
+  activate: (app: GeoLibreAppApiLike) => void
+  deactivate: (app: GeoLibreAppApiLike) => void
+}
+
+const PLUGIN_ID = 'geolibre-layer-catalog'
+const PANEL_ID = 'glp-catalog'
+
+/** 面板卸载/清理函数（render 的 cleanup 返回值） */
+let disposeRender: (() => void) | null = null
+/** 图层变化取消订阅 */
 let disposeLayers: (() => void) | null = null
+/** onLayersChanged 的防抖定时器 */
+let debounceTimer: number | null = null
 
-/**
- * 插件激活。
- *
- * @param ctx 宿主上下文
- */
-export function activate(ctx: PluginContext): void {
-  const { app } = ctx
+/** 渲染面板主体：P0 阶段为空态占位，P1 接入 API-101 图层目录树后填充 */
+function renderPanel(container: HTMLElement): () => void {
+  container.innerHTML = ''
 
-  disposePanel = app.registerRightPanel({
-    id: 'glp-catalog',
-    title: '图层目录',
-    dock: 'right-of-layers',
-    render: (container: HTMLElement) => {
-      container.innerHTML = ''
-      const root = document.createElement('div')
-      root.className = 'glp-catalog'
-      root.innerHTML = '<div class="glp-catalog__empty">暂无图层</div>'
-      container.appendChild(root)
+  const root = document.createElement('div')
+  root.className = 'glp-catalog'
+
+  const empty = document.createElement('div')
+  empty.className = 'glp-catalog__empty'
+  empty.textContent = '暂无图层'
+  root.appendChild(empty)
+
+  container.appendChild(root)
+
+  // 返回 cleanup：宿主在面板关闭/注销时调用
+  return () => {
+    if (debounceTimer !== null) {
+      window.clearTimeout(debounceTimer)
+      debounceTimer = null
     }
-  })
-
-  // 图层变化防抖刷新（详细设计 §7.6 要求 300ms 防抖合并）
-  if (typeof app.onLayersChanged === 'function') {
-    let timer: number | null = null
-    disposeLayers = app.onLayersChanged(() => {
-      if (timer !== null) window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        timer = null
-        const el = document.querySelector('.glp-catalog__empty')
-        if (el) el.textContent = '图层已更新'
-      }, 300)
-    })
+    root.remove()
   }
 }
 
-/**
- * 插件停用：必须释放全部监听与 DOM。
- */
-export function deactivate(): void {
-  disposeLayers?.()
-  disposeLayers = null
-  disposePanel?.()
-  disposePanel = null
-  document.querySelectorAll('.glp-catalog').forEach((el) => el.remove())
+/** 图层变化回调：300ms 防抖合并刷新（详细设计 §7.6 要求） */
+function onLayersChanged(layerIds: string[]): void {
+  if (debounceTimer !== null) {
+    window.clearTimeout(debounceTimer)
+  }
+  debounceTimer = window.setTimeout(() => {
+    debounceTimer = null
+    const empty = document.querySelector('.glp-catalog__empty')
+    if (empty) {
+      empty.textContent = layerIds.length === 0 ? '暂无图层' : `共 ${layerIds.length} 个图层`
+    }
+  }, 300)
 }
+
+const plugin: GeoLibrePluginLike = {
+  id: PLUGIN_ID,
+  name: '图层目录',
+  version: '0.1.0',
+  // 多引擎：Maplibre 与 Cesium 下都应可加载（否则切三维时插件被挂起）
+  engines: ['maplibre', 'cesium'],
+
+  activate(app: GeoLibreAppApiLike) {
+    // 诊断标记：供 V7 自动化验证判断插件是否被激活（生产可保留，开销可忽略）
+    ;(window as unknown as Record<string, unknown>).__GLP_ACTIVATED__ = Date.now()
+    console.log('[glp] activate() called, registerRightPanel=' + typeof app.registerRightPanel)
+
+    // 注册右侧栏面板；返回的取消函数存入 disposePanel
+    if (typeof app.registerRightPanel === 'function') {
+      const unregister = app.registerRightPanel({
+        id: PANEL_ID,
+        title: '图层目录',
+        dock: 'right-of-layers',
+        render: (container: HTMLElement) => {
+          ;(window as unknown as Record<string, unknown>).__GLP_RENDERED__ = Date.now()
+          console.log('[glp] render() called')
+          disposeRender = renderPanel(container)
+          return disposeRender
+        }
+      })
+      // 用 unregister 覆盖 disposeRender 的组合清理
+      const renderCleanup = disposeRender
+      disposeRender = () => {
+        renderCleanup?.()
+        unregister()
+      }
+    }
+
+    // 图层变化订阅
+    if (typeof app.onLayersChanged === 'function') {
+      disposeLayers = app.onLayersChanged(onLayersChanged)
+    }
+  },
+
+  deactivate(app: GeoLibreAppApiLike) {
+    // 释放顺序：先退订，再清面板，最后兜底注销
+    disposeLayers?.()
+    disposeLayers = null
+
+    if (debounceTimer !== null) {
+      window.clearTimeout(debounceTimer)
+      debounceTimer = null
+    }
+
+    ;(window as unknown as Record<string, unknown>).__GLP_DEACTIVATED__ = Date.now()
+    console.log('[glp] deactivate() called')
+
+    disposeRender?.()
+    disposeRender = null
+
+    // 兜底：即使 render cleanup 未被宿主调用，也确保面板注销
+    if (typeof app.unregisterRightPanel === 'function') {
+      app.unregisterRightPanel(PANEL_ID)
+    }
+    document.querySelectorAll('.glp-catalog').forEach((el) => el.remove())
+  }
+}
+
+export default plugin
