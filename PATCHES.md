@@ -19,9 +19,9 @@
 
 | ID | 文件 | 改动摘要 | 原因 | 提交号 | 升级影响 |
 |---|---|---|---|---|---|
-| PATCH-001 | `ruoyi/pom.xml` | `<modules>` 增加 `ruoyi-gis` | 业务模块纳入聚合构建 | — | 低：上游若新增模块，合并即可 |
-| PATCH-002 | `ruoyi/ruoyi-admin/pom.xml` | 增加 `ruoyi-gis` 依赖 | 启动模块需聚合 GIS 业务 | — | 低 |
-| PATCH-003 | `ruoyi-ui/vite.config.js` | 增加 `/geo` 与 `/tilejson` 开发代理 | 本地开发打通 iframe 与瓦片服务 | — | 中：上游若重构代理配置需重放 |
+| PATCH-001 | `ruoyi/pom.xml` | `dependencyManagement` 与 `<modules>` 增加 `ruoyi-gis` | 业务模块纳入聚合构建与版本管理 | bc4f606 | 低：上游若新增模块，合并即可 |
+| PATCH-002 | `ruoyi/ruoyi-admin/pom.xml` | 增加 `ruoyi-gis` 依赖 | 启动模块需聚合 GIS 业务 | bc4f606 | 低 |
+| PATCH-003 | `ruoyi-ui/vite.config.js` | 增加 `/geo` 开发代理（转发到 GeoLibre） | 本地开发打通 iframe | bc4f606 | 中：上游若重构代理配置需重放 |
 
 > 状态说明：本表在 P0 阶段随骨架搭建逐步填充；标记 `—` 的提交号在对应提交后补录。
 
