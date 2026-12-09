@@ -50,6 +50,18 @@ public class GdalCliRunner {
     @Value("${gis.gdal.ogrinfo:ogrinfo}")
     private String ogrinfoCommand;
 
+    /** gdalinfo 可执行名 */
+    @Value("${gis.gdal.gdalinfo:gdalinfo}")
+    private String gdalinfoCommand;
+
+    /** gdal_translate 可执行名 */
+    @Value("${gis.gdal.gdal_translate:gdal_translate}")
+    private String gdalTranslateCommand;
+
+    /** gdalwarp 可执行名 */
+    @Value("${gis.gdal.gdalwarp:gdalwarp}")
+    private String gdalwarpCommand;
+
     /** 命令超时（秒） */
     @Value("${gis.gdal.timeout-seconds:600}")
     private long timeoutSeconds;
@@ -89,6 +101,58 @@ public class GdalCliRunner {
         cmd.add("-al");
         cmd.add(target.toString());
         return run(cmd, "元信息查询");
+    }
+
+    /**
+     * 执行 gdalinfo 并取 JSON 输出（GDAL 3.x 支持 {@code -json}）。
+     *
+     * @param target 影像路径
+     * @return JSON 文本
+     */
+    public String gdalinfoJson(Path target) {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(resolve(gdalinfoCommand));
+        cmd.add("-json");
+        cmd.add(target.toString());
+        return run(cmd, "影像元信息查询");
+    }
+
+    /**
+     * 执行 gdal_translate。
+     *
+     * @param source 源文件
+     * @param target 目标文件
+     * @param args   额外参数（如 -gcp、-of、-co）
+     * @return 标准输出
+     */
+    public String gdalTranslate(Path source, Path target, List<String> args) {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(resolve(gdalTranslateCommand));
+        if (args != null) {
+            cmd.addAll(args);
+        }
+        cmd.add(source.toString());
+        cmd.add(target.toString());
+        return run(cmd, "影像转换");
+    }
+
+    /**
+     * 执行 gdalwarp。
+     *
+     * @param source 源文件
+     * @param target 目标文件
+     * @param args   额外参数
+     * @return 标准输出
+     */
+    public String gdalwarp(Path source, Path target, List<String> args) {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(resolve(gdalwarpCommand));
+        if (args != null) {
+            cmd.addAll(args);
+        }
+        cmd.add(source.toString());
+        cmd.add(target.toString());
+        return run(cmd, "影像重投影");
     }
 
     /**
