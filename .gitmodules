@@ -1,0 +1,3 @@
+[submodule "vendor/ogu4j"]
+	path = vendor/ogu4j
+	url = https://github.com/znlgis/opengis-utils-for-java

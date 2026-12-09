@@ -1,0 +1,104 @@
+# ============================================================================
+# 本地开发依赖编排（只起依赖服务，后端与前端在本机跑，便于热更新）
+#
+#   cd deploy && docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml ps
+#   docker compose -f docker-compose.dev.yml logs -f postgis
+#
+# 生产编排见 docker-compose.yml（P4 阶段落地）。
+# 端口口径与设计说明书 11.1 节一致，开发期对外暴露便于本机联调。
+# ============================================================================
+name: gisbase-dev
+
+services:
+
+  # ---------------------------------------------------------------- 空间数据库
+  postgis:
+    image: postgis/postgis:16-3.5
+    container_name: gis-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gisbase
+      POSTGRES_USER: gis
+      POSTGRES_PASSWORD: ${POSTGIS_PASSWORD:-gis_dev_pwd}
+      # 中文排序与编码
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      TZ: Asia/Shanghai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgis-data:/var/lib/postgresql/data
+      - ../sql:/docker-entrypoint-initdb.d:ro
+      - ../data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gis -d gisbase"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ---------------------------------------------------------------- 缓存
+  redis:
+    image: redis:7-alpine
+    container_name: gis-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ---------------------------------------------------------------- MVT 瓦片服务
+  # PostGIS 表直切 MVT 矢量瓦片；样式与业务过滤不上这里，由后端控制表与列
+  tileserv:
+    image: pramsey/pg_tileserv:latest
+    container_name: gis-tileserv
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://gis:${POSTGIS_PASSWORD:-gis_dev_pwd}@postgis:5432/gisbase"
+      TS_DEBUG: "true"
+      TS_DEFAULT_MINZOOM: "5"
+      TS_DEFAULT_MAXZOOM: "20"
+    ports:
+      - "7800:7800"
+    healthcheck:
+      # 镜像内无 wget/curl，用 bash 的 /dev/tcp 探测端口（pg_tileserv 基于 scratch + busybox）
+      test: ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/127.0.0.1/7800' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+  # ---------------------------------------------------------------- 地图应用
+  # 开发期用官方镜像；派生镜像（3.13.0-cn.N）在 P0 后段由 geolibre-image 构建后替换
+  geolibre:
+    image: ghcr.io/opengeos/geolibre:3.13.0
+    container_name: gis-geolibre
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      # 派生镜像阶段改为挂载插件与 deployment.json；当前仅挂部署策略占位
+      - ../geolibre-image/deployment:/app/deployment:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+volumes:
+  postgis-data:
+    name: gisbase-postgis-data
+  redis-data:
+    name: gisbase-redis-data

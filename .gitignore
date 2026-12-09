@@ -1,0 +1,56 @@
+# ---- Java / Maven ----
+target/
+*.class
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+
+# ---- IDE ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+
+# ---- 前端 / 插件 ----
+node_modules/
+dist/
+.pnpm-store/
+*.local
+vite.config.ts.timestamp-*
+ruoyi-ui/.env.local
+geolibre-plugins/**/plugin.zip
+
+# ---- 派生镜像构建缓存（体积大，不入库）----
+geolibre-image/build-cache/
+geolibre-image/output/
+
+# ---- 部署产物 ----
+deploy/output/
+deploy/offline/
+*.tar
+*.tar.gz
+!geolibre-image/deployment/*.json
+
+# ---- 数据与运行时 ----
+/data/
+logs/
+*.log
+*.pid
+
+# ---- 文档临时产物 ----
+.tmp-*/
+~$*.docx
+~$*.xlsx
+
+# ---- 本机工具链（含绝对路径，不入库）----
+.toolchain.env
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db

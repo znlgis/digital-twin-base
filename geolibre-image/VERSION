@@ -1,0 +1,12 @@
+# GeoLibre 上游版本锁定（升级只改本文件）
+# 格式：TAG / COMMIT / SOURCE_SHA256 / IMAGE_TAG
+#
+# 说明：官方 ghcr.io/opengeos/geolibre 仅发布 sha-* 形式的标签，无版本号标签，
+#       因此本项目按 L2 派生镜像路线从源码包构建，固定 tag 与 sha256 保证可复现。
+
+TAG=v3.13.0
+COMMIT=883c64ae0cec1071260c1e4fd3559f0abfb57cb5
+SOURCE_URL=https://github.com/opengeos/GeoLibre/archive/refs/tags/v3.13.0.tar.gz
+SOURCE_SHA256=67e28f0b3babf3707e85bab3743dce64a63a45b174c52548b69d885b0d71b808
+IMAGE_TAG=geolibre:3.13.0-cn.1
+BASE_IMAGE_TAG=geolibre:3.13.0-cn.1
