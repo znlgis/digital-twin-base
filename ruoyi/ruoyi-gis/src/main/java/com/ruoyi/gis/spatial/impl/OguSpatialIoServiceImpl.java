@@ -5,6 +5,8 @@ import com.ruoyi.gis.spatial.FormatDetector;
 import com.ruoyi.gis.spatial.SpatialException;
 import com.ruoyi.gis.spatial.SpatialIoService;
 import com.ruoyi.gis.spatial.model.FormatType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.ruoyi.gis.spatial.model.ReadRequest;
 import com.ruoyi.gis.spatial.model.SpatialLayer;
 import com.ruoyi.gis.spatial.model.ValidationResult;
@@ -33,15 +35,28 @@ import org.springframework.stereotype.Service;
 @Service
 public class OguSpatialIoServiceImpl implements SpatialIoService {
 
+    private static final Logger log = LoggerFactory.getLogger(OguSpatialIoServiceImpl.class);
+
     /** OGU4J 图层模型转换器 */
     private final OguLayerConverter converter;
 
     /** 坐标转换服务 */
     private final TransformService transformService;
 
-    public OguSpatialIoServiceImpl(OguLayerConverter converter, TransformService transformService) {
+    /** DBF 字符集检测器（处理 LDID 误标，DR-03） */
+    private final com.ruoyi.gis.spatial.EncodingDetector encodingDetector;
+
+    /** 编码注入器（检测结果与 OGU4J 自带逻辑不一致时用临时目录注入 .cpg） */
+    private final com.ruoyi.gis.spatial.ShpEncodingStager encodingStager;
+
+    public OguSpatialIoServiceImpl(OguLayerConverter converter,
+                                   TransformService transformService,
+                                   com.ruoyi.gis.spatial.EncodingDetector encodingDetector,
+                                   com.ruoyi.gis.spatial.ShpEncodingStager encodingStager) {
         this.converter = converter;
         this.transformService = transformService;
+        this.encodingDetector = encodingDetector;
+        this.encodingStager = encodingStager;
     }
 
     @Override
@@ -55,6 +70,28 @@ public class OguSpatialIoServiceImpl implements SpatialIoService {
         // 引擎路由：默认 GeoToolsEngine（纯 Java）；FileGDB 等 GDAL 独占格式切 GdalEngine
         GisEngineType engine = format.isRequiresGdal() ? GisEngineType.GDAL : GisEngineType.GEOTOOLS;
 
+        // SHP 编码处理（DR-03）：OGU4J 只认 .cpg 与 LDID=0x4D，其它情况一律回退 UTF-8，
+        // 会把国内常见的 LDID=0x03/0x00 的 GBK 数据读成乱码。
+        // 这里先检测；若检测结果与 OGU4J 自带逻辑不一致，则在临时目录注入 .cpg 后再读，
+        // 源目录保持只读（详见 ShpEncodingStager 类注释）。
+        com.ruoyi.gis.spatial.EncodingDetector.Detection detection = null;
+        String readPath = request.getPath();
+        com.ruoyi.gis.spatial.ShpEncodingStager.Staged staged = null;
+        boolean explicitEncoding = request.getEncoding() != null && !request.getEncoding().isBlank();
+        if (format == FormatType.SHP && !explicitEncoding) {
+            detection = encodingDetector.detectByDbf(java.nio.file.Path.of(request.getPath()));
+            if (detection.isWarned()) {
+                log.warn("SHP 编码判定：{}", detection.getMessage());
+            }
+            try {
+                staged = encodingStager.stage(java.nio.file.Path.of(request.getPath()), detection);
+                readPath = staged.getShpPath().toString();
+            } catch (java.io.IOException | RuntimeException ex) {
+                log.warn("SHP 编码注入失败，按原路径读取：{}", ex.getMessage());
+                staged = null;
+            }
+        }
+
         try {
             // 注意：OGU4J 的 readLayer 第 4/5 参数为语义化过滤条件，
             // 不是表名与编码（源码 OguLayerUtil#readLayer 定义）：
@@ -65,7 +102,7 @@ public class OguSpatialIoServiceImpl implements SpatialIoService {
             // 当前仅透传空间过滤，属性过滤留空。
             OguLayer oguLayer = OguLayerUtil.readLayer(
                     dataFormat,
-                    request.getPath(),
+                    readPath,
                     request.getLayerName(),
                     null,
                     request.getSpatialFilterWkt(),
@@ -73,14 +110,28 @@ public class OguSpatialIoServiceImpl implements SpatialIoService {
             if (oguLayer == null) {
                 throw new SpatialException(GisErrorCode.SPATIAL_PARSE_FAILED, "图层读取结果为空");
             }
-            // 坐标系未声明时不允许静默兜底（设计风险 DR-04），交由上层要求人工指定
-            return converter.toSpatialLayer(oguLayer);
+            SpatialLayer layer = converter.toSpatialLayer(oguLayer);
+            // 回填检测到的编码，供上层写 meta_json 与前端展示
+            if (detection != null) {
+                layer.setEncoding(detection.getCharset().name());
+            }
+            return layer;
         } catch (SpatialException e) {
             throw e;
         } catch (com.znlgis.ogu4j.exception.OguException e) {
             throw new SpatialException(GisErrorCode.SPATIAL_PARSE_FAILED, e.getMessage(), e);
         } catch (RuntimeException e) {
-            throw new SpatialException(GisErrorCode.SPATIAL_PARSE_FAILED, e.getMessage(), e);
+            String msg = e.getMessage() == null ? "" : e.getMessage();
+            // .prj 缺失属坐标系信息缺失，按 2002 处理更符合错误码语义（DR-04）
+            if (msg.contains(".prj") || msg.contains("缺少必要文件")) {
+                throw new SpatialException(GisErrorCode.CRS_RECOGNIZE_FAILED,
+                        "缺少坐标系文件（.prj），请手动指定坐标系后重试", e);
+            }
+            throw new SpatialException(GisErrorCode.SPATIAL_PARSE_FAILED, msg, e);
+        } finally {
+            if (staged != null) {
+                staged.close();
+            }
         }
     }
 

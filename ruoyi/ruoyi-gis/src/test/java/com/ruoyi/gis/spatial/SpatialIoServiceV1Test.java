@@ -2,6 +2,7 @@ package com.ruoyi.gis.spatial;
 
 import com.ruoyi.gis.common.GisErrorCode;
 import com.ruoyi.gis.spatial.impl.OguLayerConverter;
+import com.ruoyi.gis.spatial.impl.TransformService;
 import com.ruoyi.gis.spatial.impl.OguSpatialIoServiceImpl;
 import com.ruoyi.gis.spatial.model.FormatType;
 import com.ruoyi.gis.spatial.model.GeometryType;
@@ -43,7 +44,7 @@ class SpatialIoServiceV1Test {
 
     @BeforeAll
     static void setUp() throws URISyntaxException {
-        service = new OguSpatialIoServiceImpl(new OguLayerConverter(), new com.ruoyi.gis.spatial.impl.TransformService());
+        service = new OguSpatialIoServiceImpl(new OguLayerConverter(), new TransformService(), new EncodingDetector(), new ShpEncodingStager());
         var url = SpatialIoServiceV1Test.class.getClassLoader().getResource("spatial/" + SHP_NAME);
         assertThat(url).as("测试数据 %s 必须存在于 src/test/resources/spatial/", SHP_NAME).isNotNull();
         shpPath = Paths.get(url.toURI());

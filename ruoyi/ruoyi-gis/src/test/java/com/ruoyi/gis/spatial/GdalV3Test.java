@@ -97,7 +97,7 @@ class GdalV3Test {
                     + "FileGDB 完整图层读取待容器/目标环境验证；按方案 §3.8 应对：默认关闭 FileGDB");
             return;
         }
-        SpatialIoService service = new OguSpatialIoServiceImpl(new OguLayerConverter(), new TransformService());
+        SpatialIoService service = new OguSpatialIoServiceImpl(new OguLayerConverter(), new TransformService(), new EncodingDetector(), new ShpEncodingStager());
         ReadRequest request = ReadRequest.ofFile(gdbPath.toString());
         request.setLayerName("sample_poi");
         var layer = service.read(request);
@@ -112,7 +112,7 @@ class GdalV3Test {
             org.junit.jupiter.api.Assumptions.abort("本环境已具备 JNI，降级路径不适用");
             return;
         }
-        SpatialIoService service = new OguSpatialIoServiceImpl(new OguLayerConverter(), new TransformService());
+        SpatialIoService service = new OguSpatialIoServiceImpl(new OguLayerConverter(), new TransformService(), new EncodingDetector(), new ShpEncodingStager());
         ReadRequest request = ReadRequest.ofFile(gdbPath.toString());
         request.setLayerName("sample_poi");
         // 无论抛 SpatialException 还是包装后的运行时异常，都必须是"受控失败"，

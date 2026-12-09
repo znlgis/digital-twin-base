@@ -52,7 +52,7 @@ class TransformServiceV2Test {
     @BeforeAll
     static void setUp() {
         transformService = new TransformService();
-        ioService = new OguSpatialIoServiceImpl(new OguLayerConverter(), transformService);
+        ioService = new OguSpatialIoServiceImpl(new OguLayerConverter(), transformService, new EncodingDetector(), new ShpEncodingStager());
     }
 
     /** 构造单点图层 */
