@@ -1,58 +1,58 @@
-# 数据源配置
+# 数据源配置 —— A 方案：双库
+#
+#   master (MySQL 8.4)          RuoYi 系统表（sys_user / sys_role / sys_menu ...）
+#   slave  (PostgreSQL 16)      GIS 业务表（gis_* / lyr_*），由 @DataSource(DataSourceType.SLAVE) 切换
+#
+# 为什么不对 RuoYi 做 PostgreSQL 单库改造（决策见 docs/design/I2-验证报告.md D-2）：
+#   官方仅提供 MySQL 方言脚本，20 张系统表 mapper 含 80+ 处 MySQL 专有语法
+#   （date_format / ifnull / concat / 反引号），全量改写偏离上游、后续升级需重放。
+#
+# 注意：RuoYi 的 @DataSource 注解在 Service 层生效；事务内切换数据源不生效，
+#       因此跨库操作不能放在同一事务里。GIS 业务只写 PostgreSQL，不跨库写。
 spring:
     datasource:
         type: com.alibaba.druid.pool.DruidDataSource
-        driverClassName: com.mysql.cj.jdbc.Driver
         druid:
-            # 主库数据源
+            # ---------------------------------------------------------- 主库（MySQL）
             master:
-                url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
-                username: root
-                password: password
-            # 从库数据源
+                driverClassName: com.mysql.cj.jdbc.Driver
+                url: jdbc:mysql://${GIS_MYSQL_HOST:127.0.0.1}:${GIS_MYSQL_PORT:3306}/${GIS_MYSQL_DB:ry-vue}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+                username: ${GIS_MYSQL_USER:ruoyi}
+                password: ${GIS_MYSQL_PASSWORD:ruoyi_dev_pwd}
+            # ---------------------------------------------------------- 从库（PostgreSQL / PostGIS）
             slave:
-                # 从数据源开关/默认关闭
-                enabled: false
-                url: 
-                username: 
-                password: 
-            # 初始连接数
+                # 启用：GIS 业务数据源
+                enabled: true
+                driverClassName: org.postgresql.Driver
+                url: jdbc:postgresql://${GIS_PG_HOST:127.0.0.1}:${GIS_PG_PORT:5432}/${GIS_PG_DB:gisbase}?currentSchema=public&stringtype=unspecified
+                username: ${GIS_PG_USER:gis}
+                password: ${GIS_PG_PASSWORD:gis_dev_pwd}
+            # ---------------------------------------------------------- 连接池
             initialSize: 5
-            # 最小连接池数量
             minIdle: 10
-            # 最大连接池数量
-            maxActive: 20
-            # 配置获取连接等待超时的时间
+            maxActive: 30
             maxWait: 60000
-            # 配置连接超时时间
             connectTimeout: 30000
-            # 配置网络超时时间
             socketTimeout: 60000
-            # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位是毫秒
             timeBetweenEvictionRunsMillis: 60000
-            # 配置一个连接在池中最小生存的时间，单位是毫秒
             minEvictableIdleTimeMillis: 300000
-            # 配置一个连接在池中最大生存的时间，单位是毫秒
             maxEvictableIdleTimeMillis: 900000
-            # 配置检测连接是否有效
-            validationQuery: SELECT 1 FROM DUAL
+            # PostgreSQL 不支持 SELECT 1 FROM DUAL，这里用兼容写法
+            validationQuery: SELECT 1
             testWhileIdle: true
             testOnBorrow: false
             testOnReturn: false
-            webStatFilter: 
+            webStatFilter:
                 enabled: true
             statViewServlet:
                 enabled: true
-                # 设置白名单，不填则允许所有访问
                 allow:
                 url-pattern: /druid/*
-                # 控制台管理用户名和密码
                 login-username: ruoyi
                 login-password: 123456
             filter:
                 stat:
                     enabled: true
-                    # 慢SQL记录
                     log-slow-sql: true
                     slow-sql-millis: 1000
                     merge-sql: true

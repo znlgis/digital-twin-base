@@ -12,6 +12,39 @@ name: gisbase-dev
 
 services:
 
+  # ---------------------------------------------------------------- 业务库（RuoYi 系统表）
+  # A 方案：RuoYi 官方仅提供 MySQL 方言脚本与 80+ 处 MySQL 专有 SQL，
+  # 硬改 PostgreSQL 会偏离上游且升级需重放；故系统表留在 MySQL，
+  # GIS 业务表走 PostgreSQL+PostGIS（见 next 段 postgis）。
+  # RuoYi 通过 master/slave 动态数据源访问两库，业务代码用 @DataSource 切换。
+  mysql:
+    # MariaDB 11 与 MySQL 8 语法兼容（RuoYi 官方脚本可直接执行），镜像体积约为 MySQL 的 1/3，
+    # 拉取更稳定。生产环境如需 MySQL 8 特性，改回 mysql:8.4 即可，配置无需调整。
+    image: mariadb:11
+    container_name: gis-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-time-zone=+08:00
+      - --lower-case-table-names=1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_pwd}
+      MYSQL_DATABASE: ry-vue
+      MYSQL_USER: ruoyi
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ruoyi_dev_pwd}
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
   # ---------------------------------------------------------------- 空间数据库
   postgis:
     image: postgis/postgis:16-3.5
@@ -98,6 +131,8 @@ services:
       start_period: 30s
 
 volumes:
+  mysql-data:
+    name: gisbase-mysql-data
   postgis-data:
     name: gisbase-postgis-data
   redis-data:

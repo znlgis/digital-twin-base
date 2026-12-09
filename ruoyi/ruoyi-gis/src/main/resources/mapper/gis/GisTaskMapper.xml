@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  任务 Mapper（PostgreSQL 方言）
+
+  依据：详细设计 §8.2 任务状态机与调度。
+
+  并发安全要点：
+    1. pickPendingTasks 用 FOR UPDATE SKIP LOCKED，一条 SQL 完成"取 + 占位"，
+       天然支持多 worker 副本，无需分布式锁；
+    2. 所有状态迁移带 WHERE status = ? 条件，防止并发覆盖；
+    3. markSuccess/markFailed/markCanceled 只对 RUNNING 生效，避免终态被回写。
+
+  注意：本 Mapper 访问 PostgreSQL，调用方须在 Service 层切 @DataSource(SLAVE)。
+-->
+<mapper namespace="com.ruoyi.gis.mapper.GisTaskMapper">
+
+    <resultMap id="GisTaskResult" type="com.ruoyi.gis.domain.GisTask">
+        <id     property="taskId"      column="task_id"/>
+        <result property="taskType"    column="task_type"/>
+        <result property="assetId"     column="asset_id"/>
+        <result property="layerId"     column="layer_id"/>
+        <result property="paramsJson"  column="params_json"/>
+        <result property="status"      column="status"/>
+        <result property="progress"    column="progress"/>
+        <result property="currentStep" column="current_step"/>
+        <result property="errorCode"   column="error_code"/>
+        <result property="message"     column="message"/>
+        <result property="logPath"     column="log_path"/>
+        <result property="retryCount"  column="retry_count"/>
+        <result property="cancelFlag"  column="cancel_flag"/>
+        <result property="startTime"   column="start_time"/>
+        <result property="endTime"     column="end_time"/>
+        <result property="createBy"    column="create_by"/>
+        <result property="createTime"  column="create_time"/>
+        <result property="updateTime"  column="update_time"/>
+    </resultMap>
+
+    <sql id="selectTaskVo">
+        select task_id, task_type, asset_id, layer_id, params_json, status, progress,
+               current_step, error_code, message, log_path, retry_count, cancel_flag,
+               start_time, end_time, create_by, create_time, update_time
+        from gis_task
+    </sql>
+
+    <!-- 拉取并占位：FOR UPDATE SKIP LOCKED，一条语句完成取任务与置 RUNNING -->
+    <select id="pickPendingTasks" resultMap="GisTaskResult">
+        with picked as (
+            select task_id from gis_task
+            where status = 'PENDING' and cancel_flag = '0'
+              and task_type in
+              <foreach collection="types" item="t" open="(" separator="," close=")">#{t}</foreach>
+            order by create_time
+            limit #{batch}
+            for update skip locked
+        )
+        update gis_task t
+           set status = 'RUNNING',
+               start_time = now(),
+               progress = 0,
+               update_time = now()
+          from picked p
+         where t.task_id = p.task_id
+        returning t.task_id, t.task_type, t.asset_id, t.layer_id, t.params_json,
+                  t.status, t.progress, t.retry_count, t.start_time
+    </select>
+
+    <select id="selectTaskById" resultMap="GisTaskResult">
+        <include refid="selectTaskVo"/>
+        where task_id = #{taskId}
+    </select>
+
+    <!-- 进度上报（条件更新：仅 RUNNING 生效） -->
+    <update id="updateProgress">
+        update gis_task
+           set progress = #{progress}, current_step = #{step}, update_time = now()
+         where task_id = #{taskId} and status = 'RUNNING'
+    </update>
+
+    <update id="markSuccess">
+        update gis_task
+           set status = 'SUCCESS', progress = 100, end_time = now(), update_time = now()
+         where task_id = #{taskId} and status = 'RUNNING'
+    </update>
+
+    <update id="markFailed">
+        update gis_task
+           set status = 'FAILED', error_code = #{errorCode}, message = #{message},
+               end_time = now(), update_time = now()
+         where task_id = #{taskId} and status = 'RUNNING'
+    </update>
+
+    <update id="markCanceled">
+        update gis_task
+           set status = 'CANCELED', end_time = now(), update_time = now()
+         where task_id = #{taskId} and status = 'RUNNING'
+    </update>
+
+    <select id="selectCancelFlag" resultType="java.lang.String">
+        select cancel_flag from gis_task where task_id = #{taskId}
+    </select>
+
+    <!-- 请求取消：PENDING 直接终态；RUNNING 只置标记，由 worker 在检查点处理 -->
+    <update id="requestCancel">
+        update gis_task
+           set cancel_flag = '1',
+               status = case when status = 'PENDING' then 'CANCELED' else status end,
+               end_time = case when status = 'PENDING' then now() else end_time end,
+               update_time = now()
+         where task_id = #{taskId}
+           and status in ('PENDING', 'RUNNING')
+    </update>
+
+    <!-- 重试：仅 FAILED/CANCELED，且 retry_count < 3 -->
+    <update id="retryTask">
+        update gis_task
+           set status = 'PENDING',
+               retry_count = retry_count + 1,
+               error_code = null,
+               message = null,
+               progress = 0,
+               current_step = null,
+               cancel_flag = '0',
+               start_time = null,
+               end_time = null,
+               update_time = now()
+         where task_id = #{taskId}
+           and status in ('FAILED', 'CANCELED')
+           and retry_count &lt; 3
+    </update>
+
+    <select id="countByStatus" resultType="java.lang.Integer">
+        select count(*) from gis_task where status = #{status}
+    </select>
+
+    <insert id="insertTask" useGeneratedKeys="true" keyProperty="taskId">
+        insert into gis_task (task_type, asset_id, layer_id, params_json, status, progress,
+                              retry_count, cancel_flag, create_by, create_time)
+        values (#{taskType}, #{assetId}, #{layerId},
+                cast(#{paramsJson} as jsonb), 'PENDING', 0,
+                0, '0', #{createBy}, now())
+    </insert>
+
+</mapper>

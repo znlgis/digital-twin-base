@@ -98,6 +98,29 @@ token:
   # 令牌有效期（默认30分钟）
   expireTime: 30
 
+# GIS 业务配置
+gis:
+  # 运行时角色：app 只提供 HTTP 接口；worker 只拉取并执行任务（详细设计 §3.1）
+  # 同一镜像通过该参数区分，worker 服务改为 --gis.role=worker
+  role: ${GIS_ROLE:app}
+  # 空间数据根目录（瓦片、3D Tiles、原始数据、任务临时目录）
+  # 数据库中只存相对本目录的路径，不存绝对路径与 URL（详细设计 §1.4.2）
+  data:
+    root: ${GIS_DATA_ROOT:/data}
+  task:
+    # 单任务最长排队时间，超时置 FAILED 并报 2023
+    queue-timeout-minutes: 30
+  spatial:
+    # 空间管道引擎：GEOTOOLS 纯 Java（默认）| GDAL 需原生库
+    # FileGDB 默认关闭（I2 报告 V3：JNI 不可用），主路线 SHP/GeoPackage
+    engine: GEOTOOLS
+    filegdb-enabled: false
+  upload:
+    # 分片大小 8MB，与前端约定一致
+    chunk-size: 8388608
+    # 单文件上限 2GB
+    max-size: 2147483648
+
 # MyBatis配置
 mybatis:
   # 搜索指定包别名
