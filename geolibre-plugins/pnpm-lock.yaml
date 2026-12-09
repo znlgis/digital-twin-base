@@ -18,6 +18,15 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(lightningcss@1.33.0)
 
+  packages/geolibre-3d-tools:
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 8.0.0
+        version: 8.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+
   packages/geolibre-compare:
     devDependencies:
       typescript:
@@ -55,6 +64,15 @@ importers:
         version: 8.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
 
   packages/geolibre-quick-add:
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 8.0.0
+        version: 8.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+
+  packages/geolibre-scene-link:
     devDependencies:
       typescript:
         specifier: 5.9.3

@@ -1,0 +1,83 @@
+/* P211 三维场景联动插件样式 —— 选择器统一 glp-scene- 前缀 */
+.glp-scene-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f0f2f5;
+}
+
+.glp-scene-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.glp-scene-btn {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: #409eff;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid #c6e2ff;
+  border-radius: 3px;
+}
+
+.glp-scene-list {
+  padding: 4px 0;
+}
+
+.glp-scene-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f5f7fa;
+}
+
+.glp-scene-item:hover {
+  background: #f5f7fa;
+}
+
+.glp-scene-item-name {
+  font-size: 13px;
+  color: #303133;
+}
+
+.glp-scene-item-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #909399;
+}
+
+.glp-scene-empty {
+  padding: 16px 12px;
+  font-size: 12px;
+  color: #c0c4cc;
+  text-align: center;
+}
+
+.glp-scene-status {
+  margin: 8px 12px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.glp-scene-floors {
+  padding: 8px 12px;
+  border-top: 1px solid #f0f2f5;
+}
+
+.glp-scene-floors-title {
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #606266;
+}
+
+.glp-scene-floor {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 0;
+  font-size: 12px;
+  color: #606266;
+  cursor: pointer;
+}

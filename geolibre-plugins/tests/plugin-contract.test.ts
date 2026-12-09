@@ -23,7 +23,9 @@ const EXPECTED = [
   'geolibre-symbols',
   'geolibre-compare',
   'geolibre-feature-panel',
-  'geolibre-print-helper'
+  'geolibre-print-helper',
+  'geolibre-3d-tools',
+  'geolibre-scene-link'
 ]
 
 describe('插件契约（§4.8.3）', () => {

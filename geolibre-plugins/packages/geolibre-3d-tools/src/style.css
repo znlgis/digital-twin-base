@@ -1,0 +1,15 @@
+/* P205 三维量测插件样式 —— 选择器统一 glp-3d- 前缀 */
+.glp-3d-panel {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 99999;
+  padding: 8px 18px;
+  font-size: 13px;
+  color: #fff;
+  pointer-events: none;
+  background: rgba(48, 49, 51, 0.92);
+  border-radius: 4px;
+  transform: translateX(-50%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}

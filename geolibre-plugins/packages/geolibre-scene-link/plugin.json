@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-scene-link",
+  "name": "三维场景联动",
+  "version": "0.1.0",
+  "description": "2D/3D 场景联动、三维图层列表与 BIM 楼层显隐（WBS-P211）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "engines": ["cesium"]
+}

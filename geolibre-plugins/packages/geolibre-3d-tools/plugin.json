@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-3d-tools",
+  "name": "三维量测",
+  "version": "0.1.0",
+  "description": "三维场景交互与量测：距离/面积/高度、构件点选（WBS-P205）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "engines": ["cesium"]
+}
