@@ -54,11 +54,16 @@ public class GisFeatureService {
     private final GisLayerMapper layerMapper;
     private final LayerRegistrationService registrationService;
 
+    /** 几何质量校验器（§4.7） */
+    private final com.ruoyi.gis.spatial.geom.GeometryValidator geometryValidator;
+
     public GisFeatureService(javax.sql.DataSource dataSource, GisLayerMapper layerMapper,
-                             LayerRegistrationService registrationService) {
+                             LayerRegistrationService registrationService,
+                             com.ruoyi.gis.spatial.geom.GeometryValidator geometryValidator) {
         this.dataSource = dataSource;
         this.layerMapper = layerMapper;
         this.registrationService = registrationService;
+        this.geometryValidator = geometryValidator;
     }
 
     /**
@@ -348,6 +353,50 @@ public class GisFeatureService {
         registrationService.assertIdentifier(table);
         doDelete(table, vo, 0, r);
         return 1;
+    }
+
+    /**
+     * 几何质量校验（API-507）。
+     *
+     * <p>依据 §4.7 表 4-7：逐要素跑八条规则，阻断级（空几何/越界/类型不符）
+     * 拒绝入库，警告级（自相交/未闭合/重复点/零长度/精度）自动修复并计数。</p>
+     *
+     * <p>本接口只<b>报告</b>校验结果，不写库（修复结果供前端预览与用户确认后再保存）。</p>
+     *
+     * @param layerId 图层 ID
+     * @return 校验结果
+     */
+    @DataSource(DataSourceType.SLAVE)
+    public com.ruoyi.gis.spatial.geom.GeometryValidator.ValidationResult validateGeometry(Long layerId) {
+        GisLayer layer = requireLayer(layerId);
+        String table = layer.getTableName();
+        registrationService.assertIdentifier(table);
+        String sql = "select ST_AsText(geom) as wkt from " + table
+                + " where del_flag = '0' and geom is not null order by fid";
+        java.util.List<org.locationtech.jts.geom.Geometry> geoms = new java.util.ArrayList<>();
+        try (Connection conn = openSlave();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                org.locationtech.jts.io.WKTReader reader = new org.locationtech.jts.io.WKTReader();
+                while (rs.next()) {
+                    String wkt = rs.getString("wkt");
+                    if (wkt == null || wkt.isBlank()) {
+                        geoms.add(null);
+                        continue;
+                    }
+                    try {
+                        geoms.add(reader.read(wkt));
+                    } catch (org.locationtech.jts.io.ParseException e) {
+                        log.warn("几何 WKT 解析失败：{}", e.getMessage());
+                        geoms.add(null);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new GisBizException(GisErrorCode.SPATIAL_QUERY_FAILED,
+                    "几何读取失败：" + rootMessage(e));
+        }
+        return geometryValidator.validate(geoms, layer.getGeometryType());
     }
 
     /**

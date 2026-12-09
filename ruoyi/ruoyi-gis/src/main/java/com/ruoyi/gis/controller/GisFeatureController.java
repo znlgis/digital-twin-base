@@ -26,9 +26,46 @@ import java.util.Map;
 public class GisFeatureController extends BaseController {
 
     private final GisFeatureService featureService;
+    private final com.ruoyi.gis.service.FeatureExportService exportService;
 
-    public GisFeatureController(GisFeatureService featureService) {
+    public GisFeatureController(GisFeatureService featureService,
+                                com.ruoyi.gis.service.FeatureExportService exportService) {
         this.featureService = featureService;
+        this.exportService = exportService;
+    }
+
+    /**
+     * 导出要素（API-506）。
+     *
+     * @param body 请求体（layerId + format）
+     * @return 导出文件信息（相对路径，不暴露绝对路径）
+     */
+    @PreAuthorize("@ss.hasPermi('gis:feature:export')")
+    @Log(title = "GIS要素导出", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public AjaxResult export(@RequestBody Map<String, Object> body) {
+        Long layerId = toLong(body.get("layerId"));
+        if (layerId == null) {
+            return AjaxResult.error(1004, "layerId 不能为空");
+        }
+        String format = body.get("format") == null ? "GEOJSON" : String.valueOf(body.get("format"));
+        return success(exportService.export(layerId, format));
+    }
+
+    /**
+     * 几何质量校验（API-507）。
+     *
+     * @param body 请求体（layerId）
+     * @return 校验结果（阻断数/警告数/修复数/明细）
+     */
+    @PreAuthorize("@ss.hasPermi('gis:feature:query')")
+    @PostMapping("/validate")
+    public AjaxResult validate(@RequestBody Map<String, Object> body) {
+        Long layerId = toLong(body.get("layerId"));
+        if (layerId == null) {
+            return AjaxResult.error(1004, "layerId 不能为空");
+        }
+        return success(featureService.validateGeometry(layerId));
     }
 
     /**
