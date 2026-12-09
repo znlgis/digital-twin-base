@@ -101,11 +101,39 @@ public class ShpEncodingStager {
      * @throws IOException 准备失败
      */
     public Staged stage(Path shpPath, EncodingDetector.Detection detection) throws IOException {
+        return stage(shpPath, detection, null);
+    }
+
+    /**
+     * 按检测结果准备可读路径，并可选注入占位 .prj。
+     *
+     * <p><b>为什么需要占位 .prj</b>：OGU4J 的 {@code ShpUtil.check()} 把 .prj 列为必需文件，
+     * 缺失时直接抛"缺少必要文件：.prj"，读取阶段就失败——导致设计 §4.5 的
+     * 三级（坐标范围）/四级（字段命名）推断策略<b>永远没有机会执行</b>。</p>
+     *
+     * <p>处置：.prj 缺失时在临时目录写入一份占位 WKT（内容为 CGCS2000 地理坐标，
+     * 仅用于让 OGU4J 完成读取），<b>真实的坐标系由 CrsInferenceService 依据
+     * 坐标范围与命名线索判定，绝不采用这份占位声明</b>。源目录不变。</p>
+     *
+     * @param shpPath        SHP 源路径
+     * @param detection      编码检测结果
+     * @param placeholderPrj 占位 .prj 内容；为 null 表示不注入
+     * @return 可供读取的路径句柄（必须 close）
+     * @throws IOException 准备失败
+     */
+    public Staged stage(Path shpPath, EncodingDetector.Detection detection,
+                        String placeholderPrj) throws IOException {
         Charset target = detection.getCharset();
         Charset oguWouldPick = whatOgu4jWouldPick(shpPath);
+        // 需要注入占位 .prj 的两种情形：
+        //   1) 源数据缺少 .prj（OGU4J 必需文件校验会失败）
+        //   2) 源 .prj 存在但 OGU4J 不支持其声明（standardizeCRS 抛"不支持的坐标系"，
+        //      例如 Esri 风格的 Web Mercator Auxiliary Sphere WKT）
+        // 两种情形都需要覆盖/补齐为占位 prj，让 OGU4J 只负责读出几何与属性。
+        boolean needPrj = placeholderPrj != null;
 
-        if (target.equals(oguWouldPick)) {
-            // 与 OGU4J 自带逻辑一致，无需注入
+        if (target.equals(oguWouldPick) && !needPrj) {
+            // 与 OGU4J 自带逻辑一致且 .prj 可用，无需注入
             return new Staged(shpPath, null, false, detection);
         }
 
@@ -120,10 +148,21 @@ public class ShpEncodingStager {
                 continue;
             }
             Path dst = dir.resolve(baseName + ext);
+            // 占位 prj 稍后写入，先跳过硬链接旧的（否则会覆盖占位内容）
+            if (".prj".equals(ext) && needPrj) {
+                continue;
+            }
             linkOrCopy(src, dst);
         }
         // 注入 .cpg：内容为 Charset 名称，OGU4J 会用 Charset.forName 解析
         Files.writeString(dir.resolve(baseName + ".cpg"), target.name(), StandardCharsets.UTF_8);
+
+        // 可选：注入占位 .prj 让 OGU4J 的必需文件校验通过
+        if (needPrj) {
+            Files.writeString(dir.resolve(baseName + ".prj"), placeholderPrj, StandardCharsets.UTF_8);
+            log.info("SHP 已注入占位 .prj 以允许读取（原 .prj 缺失或超出 OGU4J 支持范围）；"
+                    + "真实坐标系将由推断服务从原始 .prj 判定");
+        }
 
         Path stagedShp = dir.resolve(baseName + ".shp");
         log.info("SHP 编码注入：{} -> {}（OGU4J 默认会选 {}）",

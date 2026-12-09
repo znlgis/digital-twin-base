@@ -37,6 +37,67 @@ public class OguSpatialIoServiceImpl implements SpatialIoService {
 
     private static final Logger log = LoggerFactory.getLogger(OguSpatialIoServiceImpl.class);
 
+    /**
+     * .prj 缺失时使用的占位 WKT（CGCS2000 地理坐标）。
+     *
+     * <p><b>仅用于让 OGU4J 的必需文件校验通过</b>，不代表数据真实坐标系。
+     * 真实坐标系必须由 {@code CrsInferenceService} 依据坐标范围与命名线索判定；
+     * 若判定不出，任务失败并要求用户确认（§4.5【坐标纪律】）。</p>
+     */
+    private static final String CGCS2000_PLACEHOLDER_PRJ = "GEOGCS[\"GCS_China_Geodetic_Coordinate_System_2000\","
+            + "DATUM[\"D_China_2000\",SPHEROID[\"CGCS2000\",6378137.0,298.257222101]],"
+            + "PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]]";
+
+    /**
+     * 定位 .prj 文件（大小写不敏感）。
+     *
+     * @param shpPath SHP 路径
+     * @return .prj 路径；不存在返回 null
+     */
+    private java.nio.file.Path resolvePrj(java.nio.file.Path shpPath) {
+        String base = shpPath.toString();
+        int dot = base.lastIndexOf('.');
+        String stem = dot > 0 ? base.substring(0, dot) : base;
+        for (String ext : new String[]{".prj", ".PRJ"}) {
+            java.nio.file.Path p = java.nio.file.Path.of(stem + ext);
+            if (java.nio.file.Files.exists(p)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 判断 OGU4J 能否处理该 .prj 声明的坐标系。
+     *
+     * <p><b>上游库限制</b>（实测）：{@code GeoToolsLayerReader.fromSimpleFeatureCollection()}
+     * 对 schema 的 CRS 调用 {@code CrsUtil.standardizeCRS(crs)}，该方法只接受与
+     * 内部列表（EPSG 3857 / 4490-4554）<b>完全匹配</b>的 CRS 对象。</p>
+     *
+     * <p>而 {@code ogr2ogr} 等工具写出的 .prj 常是 <b>Esri 风格 WKT</b>
+     * （如 Web Mercator Auxiliary Sphere，无 AUTHORITY 段），解析出的 CRS 与内部
+     * EPSG:3857 定义参数不完全一致，即使 {@code CRS.lookupEpsgCode} 能识别为 3857，
+     * {@code standardizeCRS} 仍抛"不支持的坐标系"。</p>
+     *
+     * <p>处置：这种情况同样注入占位 .prj，让 OGU4J 只负责<b>读出几何与属性</b>；
+     * 真实坐标系由 CrsInferenceService 从<b>原始 .prj</b> 判定（它用
+     * {@code CRS.lookupEpsgCode} 按参数匹配，不受该限制）。</p>
+     *
+     * @param prjPath .prj 路径
+     * @return true 表示 OGU4J 可直接处理
+     */
+    private boolean ogu4jCanHandle(java.nio.file.Path prjPath) {
+        try {
+            String wkt = java.nio.file.Files.readString(prjPath);
+            com.znlgis.ogu4j.engine.util.CrsUtil.standardizeCRS(wkt);
+            return true;
+        } catch (Exception e) {
+            log.info(".prj 声明坐标系超出 OGU4J 支持范围（{}），将注入占位 prj 以完成读取；"
+                    + "真实坐标系由推断服务从原始 .prj 判定", e.getMessage());
+            return false;
+        }
+    }
+
     /** OGU4J 图层模型转换器 */
     private final OguLayerConverter converter;
 
@@ -83,11 +144,18 @@ public class OguSpatialIoServiceImpl implements SpatialIoService {
             if (detection.isWarned()) {
                 log.warn("SHP 编码判定：{}", detection.getMessage());
             }
+            // .prj 缺失时注入占位：OGU4J 把 .prj 列为必需文件，缺失会在读取阶段直接失败，
+            // 导致设计 §4.5 的三级/四级坐标系推断策略永远没有机会执行。
+            // 占位内容只用于让读取通过，真实坐标系由 CrsInferenceService 判定。
+            java.nio.file.Path prjPath = resolvePrj(java.nio.file.Path.of(request.getPath()));
+            String placeholderPrj = (prjPath == null || !ogu4jCanHandle(prjPath))
+                    ? CGCS2000_PLACEHOLDER_PRJ : null;
             try {
-                staged = encodingStager.stage(java.nio.file.Path.of(request.getPath()), detection);
+                staged = encodingStager.stage(java.nio.file.Path.of(request.getPath()),
+                        detection, placeholderPrj);
                 readPath = staged.getShpPath().toString();
             } catch (java.io.IOException | RuntimeException ex) {
-                log.warn("SHP 编码注入失败，按原路径读取：{}", ex.getMessage());
+                log.warn("SHP 编码/占位注入失败，按原路径读取：{}", ex.getMessage());
                 staged = null;
             }
         }

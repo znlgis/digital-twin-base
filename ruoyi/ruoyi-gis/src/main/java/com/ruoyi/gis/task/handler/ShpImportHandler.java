@@ -8,6 +8,7 @@ import com.ruoyi.gis.spatial.impl.TransformService;
 import com.ruoyi.gis.spatial.model.GeometryType;
 import com.ruoyi.gis.spatial.model.ReadRequest;
 import com.ruoyi.gis.spatial.model.SpatialLayer;
+import com.ruoyi.gis.spatial.crs.CrsInferenceResult;
 import com.ruoyi.gis.spatial.model.ValidationResult;
 import com.ruoyi.gis.service.LayerRegistrationService;
 import com.ruoyi.gis.task.TaskContext;
@@ -45,15 +46,18 @@ public class ShpImportHandler implements TaskHandler {
     private final TransformService transformService;
     private final LayerRegistrationService registrationService;
     private final LayerTableWriter tableWriter;
+    private final com.ruoyi.gis.spatial.crs.CrsInferenceService crsInferenceService;
 
     public ShpImportHandler(SpatialIoService spatialIoService,
                             TransformService transformService,
                             LayerRegistrationService registrationService,
-                            LayerTableWriter tableWriter) {
+                            LayerTableWriter tableWriter,
+                            com.ruoyi.gis.spatial.crs.CrsInferenceService crsInferenceService) {
         this.spatialIoService = spatialIoService;
         this.transformService = transformService;
         this.registrationService = registrationService;
         this.tableWriter = tableWriter;
+        this.crsInferenceService = crsInferenceService;
     }
 
     @Override
@@ -80,11 +84,26 @@ public class ShpImportHandler implements TaskHandler {
         // 检查点 1：读取完成
         context.checkpoint("读取元信息完成");
 
-        // 坐标系：不兜底，未识别直接失败（DR-04）
-        if (layer.getSrid() <= 0) {
+        // 坐标系识别（§4.5 四级策略 + 交叉校验）
+        // 注意：适配层在 .prj 缺失时会注入占位 prj 让读取通过，
+        // 因此这里的 layer.getSrid() 可能来自占位声明，必须以推断结果为准。
+        context.progress(12, "识别坐标系");
+        CrsInferenceResult crsResult = inferCrs(context, layer, srcPath);
+        if (!crsResult.isConfirmed()) {
+            // §4.5【坐标纪律】：不允许"猜不出来就用 4490"
             throw context.fail(GisErrorCode.CRS_RECOGNIZE_FAILED,
-                    "坐标系无法识别，请手动指定后重试");
+                    "坐标系无法确定：" + crsResult.getEvidence()
+                            + "；候选 " + formatCandidates(crsResult.getCandidates()));
         }
+        if (!crsResult.isAutoApplicable()) {
+            // 中/低置信度：虽能定出 EPSG，但按规范仍须用户确认
+            throw context.fail(GisErrorCode.CRS_RECOGNIZE_FAILED,
+                    "坐标系需人工确认（" + crsResult.getConfidence() + "）：" + crsResult.getEvidence()
+                            + "；推断 EPSG:" + crsResult.getEpsg());
+        }
+        // 以推断结果覆盖（占位 prj 可能带来错误的 4490）
+        layer.setSrid(crsResult.getEpsg());
+
         context.progress(15, "坐标转换至 4490");
         SpatialLayer normalized = transformService.transform(layer, TransformService.SRID_CGCS2000);
 
@@ -136,6 +155,58 @@ public class ShpImportHandler implements TaskHandler {
         context.checkpoint("产物迁移完成");
         context.progress(100, "完成");
         log.info("SHP 导入完成：表 {}，要素 {} 条，几何类型 {}", tableName, written, normalized.getGeometryType());
+    }
+
+    /**
+     * 推断坐标系。
+     *
+     * @param context 任务上下文
+     * @param layer   图层
+     * @param srcPath SHP 路径（用于读取 .prj 原始内容）
+     * @return 推断结果
+     */
+    private CrsInferenceResult inferCrs(TaskContext context, SpatialLayer layer, String srcPath) {
+        String prjWkt = readPrjWkt(srcPath);
+        return crsInferenceService.infer(layer, prjWkt);
+    }
+
+    /**
+     * 读取 .prj 原始内容。
+     *
+     * @param shpPath SHP 路径
+     * @return WKT 内容；不存在或读取失败返回 null
+     */
+    private String readPrjWkt(String shpPath) {
+        int dot = shpPath.lastIndexOf('.');
+        String stem = dot > 0 ? shpPath.substring(0, dot) : shpPath;
+        for (String name : new String[]{stem + ".prj", stem + ".PRJ"}) {
+            java.nio.file.Path p = java.nio.file.Path.of(name);
+            if (java.nio.file.Files.exists(p)) {
+                try {
+                    return java.nio.file.Files.readString(p);
+                } catch (java.io.IOException e) {
+                    log.warn("读取 .prj 失败：{}", e.getMessage());
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 格式化候选列表（用于错误信息，便于用户直接看到可选坐标系）。
+     *
+     * @param candidates 候选
+     * @return 可读字符串
+     */
+    private String formatCandidates(java.util.List<com.ruoyi.gis.spatial.crs.CrsCandidate> candidates) {
+        if (candidates == null || candidates.isEmpty()) {
+            return "无";
+        }
+        return candidates.stream()
+                .map(c -> "EPSG:" + c.getEpsg() + "(" + c.getLabel() + ")")
+                .reduce((a, b) -> a + "、" + b)
+                .orElse("无");
     }
 
     /**
