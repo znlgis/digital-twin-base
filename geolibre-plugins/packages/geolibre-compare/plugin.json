@@ -1,0 +1,11 @@
+{
+  "id": "geolibre-compare",
+  "name": "分屏与卷帘",
+  "version": "0.1.0",
+  "description": "分屏与卷帘对比（GE-P06）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "style": "dist/style.css",
+  "engines": ["maplibre"]
+}

@@ -1,0 +1,19 @@
+/* GE-P04 标绘插件样式 —— 选择器统一 glp- 前缀 */
+.glp-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 99999;
+  display: none;
+  max-width: 360px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(48, 49, 51, 0.92);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.glp-toast--error {
+  background: rgba(245, 108, 108, 0.95);
+}

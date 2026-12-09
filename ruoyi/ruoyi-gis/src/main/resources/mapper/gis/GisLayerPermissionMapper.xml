@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  图层权限 Mapper（PostgreSQL）
+
+  依据：详细设计 §5.3.6 与 §6.5 权限判定。
+  判定顺序：管理员放行 → 显式授权（USER/ROLE/DEPT 取并集取最高）→ 图层 is_public
+-->
+<mapper namespace="com.ruoyi.gis.mapper.GisLayerPermissionMapper">
+
+    <resultMap id="PermResult" type="com.ruoyi.gis.domain.GisLayerPermission">
+        <id     property="permId"     column="perm_id"/>
+        <result property="layerId"    column="layer_id"/>
+        <result property="subjectType" column="subject_type"/>
+        <result property="subjectId"  column="subject_id"/>
+        <result property="permLevel"  column="perm_level"/>
+        <result property="createBy"   column="create_by"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="cols">
+        perm_id, layer_id, subject_type, subject_id, perm_level, create_by, create_time
+    </sql>
+
+    <select id="selectByLayer" resultMap="PermResult">
+        select <include refid="cols"/> from gis_layer_permission
+        where layer_id = #{layerId}
+        order by subject_type, subject_id
+    </select>
+
+    <!--
+      取用户对图层的最高权限。
+      级别排序用 CASE 映射成数值：MANAGE=3 > EDIT=2 > READ=1，
+      取 max 后再映回字符串。
+    -->
+    <select id="selectMaxPermLevel" resultType="java.lang.String">
+        select case max(
+            case perm_level
+                when 'MANAGE' then 3
+                when 'EDIT'   then 2
+                when 'READ'   then 1
+                else 0
+            end)
+            when 3 then 'MANAGE'
+            when 2 then 'EDIT'
+            when 1 then 'READ'
+            else null
+        end
+        from gis_layer_permission
+        where layer_id = #{layerId}
+          and (
+            (subject_type = 'USER' and subject_id = #{userId})
+            <if test="roleIds != null and roleIds.size() > 0">
+                or (subject_type = 'ROLE' and subject_id in
+                    <foreach collection="roleIds" item="rid" open="(" separator="," close=")">#{rid}</foreach>)
+            </if>
+            <if test="deptId != null">
+                or (subject_type = 'DEPT' and subject_id = #{deptId})
+            </if>
+          )
+    </select>
+
+    <insert id="insertPermission" useGeneratedKeys="true" keyProperty="permId">
+        insert into gis_layer_permission (layer_id, subject_type, subject_id, perm_level, create_by, create_time)
+        values (#{layerId}, #{subjectType}, #{subjectId}, #{permLevel}, #{createBy}, now())
+        on conflict (layer_id, subject_type, subject_id)
+        do update set perm_level = excluded.perm_level
+    </insert>
+
+    <delete id="deletePermission">
+        delete from gis_layer_permission where perm_id = #{permId}
+    </delete>
+
+    <select id="selectVisibleLayerIds" resultType="java.lang.Long">
+        select distinct layer_id from gis_layer_permission
+        where (
+            (subject_type = 'USER' and subject_id = #{userId})
+            <if test="roleIds != null and roleIds.size() > 0">
+                or (subject_type = 'ROLE' and subject_id in
+                    <foreach collection="roleIds" item="rid" open="(" separator="," close=")">#{rid}</foreach>)
+            </if>
+            <if test="deptId != null">
+                or (subject_type = 'DEPT' and subject_id = #{deptId})
+            </if>
+        )
+    </select>
+
+</mapper>

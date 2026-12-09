@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  出图模板与导出记录 Mapper（PostgreSQL，§5.5.3 / §5.5.4）
+
+  可见性：模板按「自己的 OR 共享的」过滤（is_shared='1'）；
+  导出记录按创建人过滤，带 expire_time 供清理任务使用。
+-->
+<mapper namespace="com.ruoyi.gis.mapper.GisPrintMapper">
+
+    <resultMap id="TemplateResult" type="com.ruoyi.gis.domain.GisPrintTemplate">
+        <id     property="templateId"   column="template_id"/>
+        <result property="templateName" column="template_name"/>
+        <result property="pageConfig"   column="page_config"/>
+        <result property="layoutConfig" column="layout_config"/>
+        <result property="isShared"     column="is_shared"/>
+        <result property="ownerId"      column="owner_id"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+    </resultMap>
+
+    <resultMap id="ExportResult" type="com.ruoyi.gis.domain.GisExportRecord">
+        <id     property="exportId"   column="export_id"/>
+        <result property="exportType" column="export_type"/>
+        <result property="fileName"   column="file_name"/>
+        <result property="storagePath" column="storage_path"/>
+        <result property="fileSize"   column="file_size"/>
+        <result property="fileMd5"    column="file_md5"/>
+        <result property="paramsJson" column="params_json"/>
+        <result property="status"     column="status"/>
+        <result property="expireTime" column="expire_time"/>
+        <result property="createBy"   column="create_by"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="tplCols">
+        template_id, template_name, cast(page_config as text) as page_config,
+        cast(layout_config as text) as layout_config, is_shared, owner_id, del_flag,
+        create_by, create_time, update_by, update_time
+    </sql>
+
+    <select id="selectTemplatePage" resultMap="TemplateResult">
+        select <include refid="tplCols"/> from gis_print_template
+        where del_flag = '0' and (owner_id = #{ownerId} or is_shared = '1')
+        order by template_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countTemplate" resultType="java.lang.Integer">
+        select count(*) from gis_print_template
+        where del_flag = '0' and (owner_id = #{ownerId} or is_shared = '1')
+    </select>
+
+    <select id="selectTemplateById" resultMap="TemplateResult">
+        select <include refid="tplCols"/> from gis_print_template
+        where template_id = #{templateId} and del_flag = '0'
+    </select>
+
+    <insert id="insertTemplate" useGeneratedKeys="true" keyProperty="templateId">
+        insert into gis_print_template (template_name, page_config, layout_config, is_shared,
+                                        owner_id, del_flag, create_by, create_time)
+        values (#{templateName},
+                #{pageConfig, typeHandler=com.ruoyi.gis.config.JsonbTypeHandler},
+                #{layoutConfig, typeHandler=com.ruoyi.gis.config.JsonbTypeHandler},
+                coalesce(#{isShared}, '0'), #{ownerId}, '0', #{createBy}, now())
+    </insert>
+
+    <update id="updateTemplate">
+        update gis_print_template
+        set template_name = #{templateName},
+            is_shared = #{isShared},
+            update_by = #{updateBy},
+            update_time = now()
+        <if test="pageConfig != null and pageConfig != ''">
+            , page_config = #{pageConfig, typeHandler=com.ruoyi.gis.config.JsonbTypeHandler}
+        </if>
+        <if test="layoutConfig != null and layoutConfig != ''">
+            , layout_config = #{layoutConfig, typeHandler=com.ruoyi.gis.config.JsonbTypeHandler}
+        </if>
+        where template_id = #{templateId} and del_flag = '0' and owner_id = #{ownerId}
+    </update>
+
+    <update id="deleteTemplate">
+        update gis_print_template set del_flag = '1'
+        where template_id = #{templateId} and del_flag = '0' and owner_id = #{ownerId}
+    </update>
+
+    <insert id="insertExportRecord" useGeneratedKeys="true" keyProperty="exportId">
+        insert into gis_export_record (export_type, file_name, storage_path, file_size, file_md5,
+                                       params_json, status, expire_time, create_by, create_time)
+        values (#{exportType}, #{fileName}, #{storagePath}, #{fileSize}, #{fileMd5},
+                cast(#{paramsJson} as text)::jsonb, coalesce(#{status}, '1'),
+                #{expireTime}, #{createBy}, now())
+    </insert>
+
+    <select id="selectExportPage" resultMap="ExportResult">
+        select export_id, export_type, file_name, storage_path, file_size, file_md5,
+               cast(params_json as text) as params_json, status, expire_time, create_by, create_time
+        from gis_export_record
+        where create_by = #{createBy}
+        order by export_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="selectExportById" resultMap="ExportResult">
+        select export_id, export_type, file_name, storage_path, file_size, file_md5,
+               cast(params_json as text) as params_json, status, expire_time, create_by, create_time
+        from gis_export_record
+        where export_id = #{exportId}
+    </select>
+
+</mapper>

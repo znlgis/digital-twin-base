@@ -1,0 +1,10 @@
+{
+  "name": "geolibre-compare",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GE-P06 分屏与卷帘插件",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": { "build": "vite build" },
+  "devDependencies": { "vite": "8.0.0", "typescript": "5.9.3" }
+}
