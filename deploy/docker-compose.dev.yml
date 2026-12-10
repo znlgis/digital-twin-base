@@ -114,7 +114,7 @@ services:
   # 使用 geolibre-image 构建的派生镜像（含 8 个插件注入与中文词条）。
   # 注意：上游没有 3.13.0 这个 tag，直接写 ghcr.io/opengeos/geolibre:3.13.0 会拉取失败。
   geolibre:
-    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.4}
+    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.5}
     container_name: gis-geolibre
     restart: unless-stopped
     ports:
@@ -132,9 +132,12 @@ services:
       # 部署策略（白名单、插件启用、品牌）随镜像切换，不烘焙进镜像
       - ../geolibre-image/deployment:/app/deployment:ro
     healthcheck:
-      # 派生镜像 cn.4 不含 wget/curl，只有 python。用 urllib 探活。
-      # 原命令 wget 不存在会 exit 127，容器被判 unhealthy（服务其实正常）。
-      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1/', timeout=3)\""]
+      # 探活工具必须按镜像实际内容选：
+      #   - 官方镜像 ghcr.io/opengeos/geolibre 基于 python，有 python3、无 wget
+      #   - 派生镜像 geolibre:3.13.0-cn.N 基于 nginx:1.30，有 curl、无 wget/python3
+      # 两者都有 curl 时优先用 curl。之前写 wget 会 exit 127、
+      # 写 python3 在派生镜像上同样 exit 127，都会把正常服务误判 unhealthy。
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1/ || exit 1"]
       interval: 20s
       timeout: 5s
       retries: 6

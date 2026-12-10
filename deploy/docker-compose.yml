@@ -158,7 +158,7 @@ services:
 
   # ---------------------------------------------------------------- 地图应用
   geolibre:
-    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.4}
+    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.5}
     container_name: gis-geolibre
     environment:
       <<: *common-env
@@ -177,8 +177,8 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/geolibre-entrypoint-guard.sh"]
     expose: ["80"]
     healthcheck:
-      # 派生镜像不含 wget/curl，用 python 探活（原 wget 命令 exit 127 会误判 unhealthy）
-      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1/', timeout=3)\""]
+      # 派生镜像基于 nginx:1.30，有 curl、无 wget/python3
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1/ || exit 1"]
       interval: 20s
       timeout: 5s
       retries: 5
