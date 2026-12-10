@@ -158,7 +158,7 @@ services:
 
   # ---------------------------------------------------------------- 地图应用
   geolibre:
-    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.10}
+    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.11}
     container_name: gis-geolibre
     environment:
       <<: *common-env

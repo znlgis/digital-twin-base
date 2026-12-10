@@ -45,4 +45,11 @@ RUN set -e; \
     echo "=== 注入结果 ==="; \
     grep -o 'embed-custom.css' "$IDX" | head -1
 
+# 4) 用"自杀式 SW"替换上游 PWA 的 Workbox Service Worker
+#    原因：上游 SW 用 precacheAndRoute 预缓存 index.html，
+#    在镜像层修改 index.html 注入自定义 CSS 后，浏览器仍由旧 SW 供给旧页面，
+#    连 Ctrl+Shift+R 都绕不过（硬刷新只绕 HTTP 缓存）。
+#    本 SW 激活时清空缓存、注销自己、重载页面，之后请求直达网络。
+COPY kill-sw.js /usr/share/nginx/html/sw.js
+
 EXPOSE 80
