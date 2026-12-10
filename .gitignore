@@ -51,6 +51,9 @@ logs/
 # ---- 本机工具链（含绝对路径，不入库）----
 .toolchain.env
 
+# ---- DSH OPS 工具落盘的审计旁路目录（本地运行产物，不入库）----
+.dsh-ops/
+
 # ---- 系统 ----
 .DS_Store
 Thumbs.db
