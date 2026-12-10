@@ -40,19 +40,39 @@ function check(name, fn) {
 const CORE_CONSTANTS = 'geolibre-image/build-cache/geolibre-src/packages/core/src/types/constants.ts'
 const PROJECT_CONSTANTS = 'geolibre-image/build-cache/geolibre-src/packages/core/src/project-constants.json'
 
+// GeoLibre 源码树是 gitignore 的（下载解包产物），CI 里不存在。
+// 所以这两项：本地有源码就校验「已打补丁」，没有就校验「补丁脚本仍声明了本地值」——
+// 后者比前者弱，但保证 CI 仍然钉住「不许改回外网」这一意图；强校验在本地跑。
+const hasSourceTree = () => existsSync(join(ROOT, CORE_CONSTANTS))
+
 check('GeoLibre 默认底图指向本地 /basemap/style.json', () => {
-  const src = read(CORE_CONSTANTS)
-  const m = src.match(/export const DEFAULT_BASEMAP = "([^"]+)"/)
-  if (!m) throw new Error('找不到 DEFAULT_BASEMAP 声明')
-  if (!m[1].startsWith('/basemap/')) throw new Error('默认底图不是本地路径：' + m[1])
-  return m[1]
+  if (hasSourceTree()) {
+    const src = read(CORE_CONSTANTS)
+    const m = src.match(/export const DEFAULT_BASEMAP = "([^"]+)"/)
+    if (!m) throw new Error('找不到 DEFAULT_BASEMAP 声明')
+    if (!m[1].startsWith('/basemap/')) throw new Error('默认底图不是本地路径：' + m[1])
+    return m[1] + '（已打补丁）'
+  }
+  // 无源码树（CI）：校验补丁脚本的目标值仍是本地路径
+  const patch = read('scripts/patch-geolibre-offline.mjs')
+  if (!patch.includes('DEFAULT_BASEMAP = "/basemap/style.json"')) {
+    throw new Error('补丁脚本不再把默认底图改成本地路径')
+  }
+  return '/basemap/style.json（补丁声明）'
 })
 
 check('Cesium 默认影像是内置 natural-earth', () => {
-  const json = JSON.parse(read(PROJECT_CONSTANTS))
-  const value = json.DEFAULT_PROJECT_PREFERENCES?.map?.cesiumBasemap
-  if (value !== 'natural-earth') throw new Error('cesiumBasemap = ' + String(value))
-  return value
+  if (hasSourceTree()) {
+    const json = JSON.parse(read(PROJECT_CONSTANTS))
+    const value = json.DEFAULT_PROJECT_PREFERENCES?.map?.cesiumBasemap
+    if (value !== 'natural-earth') throw new Error('cesiumBasemap = ' + String(value))
+    return value + '（已打补丁）'
+  }
+  const patch = read('scripts/patch-geolibre-offline.mjs')
+  if (!/"cesiumBasemap": "natural-earth"/.test(patch)) {
+    throw new Error('补丁脚本不再把 Cesium 影像改成 natural-earth')
+  }
+  return 'natural-earth（补丁声明）'
 })
 
 check('插件 registry 指向本地文件', () => {
