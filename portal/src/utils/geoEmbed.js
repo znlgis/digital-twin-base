@@ -12,8 +12,12 @@ import { connect as officialConnect } from '@geolibre/embed'
  * away 消息需带 { v: 2, source: 'geolibre' }，官方包已封装。
  */
 
-/** 连接超时：GeoLibre 首屏含 Cesium 资源，冷启动实测 15–25 秒 */
-const CONNECT_TIMEOUT_MS = 30000
+/**
+ * 连接超时：GeoLibre 首屏含 Cesium 资源，冷启动实测 15–25 秒。
+ * 取 60 秒：实测有机器在 30 秒处偶发 ready 抖动（服务端已渲染但 ready 消息晚到），
+ * 30 秒会让用户看到「连接失败」而地图其实正在启动。
+ */
+const CONNECT_TIMEOUT_MS = 60000
 
 /** 单条命令超时 */
 const REQUEST_TIMEOUT_MS = 20000

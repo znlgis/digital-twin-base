@@ -27,6 +27,8 @@ export const constantRoutes = [
         meta: { title: '首页' }
       },
       {
+        // 二三维一体化地图：二维与三维在同一 iframe、同一图层栈里切换，
+        // 不再有独立的「三维浏览」页面（旧路径 /threeD 重定向到这里）
         path: 'map',
         name: 'PortalMap',
         component: () => import('@/views/map/index.vue'),
@@ -38,12 +40,8 @@ export const constantRoutes = [
         component: () => import('@/views/search/index.vue'),
         meta: { title: '空间检索' }
       },
-      {
-        path: 'threeD',
-        name: 'PortalThreeD',
-        component: () => import('@/views/threeD/index.vue'),
-        meta: { title: '三维浏览' }
-      },
+      // 旧地址兼容：三维已并入一体化地图
+      { path: 'threeD', redirect: '/map' },
       {
         path: 'profile',
         name: 'PortalProfile',

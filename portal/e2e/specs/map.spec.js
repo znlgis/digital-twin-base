@@ -1,22 +1,18 @@
 /**
- * 地图工作台（用例 ③ ④）。
+ * 二三维一体化地图（用例 ③④⑤）。
  *
- * 地图页不再渲染门户自己的图层树：GeoLibre 左侧面板已提供显隐/透明度/排序，
- * 门户再放一棵树会与它重叠。门户改为「握手完成后自动把可见图层 addData 上图」，
- * 本文件守两件事：
- *   - 自动上图时服务地址必须补成绝对 URL，且 {z}/{x}/{y} 不能被百分号编码；
- *   - 书签照旧从 embed.getViewport 取 viewState 保存（右下角抽屉）。
+ * 守的门户契约（对应方案 §7 验收标准）：
+ *   1. 首屏只有底图可见，其余图层默认未勾选、未显示；
+ *   2. 勾选节点 = 唯一显隐开关（setLayerVisibility）；
+ *   3. 多选后能批量显示/隐藏；
+ *   4. 右上角引擎切换调用 setRenderer；
+ *   5. GeoLibre 自带图层面板被隐藏（iframe URL 带 layerPanel=false），不出现两棵树。
  */
 import { test, expect, seedLoginState } from '../fixtures/portal-fixtures.js'
 import { embedCommands } from '../mocks/geolibre-mock.js'
-import { LAYERS } from '../mocks/api-mock.js'
-import { PORTAL_ORIGIN } from '../constants.js'
 
 /**
- * 等待地图 iframe 完成 embed v2 握手。
- *
- * 以「宿主收到 setView」为界：MapFrame 在 ready 之后才下发 initialView，
- * 出现 setView 说明 ready、ack、命令关联三段链路都通了。
+ * 等地图握手完成（收到 setView 说明 ready/ack/命令关联都通了）。
  *
  * @param {import('@playwright/test').Page} page 页面
  * @returns {Promise<void>}
@@ -27,57 +23,96 @@ async function waitForMapReady(page) {
     .toBeGreaterThan(0)
 }
 
-test.describe('地图工作台', () => {
+/** 取某一类命令的调用次数 */
+async function countCommands(page, type) {
+  return (await embedCommands(page)).filter((c) => c.type === type).length
+}
+
+test.describe('二三维一体化地图', () => {
   test.beforeEach(async ({ page, context }) => {
     await seedLoginState(page, context)
     await page.goto('/portal/map')
+    await waitForMapReady(page)
   })
 
-  test('就绪后自动把全部可见图层 addData，地址绝对且保留 {z}/{x}/{y}', async ({ page, apiMock }) => {
-    await waitForMapReady(page)
+  test('左侧是门户图层树，iframe 隐藏 GeoLibre 自带图层面板', async ({ page }) => {
+    const tree = page.locator('.layer-tree')
+    await expect(tree).toBeVisible()
+    await expect(tree).toContainText('二维图层')
+    await expect(tree).toContainText('三维图层')
+    await expect(tree).toContainText('底图')
 
-    // 不再有门户自己的图层树（否则与 GeoLibre 左侧面板重叠）
-    await expect(page.locator('.layer-tree')).toHaveCount(0)
-    await expect(page.locator('.el-tree')).toHaveCount(0)
+    const src = await page.locator('iframe.map-frame__iframe').getAttribute('src')
+    expect(src).toContain('layerPanel=false')
+  })
 
-    // 自动上图：每个可见图层都请求一次 /services
-    await expect.poll(() => apiMock.countTo('/gis/layer/11/services')).toBe(1)
-    await expect.poll(() => apiMock.countTo('/gis/layer/12/services')).toBe(1)
-
-    // addData 次数 = 图层数
-    await expect
-      .poll(async () => (await embedCommands(page)).filter((c) => c.type === 'addData').length)
-      .toBe(LAYERS.length)
-
-    const commands = await embedCommands(page)
-    const addData = commands.filter((c) => c.type === 'addData')
-    for (const command of addData) {
-      const url = command.payload.url
-      expect(new URL(url).origin).toBe(PORTAL_ORIGIN)
-      expect(url).toContain('/{z}/{x}/{y}.pbf')
-      expect(url).not.toMatch(/%7B|%7D/i)
+  test('默认只有底图显示：所有业务图层初次 addLayer 时 visible=false', async ({ page }) => {
+    // 二维 2 个 + 三维 2 个图层都应以上图，但都是 visible:false
+    await expect.poll(() => countCommands(page, 'addLayer')).toBeGreaterThan(0)
+    const addLayers = (await embedCommands(page)).filter((c) => c.type === 'addLayer')
+    expect(addLayers.length).toBeGreaterThanOrEqual(2)
+    for (const cmd of addLayers) {
+      expect(cmd.payload.spec.visible).toBe(false)
     }
-
-    // 进度提示应报出「已加载 N 个图层」
-    await expect(page.locator('.map-page__layer-hint')).toContainText('已加载 2 个图层')
+    // 尚未勾选任何业务图层，因此没有 setLayerVisibility(true)
+    const shown = (await embedCommands(page))
+      .filter((c) => c.type === 'setLayerVisibility' && c.payload.visible === true)
+    expect(shown).toHaveLength(0)
   })
 
-  test('保存书签时 POST 请求体携带来自 embed.getViewport 的 viewState', async ({ page, apiMock }) => {
-    await waitForMapReady(page)
+  test('勾选图层节点后对应图层显示，取消勾选后隐藏', async ({ page }) => {
+    // 用 treeitem 角色精确命中最内层节点：el-tree 的祖先节点也包含子节点文本，
+    // 按 hasText 过滤会同时命中分组节点，严格模式直接报歧义
+    const firstLayer = page.getByRole('treeitem', { name: /^行政区划/ })
+    await expect(firstLayer).toBeVisible()
 
-    await page.getByRole('button', { name: '书签' }).click()
-    await page.getByRole('button', { name: '保存当前视图' }).click()
-    await page.getByPlaceholder('如：季华路风险段').fill('E2E 巡检书签')
-    await page.locator('.el-dialog__footer').getByRole('button', { name: '保存' }).click()
+    // Element Plus 的原生 input 是不可见的，只能点 label；force 跳过可见性等待
+    const checkbox = firstLayer.locator('.el-checkbox')
+    const checkboxInput = checkbox.locator('.el-checkbox__input')
+    await checkbox.click({ force: true })
+    await expect(checkboxInput).toHaveClass(/is-checked/)
+    await expect
+      .poll(async () => (await embedCommands(page))
+        .filter((c) => c.type === 'setLayerVisibility' && c.payload.visible === true).length)
+      .toBeGreaterThan(0)
+    const layerId = (await embedCommands(page))
+      .filter((c) => c.type === 'setLayerVisibility' && c.payload.visible === true)
+      .pop().payload.layerId
+    expect(layerId).toBe('2d:11')
 
-    await expect.poll(() => apiMock.bookmarkPosts.length).toBe(1)
-    const body = apiMock.bookmarkPosts[0]
-    expect(body.bookmarkName).toBe('E2E 巡检书签')
-    expect(typeof body.viewState).toBe('string')
+    await checkbox.click({ force: true })
+    await expect(checkboxInput).not.toHaveClass(/is-checked/)
+    await expect
+      .poll(async () => (await embedCommands(page))
+        .filter((c) => c.type === 'setLayerVisibility' && c.payload.layerId === layerId && c.payload.visible === false).length)
+      .toBeGreaterThan(0)
+  })
 
-    const viewState = JSON.parse(body.viewState)
-    expect(viewState.center).toEqual([113.12, 23.02])
-    expect(viewState.zoom).toBe(10)
-    await expect(page.locator('.el-message--success', { hasText: '书签已保存' })).toBeVisible()
+  test('多选后批量显示所选', async ({ page }) => {
+    // 精确勾选两个业务图层（二维分组下的两个）
+    const a = page.getByRole('treeitem', { name: /^行政区划/ })
+    const b = page.getByRole('treeitem', { name: /^POI 兴趣点/ })
+    await a.locator('.el-checkbox').click({ force: true })
+    await b.locator('.el-checkbox').click({ force: true })
+    await page.getByRole('button', { name: '显示所选' }).click()
+    await expect
+      .poll(async () => (await embedCommands(page))
+        .filter((c) => c.type === 'setLayerVisibility' && c.payload.visible === true).length)
+      .toBeGreaterThanOrEqual(2)
+  })
+
+  test('右上角切换引擎调用 setRenderer', async ({ page }) => {
+    // el-radio-button 的可点区域是 label；直接点文字避免 role 命中不到
+    await page.locator('.map-page__engine').getByText('三维', { exact: true }).click()
+    await expect.poll(() => countCommands(page, 'setRenderer')).toBeGreaterThan(0)
+    const cmd = (await embedCommands(page)).filter((c) => c.type === 'setRenderer').pop()
+    expect(cmd.payload.renderer).toBe('cesium')
+  })
+
+  test('旧的 /portal/threeD 重定向到一体化地图', async ({ page, context }) => {
+    await seedLoginState(page, context)
+    await page.goto('/portal/threeD')
+    await expect(page).toHaveURL(/\/portal\/map$/)
+    await expect(page.locator('.layer-tree')).toBeVisible()
   })
 })

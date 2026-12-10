@@ -61,7 +61,14 @@ async function init() {
   error.value = ''
   try {
     await waitForFrameLoad(frameRef.value)
-    const instance = await connectMap(frameRef.value, props.origin)
+    // 握手偶发超时（iframe 已渲染但 ready 消息晚到）：自动重连一次再报错
+    let instance
+    try {
+      instance = await connectMap(frameRef.value, props.origin)
+    } catch (firstErr) {
+      console.warn('[portal] 地图握手超时，重试一次', firstErr)
+      instance = await connectMap(frameRef.value, props.origin)
+    }
     client.value = instance
     unsubscribers = [
       subscribe(instance, 'selectionChanged', (p) => emit('selectionChanged', p)),

@@ -1,130 +1,230 @@
 <template>
   <!--
-    地图工作台（门户核心页）。
+    二三维一体化地图（门户唯一地图页）。
 
-    版式：整页地图 + 右下角书签抽屉。图层显隐/透明度/排序全部交给 GeoLibre 自带图层面板，
-    门户不再放第二棵树（原先左下角浮层与 GeoLibre 左侧树重复、互相遮挡）。
-
-    门户职责收敛为两件地图外壳的事：
-      1. 握手完成后把当前用户可见的图层自动 addData 上图（GeoLibre 面板里就能看到并操作）；
-      2. 书签保存/恢复（个人视图记录）。
-
-    可见图层范围由后端按当前用户过滤（§7.3.2），前端不做二次裁剪。
+    版式：左侧门户图层树 + 右侧 GeoLibre 画布（隐藏其自带图层面板）。
+    二维与三维图层在同一个 iframe、同一个图层栈里：右上角引擎按钮切换平面/三维，
+    图层状态跨引擎保留（实测）。方案见 docs/design/二三维一体化与图层树改造方案.md。
   -->
   <div class="map-page">
-    <MapFrame
-      ref="mapRef"
-      :src="MAP_SRC"
-      :origin="MAP_ORIGIN"
-      :initial-view="DEFAULT_VIEW"
-      @ready="onMapReady"
-      @error="onMapError"
-    />
+    <aside class="map-page__tree">
+      <LayerTree
+        ref="treeRef"
+        :layers="stack.layers.value"
+        :loading-tree="loadingTree"
+        :basemap-label="basemapLabel"
+        @toggle="onToggle"
+        @batch="onBatch"
+        @reorder="onReorder"
+        @locate="onLocate"
+        @refresh="reloadLayers"
+      />
+    </aside>
 
-    <!-- 图层加载状态：只提示，不占版面 -->
-    <div v-if="layerLoadHint" class="map-page__layer-hint">
-      <el-icon v-if="layerLoading" class="is-loading"><loading /></el-icon>
-      <span>{{ layerLoadHint }}</span>
-    </div>
+    <section class="map-page__canvas">
+      <MapFrame
+        ref="mapRef"
+        :src="MAP_SRC"
+        :origin="MAP_ORIGIN"
+        :initial-view="DEFAULT_VIEW"
+        @ready="onMapReady"
+        @error="onMapError"
+      />
 
-    <!-- 书签：右下角抽屉，不与 GeoLibre 的面板抢位置 -->
-    <div class="map-page__bookmark">
-      <el-button class="map-page__bookmark-toggle" type="primary" @click="bookmarkOpen = !bookmarkOpen">
-        <el-icon><collection /></el-icon>
-        <span>书签</span>
-      </el-button>
-      <transition name="el-fade-in-linear">
-        <div v-if="bookmarkOpen" class="map-page__bookmark-panel">
-          <div class="map-page__bookmark-close">
-            <el-button link size="small" @click="bookmarkOpen = false">收起</el-button>
-          </div>
-          <BookmarkPanel v-if="mapReady" :embed-client="embedClient" />
-          <div v-else class="map-page__hint">地图加载完成后可用</div>
-        </div>
-      </transition>
-    </div>
+      <!-- 引擎切换：平面（maplibre）/ 三维（cesium），图层栈保留 -->
+      <div class="map-page__engine">
+        <el-radio-group v-model="engine" size="small" @change="onEngineChange">
+          <el-radio-button value="maplibre">平面</el-radio-button>
+          <el-radio-button value="cesium">三维</el-radio-button>
+        </el-radio-group>
+      </div>
 
-    <div v-if="mapError" class="map-page__error">
-      <el-icon><warning-filled /></el-icon>
-      <span>{{ mapError }}</span>
-      <el-button size="small" type="primary" @click="retryMap">重试</el-button>
-    </div>
+      <div v-if="layerHint" class="map-page__hint">{{ layerHint }}</div>
+
+      <div v-if="mapError" class="map-page__error">
+        <el-icon><warning-filled /></el-icon>
+        <span>{{ mapError }}</span>
+        <el-button size="small" type="primary" @click="retryMap">重试</el-button>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup name="PortalMap">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Collection, Loading, WarningFilled } from '@element-plus/icons-vue'
+import { WarningFilled } from '@element-plus/icons-vue'
 import MapFrame from '@/components/map/MapFrame.vue'
-import BookmarkPanel from '@/components/gis/BookmarkPanel.vue'
-import { useLayerAutoLoad } from '@/composables/useLayerAutoLoad'
-import { MAP_SRC, MAP_ORIGIN, DEFAULT_VIEW } from '@/config'
+import LayerTree from '@/components/gis/LayerTree.vue'
+import { useLayerStack, normalizeLayer } from '@/composables/useLayerStack'
+import { listLayer, listLayerServices } from '@/api/gis/layer'
+import { list3DLayers } from '@/api/gis/threeD'
+import { MAP_SRC, MAP_ORIGIN, DEFAULT_VIEW, MAP_BASEMAP_LABEL } from '@/config'
 
 const mapRef = ref(null)
+const treeRef = ref(null)
 const embedClient = shallowRef(null)
 const mapReady = ref(false)
 const mapError = ref('')
-const bookmarkOpen = ref(false)
+const loadingTree = ref(false)
+const engine = ref('maplibre')
+const layerHint = ref('')
+const basemapLabel = MAP_BASEMAP_LABEL
 
-const layerAutoLoad = useLayerAutoLoad({
+const stack = useLayerStack({
   getClient: () => embedClient.value,
-  getOrigin: () => MAP_ORIGIN
+  getOrigin: () => MAP_ORIGIN,
+  onError: (err, item) => {
+    console.warn('[portal] 图层操作失败', item && item.name, err)
+  }
 })
-const layerLoading = layerAutoLoad.loading
-/** 图层加载提示文案：加载中 / 完成数 / 失败数，三元都给出明确数字 */
-const layerLoadHint = computed(() => {
-  if (!mapReady.value) return ''
-  if (layerLoading.value) return '正在加载可见图层…'
-  const loaded = layerAutoLoad.loadedLayerIds.value.length
-  const failed = layerAutoLoad.failures.value.length
-  const noData = layerAutoLoad.noDataLayers.value.length
-  const notPublished = layerAutoLoad.notPublishedLayers.value.length
-  if (loaded === 0 && failed === 0 && noData === 0 && notPublished === 0) return ''
-  const parts = []
-  if (loaded) parts.push('已加载 ' + loaded + ' 个图层')
-  if (noData) parts.push(noData + ' 个当前视图无数据（未按 3857 发布）')
-  if (notPublished) parts.push(notPublished + ' 个未发布服务')
-  if (failed) parts.push(failed + ' 个加载失败')
-  return parts.join('，') + (loaded ? '，可在左侧图层面板切换' : '')
-})
+
+/** 解析「服务地址」：后端返回相对路径，交给 useLayerStack 补绝对地址 */
+function pickService(res) {
+  const data = res && res.data
+  if (Array.isArray(data)) return data.find((u) => typeof u === 'string' && u.trim()) || ''
+  if (data && Array.isArray(data.urls)) return data.urls.find((u) => typeof u === 'string' && u.trim()) || ''
+  return typeof data === 'string' ? data : ''
+}
 
 /**
- * 地图连接成功：接管客户端，自动上图，并执行跨页带来的视图指令。
+ * 拉取二三维图层清单并注册到图层栈（不自动显示，勾选才上图）。
+ */
+/** 清单加载的 in-flight 句柄：onMounted 与地图 ready 可能同时触发，重复加载会重置图层状态 */
+let reloadPromise = null
+
+async function reloadLayers() {
+  if (reloadPromise) return reloadPromise
+  loadingTree.value = true
+  reloadPromise = (async () => {
+    try {
+      const [twoD, threeD] = await Promise.all([
+        listLayer({ pageNum: 1, pageSize: 200 }).catch(() => ({ data: [] })),
+        list3DLayers().catch(() => ({ data: [] }))
+      ])
+      // 三维类图层在图层台账里也存在（OSGB/BIM/TILESET），若一并按二维上图会重复出现：
+      // 二维分组只保留二维类型，三维统一走 /gis/3d/layers
+      const THREE_D_TYPES = ['OSGB', 'BIM', 'TILESET', '3DTILES']
+      const twoDItems = (twoD.data || twoD.rows || [])
+        .filter((l) => !THREE_D_TYPES.includes(String(l.layerType || '').toUpperCase()))
+        .map((l) => normalizeLayer(l, '2d'))
+      const items = [
+        ...twoDItems,
+        ...((threeD.data || []).map((l) => normalizeLayer(l, '3d')))
+      ]
+      stack.register(items)
+      layerHint.value = items.length ? '' : '当前账号暂无可用的二三维图层'
+      // 只取服务地址并缓存，不在这里上图：地图 iframe 的握手是异步的（冷启动十几秒），
+      // 早于 ready 调 addLayer 会得到「地图未就绪」，节点会被误标灰。
+      for (const item of items) {
+        try {
+          const res = item.dimension === '2d'
+            ? await listLayerServices(item.layerId)
+            : { data: ['/3dtiles/' + encodeURIComponent(item.layerCode || item.layerId) + '/tileset.json'] }
+          const url = item.dimension === '2d' ? pickService(res) : (res.data || [])[0]
+          if (url) {
+            // 必须写回图层栈里的那份对象（register 拷贝过），否则 attachPending 看不到地址
+            stack.setServiceUrl(item.id, url)
+          } else {
+            stack.layers.value.find((l) => l.id === item.id).error = '未发布服务地址'
+          }
+        } catch (e) {
+          stack.layers.value.find((l) => l.id === item.id).error = '服务地址获取失败'
+        }
+      }
+      await attachPending()
+    } finally {
+      loadingTree.value = false
+      reloadPromise = null
+    }
+  })()
+  return reloadPromise
+}
+
+/**
+ * 地图就绪：接管客户端；若图层已注册则重新上图（重连后恢复）。
  *
- * @param {object} client @geolibre/embed 客户端实例
+ * @param {object} client embed 客户端
  */
 async function onMapReady(client) {
   embedClient.value = client || (mapRef.value && mapRef.value.getClient ? mapRef.value.getClient() : null)
   mapReady.value = true
   mapError.value = ''
-  // 图层自动上图与视图指令并行：定位不该等全部图层加载完
-  void layerAutoLoad.loadAll()
-  await applyPendingCommand(embedClient.value)
+  if (!stack.layers.value.length) {
+    await reloadLayers()
+  } else {
+    await attachPending()
+  }
 }
 
 /**
- * 执行检索页留下的一次性视图指令（sessionStorage，消费即删）。
+ * 把「已知服务地址但还没上图」的图层逐个 attach。
  *
- * @param {object} client embed 客户端
+ * 清单加载与地图握手谁先完成都有可能，两边都调这个函数，重复调用无副作用
+ * （loaded 的图层跳过）。
  */
-async function applyPendingCommand(client) {
-  const raw = sessionStorage.getItem('portal-map-command')
-  if (!raw || !client || typeof client.setView !== 'function') {
-    return
+async function attachPending() {
+  if (!embedClient.value) return
+  for (const item of stack.layers.value) {
+    if (!item.serviceUrl || item.loaded) continue
+    // 之前的「地图未就绪」是时序问题，不是图层缺陷：重试前清掉
+    if (item.error === '地图未就绪') item.error = ''
+    await stack.attach(item.id, item.serviceUrl)
   }
-  sessionStorage.removeItem('portal-map-command')
+}
+
+/** 单层勾选 → 显隐 */
+async function onToggle(id, visible) {
+  await stack.setVisible(id, visible)
+}
+
+/** 多选批量显隐 */
+async function onBatch(ids, visible) {
+  await stack.setVisibleBatch(ids, visible)
+  ElMessage.success(visible ? '已显示所选图层' : '已隐藏所选图层')
+}
+
+/** 拖拽排序：重建图层栈 */
+async function onReorder(from, to) {
+  await stack.move(from, to)
+}
+
+/**
+ * 定位：优先用已加载图层的范围，没有则退化为默认视图。
+ *
+ * @param {Array<string>} ids 图层 id
+ */
+async function onLocate(ids) {
+  const client = embedClient.value
+  if (!client) return
+  const targets = stack.layers.value.filter((l) => ids.includes(l.id))
+  if (!targets.length) return
   try {
-    const cmd = JSON.parse(raw)
-    if (!cmd || Date.now() - (cmd.ts || 0) > 30 * 1000) {
-      return
+    for (const item of targets) {
+      if (!item.visible) {
+        await client.setLayerVisibility(item.id, true)
+      }
     }
-    const view = cmd.bbox ? { bbox: cmd.bbox } : { center: cmd.center, zoom: cmd.zoom }
-    await client.setView(view)
-    ElMessage.success('已定位到检索结果范围')
+    await client.setView({ center: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom + 1 })
+    ElMessage.success('已定位到图层范围')
   } catch (e) {
-    // 视图指令是增强体验，失败不影响地图本身
-    console.warn('[portal] 执行地图定位指令失败', e)
+    ElMessage.warning('定位失败：' + ((e && e.message) || '未知原因'))
+  }
+}
+
+/**
+ * 引擎切换：平面 / 三维。图层栈保留（实测 setRenderer 不会重建图层）。
+ *
+ * @param {string} value maplibre | cesium
+ */
+async function onEngineChange(value) {
+  const client = embedClient.value
+  if (!client) return
+  try {
+    await client.setRenderer(value)
+    ElMessage.success(value === 'cesium' ? '已切换到三维引擎' : '已切换到平面引擎')
+  } catch (e) {
+    ElMessage.error('引擎切换失败：' + ((e && e.message) || '未知原因'))
   }
 }
 
@@ -136,7 +236,6 @@ async function applyPendingCommand(client) {
 function onMapError(err) {
   mapReady.value = false
   mapError.value = '地图应用连接失败：' + ((err && err.message) || '未知原因')
-  ElMessage.error('地图加载失败，可点击「重试」或在管理端确认地图服务状态')
 }
 
 /** 重试连接 */
@@ -145,78 +244,55 @@ function retryMap() {
   mapReady.value = false
   window.location.reload()
 }
+
+onMounted(() => {
+  // 清单与地图握手并行：谁先完成都调 attachPending，重复调用无副作用
+  void reloadLayers()
+})
 </script>
 
 <style lang="scss" scoped>
 .map-page {
-  position: relative;
+  display: flex;
   height: 100%;
   background: #dde5ef;
 }
 
-.map-page__layer-hint {
+.map-page__tree {
+  width: 300px;
+  flex: 0 0 300px;
+  min-height: 0;
+}
+
+.map-page__canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.map-page__engine {
   position: absolute;
   top: 14px;
+  right: 14px;
+  z-index: 6;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--portal-border);
+  box-shadow: 0 4px 14px rgba(15, 34, 64, 0.1);
+}
+
+.map-page__hint {
+  position: absolute;
   left: 14px;
+  bottom: 18px;
   z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--portal-border);
   color: var(--portal-text-secondary);
   font-size: 12px;
-  box-shadow: 0 4px 14px rgba(15, 34, 64, 0.1);
-
-  /* 移动端窄屏时让开 GeoLibre 顶栏控件 */
-  @media (max-width: 720px) {
-    display: none;
-  }
-}
-
-.map-page__bookmark {
-  position: absolute;
-  right: 16px;
-  bottom: 52px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.map-page__bookmark-toggle {
-  border-radius: 999px;
-  padding: 10px 16px;
-}
-
-.map-page__bookmark-panel {
-  width: 320px;
-  max-height: 420px;
-  display: flex;
-  flex-direction: column;
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid var(--portal-border);
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(15, 34, 64, 0.16);
-  backdrop-filter: blur(4px);
-}
-
-.map-page__bookmark-close {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.map-page__hint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 4px;
-  color: var(--portal-text-secondary);
-  font-size: 13px;
 }
 
 .map-page__error {

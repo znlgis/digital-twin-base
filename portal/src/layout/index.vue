@@ -63,9 +63,9 @@ const userStore = useUserStore()
 /** 固定导航项：只包含「使用」能力，不含任何管理入口 */
 const navs = [
   { path: '/home', label: '首页' },
+  // 二三维一体化：一个地图页，引擎在页面右上角切换（原「三维浏览」已并入）
   { path: '/map', label: '地图' },
-  { path: '/search', label: '空间检索' },
-  { path: '/threeD', label: '三维浏览' }
+  { path: '/search', label: '空间检索' }
 ]
 
 const displayName = computed(() => userStore.nickName || userStore.name || '用户')

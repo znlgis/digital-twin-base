@@ -33,6 +33,51 @@ const STUB_HTML = `<!doctype html>
       listLayers: []
     }
 
+    /** 桩维护一个最小图层栈，让 addLayer / removeLayer / listLayers 前后一致 */
+    var layerStack = []
+    var renderer = 'maplibre'
+
+    /**
+     * 命令执行：返回 ack 的 result。
+     *
+     * @param {object} command 宿主命令
+     * @returns {unknown} 结果
+     */
+    function execute(command) {
+      var type = command.type
+      var payload = command.payload || {}
+      if (type === 'addLayer') {
+        var spec = payload.spec || {}
+        if (spec.beforeId) {
+          var at = layerStack.findIndex(function (l) { return l.id === spec.beforeId })
+          var node = { id: spec.id, name: spec.name, type: spec.type, visible: !!spec.visible, opacity: 1 }
+          if (at >= 0) { layerStack.splice(at, 0, node) } else { layerStack.push(node) }
+        } else {
+          layerStack.push({ id: spec.id, name: spec.name, type: spec.type, visible: !!spec.visible, opacity: 1 })
+        }
+        return spec.id
+      }
+      if (type === 'removeLayer') {
+        layerStack = layerStack.filter(function (l) { return l.id !== payload.layerId })
+        return null
+      }
+      if (type === 'listLayers') {
+        return layerStack.slice()
+      }
+      if (type === 'setLayerVisibility') {
+        layerStack.forEach(function (l) { if (l.id === payload.layerId) { l.visible = !!payload.visible } })
+        return null
+      }
+      if (type === 'setRenderer') {
+        renderer = payload.renderer
+        return null
+      }
+      if (type === 'getRenderer') {
+        return renderer
+      }
+      return null
+    }
+
     /** 回复宿主。同源部署，targetOrigin 取 location.origin 即宿主源 */
     function reply(message) {
       window.parent.postMessage(message, window.location.origin)
@@ -65,7 +110,6 @@ const STUB_HTML = `<!doctype html>
         return
       }
       if (command.requestId) {
-        var hasResult = Object.prototype.hasOwnProperty.call(RESULTS, command.type)
         reply({
           v: 2,
           source: 'geolibre',
@@ -73,7 +117,7 @@ const STUB_HTML = `<!doctype html>
           payload: {
             requestId: command.requestId,
             ok: true,
-            result: hasResult ? RESULTS[command.type] : null
+            result: execute(command)
           }
         })
       }
@@ -91,8 +135,9 @@ const STUB_HTML = `<!doctype html>
  * @returns {Promise<void>}
  */
 export async function installGeolibreMock(page) {
-  // 只拦 /geo/ 本身：桩页没有子资源，拦太宽会把别的请求也吞掉
-  await page.route(/\/geo\/$/, async (route) => {
+  // 只拦 /geo/ 本身：桩页没有子资源，拦太宽会把别的请求也吞掉。
+  // 末尾允许查询串——门户用 ?layerPanel=false&stylePanel=true 隐藏 GeoLibre 自带图层面板。
+  await page.route(/\/geo\/(\?.*)?$/, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'text/html; charset=utf-8',

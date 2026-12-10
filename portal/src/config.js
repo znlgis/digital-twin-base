@@ -25,7 +25,15 @@ export const API_BASE = import.meta.env.DEV ? '/dev-api' : '/api'
  * targetOrigin 在跨源场景下算错），属上游行为，门户侧不做规避——
  * **同源是部署约束，验证必须走生产同源路径（Nginx /portal/ + /geo/）**。
  */
-export const MAP_SRC = import.meta.env.DEV ? 'http://127.0.0.1:8081/' : '/geo/'
+/**
+ * 传给 GeoLibre 的启动参数。
+ *
+ * layerPanel=false：门户自己渲染图层树（二三维一体化），隐藏 GeoLibre 自带图层面板，
+ * 避免两棵树打架；stylePanel 保留，用户仍可调色。
+ */
+const MAP_QUERY = '?layerPanel=false&stylePanel=true'
+
+export const MAP_SRC = (import.meta.env.DEV ? 'http://127.0.0.1:8081/' : '/geo/') + MAP_QUERY
 
 /**
  * 地图 iframe 的源，供 @geolibre/embed 校验消息来源。
@@ -38,6 +46,9 @@ export const APP_TITLE = '数字孪生底座'
 
 /** 门户名称 */
 export const PORTAL_TITLE = '空间数据服务门户'
+
+/** 图层树里底图节点的名称（底图由 GeoLibre 的 setBasemap 承载，不在图层栈中） */
+export const MAP_BASEMAP_LABEL = '底图'
 
 /** 默认地图视图：佛山市域范围（与详细设计 §7.3 的默认视图一致） */
 export const DEFAULT_VIEW = { center: [113.12, 23.02], zoom: 10 }

@@ -45,7 +45,7 @@
     <section class="home__tips">
       <h3>使用说明</h3>
       <ul>
-        <li>进入地图后，当前账号可见的图层会自动加载，显隐与透明度在 GeoLibre 左侧图层面板中切换；书签在右下角「书签」按钮里保存和恢复。</li>
+        <li>地图页左侧是二三维统一图层树：只有一张底图默认显示，其余图层勾选后才上图；可多选批量显示，也可拖拽调整图层顺序。</li>
         <li>空间检索支持地名、模糊、系统数据、范围、缓冲五类查询，结果可定位到地图。</li>
         <li>只能看到被授权使用的图层；如需开通更多图层，请联系系统管理员。</li>
       </ul>
@@ -56,7 +56,7 @@
 <script setup name="PortalHome">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { MapLocation, Search, ArrowRight, Aim, OfficeBuilding } from '@element-plus/icons-vue'
+import { MapLocation, Search, ArrowRight, Aim } from '@element-plus/icons-vue'
 import useUserStore from '@/store/modules/user'
 import { listLayer } from '@/api/gis/layer'
 
@@ -67,9 +67,8 @@ const layerCount = ref(0)
 const displayName = computed(() => userStore.nickName || userStore.name || '用户')
 
 const cards = [
-  { path: '/map', title: '地图', desc: '二三维一体化底图，图层浏览、量测、分屏对比与出图', icon: MapLocation, bg: 'linear-gradient(135deg,#1b6eff,#2fb8ff)' },
+  { path: '/map', title: '地图（二三维一体）', desc: '同一张图里浏览二维图层与三维场景，右上角切换平面/三维', icon: MapLocation, bg: 'linear-gradient(135deg,#1b6eff,#2fb8ff)' },
   { path: '/search', title: '空间检索', desc: '地名、模糊、系统数据、范围与缓冲区检索，结果可定位', icon: Search, bg: 'linear-gradient(135deg,#0f9b8e,#37d0b8)' },
-  { path: '/threeD', title: '三维浏览', desc: '倾斜摄影、BIM 与地形三维场景浏览', icon: OfficeBuilding, bg: 'linear-gradient(135deg,#7a5cff,#b388ff)' },
   { path: '/profile', title: '个人中心', desc: '查看账号信息、修改登录密码', icon: Aim, bg: 'linear-gradient(135deg,#f2994a,#f7b267)' }
 ]
 

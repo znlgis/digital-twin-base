@@ -90,7 +90,10 @@ describe('no-duplication: 门户不允许复制粘贴管理端实现', () => {
   it('三个镜像组件保持行数预算（防止贴回管理端大文件）', () => {
     const budgets = {
       'src/components/map/MapFrame.vue': 200,
-      'src/components/gis/BookmarkPanel.vue': 260
+      'src/components/gis/BookmarkPanel.vue': 260,
+      // 二三维一体化图层树（勾选/多选/拖拽/批量按钮）比原先的只读勾选树复杂，
+      // 预算按实际实现留出余量，防止把管理端的大文件整段贴进来
+      'src/components/gis/LayerTree.vue': 300
     }
     for (const [rel, budget] of Object.entries(budgets)) {
       const count = lineCount(join(process.cwd(), rel))
