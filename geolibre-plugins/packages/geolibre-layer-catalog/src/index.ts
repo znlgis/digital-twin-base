@@ -37,6 +37,14 @@ interface GeoLibreAppApiLike {
   registerRightPanel?: (panel: RightPanelRegistration) => () => void
   unregisterRightPanel?: (id: string) => void
   onLayersChanged?: (callback: (layerIds: string[]) => void) => () => void
+  /**
+   * 切换底图样式（宿主 API，types.ts 的 setBasemap）。
+   *
+   * 为什么由插件做：GeoLibre 默认底图是外网 OpenFreeMap，内网访问全部失败；
+   * 而 embed API 没有 setBasemap 命令，宿主页无法从 iframe 外部改底图，
+   * 只有插件侧能拿到这个 API。
+   */
+  setBasemap?: (styleUrl: string) => void
 }
 
 interface GeoLibrePluginLike {
@@ -50,6 +58,14 @@ interface GeoLibrePluginLike {
 
 const PLUGIN_ID = 'geolibre-layer-catalog'
 const PANEL_ID = 'glp-catalog'
+
+/**
+ * 内网底图样式地址（相对当前站点根）。
+ *
+ * 由 deploy/basemap/style.json 提供，source 指向 /tilejson/public.basemap_*（本机 pg_tileserv）。
+ * 换底图数据只需替换 PostGIS 里的 basemap_* 表，这里与前端都不用改。
+ */
+const LOCAL_BASEMAP_STYLE = '/basemap/style.json'
 
 /** 面板卸载/清理函数（render 的 cleanup 返回值） */
 let disposeRender: (() => void) | null = null
@@ -107,6 +123,17 @@ const plugin: GeoLibrePluginLike = {
     // 诊断标记：供 V7 自动化验证判断插件是否被激活（生产可保留，开销可忽略）
     ;(window as unknown as Record<string, unknown>).__GLP_ACTIVATED__ = Date.now()
     console.log('[glp] activate() called, registerRightPanel=' + typeof app.registerRightPanel)
+
+    // 把底图切到内网样式：默认底图请求外网 OpenFreeMap，离线环境会持续失败。
+    // 失败不影响其它功能（例如宿主版本没有该 API 时保持原底图）。
+    if (typeof app.setBasemap === 'function') {
+      try {
+        app.setBasemap(window.location.origin + LOCAL_BASEMAP_STYLE)
+        console.log('[glp] setBasemap -> ' + LOCAL_BASEMAP_STYLE)
+      } catch (e) {
+        console.warn('[glp] setBasemap failed', e)
+      }
+    }
 
     // 注册右侧栏面板；返回的取消函数存入 disposePanel
     if (typeof app.registerRightPanel === 'function') {
