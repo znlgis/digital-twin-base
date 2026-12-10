@@ -132,7 +132,9 @@ services:
       # 部署策略（白名单、插件启用、品牌）随镜像切换，不烘焙进镜像
       - ../geolibre-image/deployment:/app/deployment:ro
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
+      # 派生镜像 cn.4 不含 wget/curl，只有 python。用 urllib 探活。
+      # 原命令 wget 不存在会 exit 127，容器被判 unhealthy（服务其实正常）。
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1/', timeout=3)\""]
       interval: 20s
       timeout: 5s
       retries: 6
