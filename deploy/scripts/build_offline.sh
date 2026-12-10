@@ -106,6 +106,17 @@ collect_frontend() {
 collect_frontend "ruoyi-ui/dist" "web"    "管理端"
 collect_frontend "portal/dist"   "portal" "门户"
 
+# 内网底图：MapLibre style + 底图数据表（SQL 由 import_basemap.sh 导入 PostGIS）。
+# 外网底图在内网不可达，这份 style 是地图能否显示的关键，缺了地图就是空白底图。
+log "收集内网底图 style"
+[ -f "${REPO_ROOT}/deploy/basemap/style.json" ] \
+    || die "缺少 deploy/basemap/style.json（内网底图样式，必须随包交付）"
+mkdir -p basemap
+cp "${REPO_ROOT}/deploy/basemap/style.json" basemap/
+log "  basemap/style.json → basemap/"
+cp "${REPO_ROOT}/deploy/scripts/import_basemap.sh" ./import_basemap.sh
+chmod +x import_basemap.sh
+
 # ---------------------------------------------------------------- SQL
 log "拷贝 SQL 脚本"
 [ -d "${REPO_ROOT}/sql" ] || die "缺少 sql 目录"

@@ -1,0 +1,82 @@
+{
+  "version": 8,
+  "name": "内网底图（Natural Earth + pg_tileserv）",
+  "sources": {
+    "land": {
+      "type": "vector",
+      "tiles": [
+        "http://127.0.0.1:3000/tilejson/public.basemap_land/{z}/{x}/{y}.pbf"
+      ],
+      "minzoom": 0,
+      "maxzoom": 12
+    },
+    "lakes": {
+      "type": "vector",
+      "tiles": [
+        "http://127.0.0.1:3000/tilejson/public.basemap_lakes/{z}/{x}/{y}.pbf"
+      ],
+      "minzoom": 0,
+      "maxzoom": 12
+    },
+    "admin1": {
+      "type": "vector",
+      "tiles": [
+        "http://127.0.0.1:3000/tilejson/public.basemap_admin1/{z}/{x}/{y}.pbf"
+      ],
+      "minzoom": 0,
+      "maxzoom": 12
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#dbe7f3"
+      }
+    },
+    {
+      "id": "land",
+      "type": "fill",
+      "source": "land",
+      "source-layer": "public.basemap_land",
+      "paint": {
+        "fill-color": "#f4f1ea",
+        "fill-outline-color": "#d8d2c4"
+      }
+    },
+    {
+      "id": "lakes",
+      "type": "fill",
+      "source": "lakes",
+      "source-layer": "public.basemap_lakes",
+      "paint": {
+        "fill-color": "#cfe3f2"
+      }
+    },
+    {
+      "id": "admin1-line",
+      "type": "line",
+      "source": "admin1",
+      "source-layer": "public.basemap_admin1",
+      "paint": {
+        "line-color": "#c2b8a3",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          3,
+          0.4,
+          8,
+          1.2,
+          12,
+          2
+        ]
+      }
+    }
+  ]
+}

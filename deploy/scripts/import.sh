@@ -71,6 +71,18 @@ cp -a portal/. "${DATA_ROOT}/portal/"
 [ -f "${DATA_ROOT}/portal/index.html" ] || die "门户产物缺少 index.html"
 log "  已部署：${DATA_ROOT}/web、${DATA_ROOT}/portal"
 
+log "第 5 步：部署内网底图样式"
+# 底图样式是地图能否显示的关键：style.json 里的 source 指向 /tilejson/public.basemap_*，
+# 数据由 import_basemap.sh 导入 PostGIS（Natural Earth，随包或现场提供）。
+[ -f basemap/style.json ] || die "缺少 basemap/style.json（内网底图样式）"
+mkdir -p "${DATA_ROOT}/basemap" || die "无法创建 ${DATA_ROOT}/basemap"
+cp -a basemap/style.json "${DATA_ROOT}/basemap/style.json"
+log "  已部署：${DATA_ROOT}/basemap/style.json"
+
+if [ -x ./import_basemap.sh ]; then
+    log "  提示：底图数据表需要执行 ./import_basemap.sh（依赖 GDAL ogr2ogr 与 Natural Earth 数据）"
+fi
+
 cat <<EOF
 
 ============================================================

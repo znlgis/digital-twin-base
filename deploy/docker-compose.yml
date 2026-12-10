@@ -222,6 +222,8 @@ services:
       - /data/web:/usr/share/nginx/html:ro
       # 门户静态资源（portal/dist，与管理端同源，/portal/ 路由见 routes.conf）
       - /data/portal:/usr/share/nginx/portal:ro
+      # 内网底图（离线 MapLibre style，底图数据走 pg_tileserv 的 basemap_* 表）
+      - /data/basemap:/usr/share/nginx/basemap:ro
       # 瓦片与 3D Tiles 静态目录（§11.1 路由分配）
       - /data/tiles:/usr/share/nginx/tiles:ro
       - /data/3dtiles:/usr/share/nginx/3dtiles:ro
