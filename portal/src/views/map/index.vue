@@ -31,13 +31,11 @@
         @error="onMapError"
       />
 
-      <!-- 引擎切换：平面（maplibre）/ 三维（cesium），图层栈保留 -->
-      <div class="map-page__engine">
-        <el-radio-group v-model="engine" size="small" @change="onEngineChange">
-          <el-radio-button value="maplibre">平面</el-radio-button>
-          <el-radio-button value="cesium">三维</el-radio-button>
-        </el-radio-group>
-      </div>
+      <!--
+        引擎切换不放在门户里：GeoLibre 自带的「视图 → 渲染引擎」菜单就是权威入口，
+        门户再放一个悬浮按钮会盖住它右上角的控件，也造成两处状态。
+        图层栈在引擎切换时保持不变（实测 setRenderer 不重建图层）。
+      -->
 
       <div v-if="layerHint" class="map-page__hint">{{ layerHint }}</div>
 
@@ -67,7 +65,6 @@ const embedClient = shallowRef(null)
 const mapReady = ref(false)
 const mapError = ref('')
 const loadingTree = ref(false)
-const engine = ref('maplibre')
 const layerHint = ref('')
 const basemapLabel = MAP_BASEMAP_LABEL
 
@@ -213,22 +210,6 @@ async function onLocate(ids) {
 }
 
 /**
- * 引擎切换：平面 / 三维。图层栈保留（实测 setRenderer 不会重建图层）。
- *
- * @param {string} value maplibre | cesium
- */
-async function onEngineChange(value) {
-  const client = embedClient.value
-  if (!client) return
-  try {
-    await client.setRenderer(value)
-    ElMessage.success(value === 'cesium' ? '已切换到三维引擎' : '已切换到平面引擎')
-  } catch (e) {
-    ElMessage.error('引擎切换失败：' + ((e && e.message) || '未知原因'))
-  }
-}
-
-/**
  * 地图连接失败：只提示，不阻断页面。
  *
  * @param {Error} err 错误
@@ -268,18 +249,6 @@ onMounted(() => {
   position: relative;
   flex: 1;
   min-width: 0;
-}
-
-.map-page__engine {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 6;
-  padding: 4px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid var(--portal-border);
-  box-shadow: 0 4px 14px rgba(15, 34, 64, 0.1);
 }
 
 .map-page__hint {

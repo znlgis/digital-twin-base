@@ -101,12 +101,12 @@ test.describe('二三维一体化地图', () => {
       .toBeGreaterThanOrEqual(2)
   })
 
-  test('右上角切换引擎调用 setRenderer', async ({ page }) => {
-    // el-radio-button 的可点区域是 label；直接点文字避免 role 命中不到
-    await page.locator('.map-page__engine').getByText('三维', { exact: true }).click()
-    await expect.poll(() => countCommands(page, 'setRenderer')).toBeGreaterThan(0)
-    const cmd = (await embedCommands(page)).filter((c) => c.type === 'setRenderer').pop()
-    expect(cmd.payload.renderer).toBe('cesium')
+  test('门户不再自建引擎切换（改用 GeoLibre 自带的「视图 → 渲染引擎」）', async ({ page }) => {
+    // 二三维切换是 GeoLibre 的权威能力：门户若再放一个悬浮按钮，会盖住右上角地图控件。
+    // 这里断言门户没有该按钮，且 iframe 内 GeoLibre 的顶栏「视图」菜单可用（渲染引擎入口）。
+    await expect(page.locator('.map-page__engine')).toHaveCount(0)
+    // 门户不再主动下发 setRenderer（切引擎由用户在 iframe 内操作）
+    expect(await countCommands(page, 'setRenderer')).toBe(0)
   })
 
   test('旧的 /portal/threeD 重定向到一体化地图', async ({ page, context }) => {

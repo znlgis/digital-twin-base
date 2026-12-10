@@ -18,8 +18,25 @@
  *   就是为了让这层"业务定制"与上游代码分离。
  * ========================================================================== */
 
-/* 1) 顶部菜单栏（项目/编辑/视图/添加数据/处理/控件/帮助） */
+/* 1) 顶部菜单栏（项目/编辑/视图/添加数据/处理/控件/帮助）
+ *
+ * 保留顶栏本身、只暴露「视图」菜单：二三维一体化需要用户能自己切换渲染引擎
+ * （视图 → 渲染引擎 → MapLibre / Globe），这是 GeoLibre 的权威入口；
+ * 门户不再画一个悬浮切换按钮去盖住右上角控件。
+ * 其余菜单（项目/编辑/添加数据/处理/控件/帮助）属于完整 GIS 桌面能力，业务侧隐藏。
+ */
 header {
+    display: flex !important;
+}
+
+/* 隐藏除「视图」外的所有顶栏菜单按钮（依赖中文 aria-label，升级语言包需同步） */
+header button[aria-label]:not([aria-label="视图"]),
+header button[aria-haspopup="menu"]:not([aria-label="视图"]) {
+    display: none !important;
+}
+
+/* 顶栏右侧的图标按钮区域（搜索/帮助/主题等）一并隐藏，避免残留空位 */
+header > div:not(:first-child) button:not([aria-label="视图"]) {
     display: none !important;
 }
 
