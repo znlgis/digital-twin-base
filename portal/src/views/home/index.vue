@@ -1,0 +1,241 @@
+<template>
+  <!-- 门户首页：解释这个站能做什么，卡片直达四个使用功能 -->
+  <div class="portal-main--scroll home">
+    <section class="home__hero">
+      <div class="home__hero-text">
+        <h1>数字孪生底座 · 空间数据服务门户</h1>
+        <p>
+          这里提供全市基础地理、影像与三维场景的浏览查询服务——
+          看地图、查地名、看三维，不需要任何管理操作。
+        </p>
+        <div class="home__hero-actions">
+          <el-button type="primary" size="large" @click="go('/map')">
+            <el-icon><map-location /></el-icon> 进入地图
+          </el-button>
+          <el-button size="large" @click="go('/search')">
+            <el-icon><search /></el-icon> 空间检索
+          </el-button>
+        </div>
+      </div>
+      <div class="home__hero-meta">
+        <div class="home__hero-meta-item">
+          <span class="home__hero-meta-label">登录用户</span>
+          <span class="home__hero-meta-value">{{ displayName }}</span>
+        </div>
+        <div class="home__hero-meta-item">
+          <span class="home__hero-meta-label">可用图层</span>
+          <span class="home__hero-meta-value">{{ layerCount }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="home__cards">
+      <div v-for="card in cards" :key="card.path" class="portal-card home__card" @click="go(card.path)">
+        <div class="home__card-icon" :style="{ background: card.bg }">
+          <el-icon :size="22"><component :is="card.icon" /></el-icon>
+        </div>
+        <div class="home__card-body">
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.desc }}</p>
+        </div>
+        <el-icon class="home__card-arrow"><arrow-right /></el-icon>
+      </div>
+    </section>
+
+    <section class="home__tips">
+      <h3>使用说明</h3>
+      <ul>
+        <li>地图页左侧面板可切换图层显隐、调整透明度、保存书签；地图本身的量测、分屏、出图能力在地图界面内直接使用。</li>
+        <li>空间检索支持地名、模糊、系统数据、范围、缓冲五类查询，结果可定位到地图。</li>
+        <li>只能看到被授权使用的图层；如需开通更多图层，请联系系统管理员。</li>
+      </ul>
+    </section>
+  </div>
+</template>
+
+<script setup name="PortalHome">
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { MapLocation, Search, ArrowRight, Aim, OfficeBuilding } from '@element-plus/icons-vue'
+import useUserStore from '@/store/modules/user'
+import { listLayer } from '@/api/gis/layer'
+
+const router = useRouter()
+const userStore = useUserStore()
+const layerCount = ref(0)
+
+const displayName = computed(() => userStore.nickName || userStore.name || '用户')
+
+const cards = [
+  { path: '/map', title: '地图', desc: '二三维一体化底图，图层浏览、量测、分屏对比与出图', icon: MapLocation, bg: 'linear-gradient(135deg,#1b6eff,#2fb8ff)' },
+  { path: '/search', title: '空间检索', desc: '地名、模糊、系统数据、范围与缓冲区检索，结果可定位', icon: Search, bg: 'linear-gradient(135deg,#0f9b8e,#37d0b8)' },
+  { path: '/threeD', title: '三维浏览', desc: '倾斜摄影、BIM 与地形三维场景浏览', icon: OfficeBuilding, bg: 'linear-gradient(135deg,#7a5cff,#b388ff)' },
+  { path: '/profile', title: '个人中心', desc: '查看账号信息、修改登录密码', icon: Aim, bg: 'linear-gradient(135deg,#f2994a,#f7b267)' }
+]
+
+/**
+ * 跳转。
+ *
+ * @param {string} path 路径
+ */
+function go(path) {
+  router.push(path)
+}
+
+onMounted(async () => {
+  try {
+    const res = await listLayer({})
+    layerCount.value = (res.data || []).length
+  } catch (e) {
+    layerCount.value = 0
+  }
+})
+</script>
+
+<style lang="scss" scoped>
+.home {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.home__hero {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 30px 32px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #0f3a7a, #1b6eff 55%, #2fb8ff);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(15, 58, 122, 0.22);
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+  }
+}
+
+.home__hero-text {
+  max-width: 620px;
+
+  h1 {
+    margin: 0 0 12px;
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 20px;
+    line-height: 1.8;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 14px;
+  }
+}
+
+.home__hero-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.home__hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 170px;
+}
+
+.home__hero-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.home__hero-meta-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.home__hero-meta-value {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.home__cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 20px 0;
+
+  @media (max-width: 1080px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.home__card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(15, 34, 64, 0.1);
+  }
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--portal-text-secondary);
+  }
+}
+
+.home__card-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home__card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.home__card-arrow {
+  color: #b7c2d0;
+}
+
+.home__tips {
+  padding: 18px 22px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--portal-border);
+
+  h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    color: var(--portal-text-secondary);
+    font-size: 13px;
+    line-height: 2;
+  }
+}
+</style>

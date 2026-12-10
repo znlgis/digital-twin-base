@@ -1,0 +1,5 @@
+# 门户前端忽略项（与管理端 ruoyi-ui 口径一致）
+node_modules/
+dist/
+*.local
+vite.config.ts.timestamp-*

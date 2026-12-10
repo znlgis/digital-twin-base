@@ -1,0 +1,2 @@
+# Playwright 失败产物（截图/trace），由 playwright.config.js 的 outputDir 指定
+.artifacts/

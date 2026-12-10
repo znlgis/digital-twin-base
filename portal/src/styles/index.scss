@@ -1,0 +1,116 @@
+/**
+ * 门户全局样式。
+ *
+ * 视觉基调与地图应用（GeoLibre）保持一致：深蓝顶栏 + 浅灰工作区，
+ * 不引入管理端那套主题切换/暗色模式——门户面向普通用户，稳定优先。
+ */
+:root {
+  --portal-header-height: 58px;
+  --portal-primary: #1b6eff;
+  --portal-primary-dark: #0f52c9;
+  --portal-bg: #f2f5f9;
+  --portal-panel: #ffffff;
+  --portal-border: #e3e8ef;
+  --portal-text: #1f2d3d;
+  --portal-text-secondary: #5b6b7f;
+  --portal-radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--portal-text);
+  background: var(--portal-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  height: 100%;
+}
+
+a {
+  color: var(--portal-primary);
+  text-decoration: none;
+}
+
+/* 通用卡片 */
+.portal-card {
+  background: var(--portal-panel);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius);
+}
+
+/* 门户主内容区：顶栏以下满高 */
+.portal-main {
+  height: calc(100vh - var(--portal-header-height));
+  overflow: hidden;
+}
+
+.portal-main--scroll {
+  overflow: auto;
+  padding: 20px;
+}
+
+/* 页面标题 */
+.portal-page-title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.portal-page-desc {
+  margin: 0 0 18px;
+  color: var(--portal-text-secondary);
+  font-size: 13px;
+}
+
+/* 地图页的浮层面板 */
+.portal-float-panel {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 10;
+  width: 300px;
+  max-height: calc(100% - 28px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius);
+  box-shadow: 0 6px 24px rgba(15, 34, 64, 0.14);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+}
+
+.portal-float-panel__tabs {
+  padding: 0 10px;
+  border-bottom: 1px solid var(--portal-border);
+}
+
+.portal-float-panel__body {
+  flex: 1;
+  overflow: auto;
+  padding: 10px;
+}
+/* ---- 面板通用头部（图层树 / 书签面板共用，避免两处复制同一段样式）---- */
+.portal-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px 10px;
+  border-bottom: 1px solid #f0f2f5;
+  margin-bottom: 6px;
+}
+
+.portal-panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--portal-text);
+}
