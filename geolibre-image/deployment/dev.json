@@ -14,12 +14,7 @@
   },
   "plugins": {
     "allowed": [
-      "geolibre-layer-catalog",
-      "geolibre-feature-panel",
-      "geolibre-quick-add",
-      "geolibre-symbols",
-      "geolibre-print-helper",
-      "geolibre-compare"
+      "geolibre-layer-catalog"
     ],
     "blocked": [],
     "sideload": false,
@@ -29,21 +24,14 @@
   },
   "sharing": {
     "embedOrigins": [
+      "http://127.0.0.1:3000",
+      "http://localhost:3000",
       "http://127.0.0.1:8081",
       "http://localhost:8081",
-      "http://127.0.0.1:8082",
-      "http://localhost:8082",
-      "http://127.0.0.1:58081",
-      "http://127.0.0.1:58082",
-      "http://localhost:58082",
-      "http://127.0.0.1:8087",
-      "http://127.0.0.1:58090",
-      "http://127.0.0.1:58091",
-      "http://127.0.0.1:58092",
-      "http://127.0.0.1:58093",
-      "http://127.0.0.1:58094",
       "http://127.0.0.1",
-      "http://localhost"
+      "http://localhost",
+      "http://127.0.0.1:80",
+      "http://localhost:80"
     ]
   },
   "branding": {

@@ -111,17 +111,25 @@ services:
       start_period: 20s
 
   # ---------------------------------------------------------------- 地图应用
-  # 开发期用官方镜像；派生镜像（3.13.0-cn.N）在 P0 后段由 geolibre-image 构建后替换
+  # 使用 geolibre-image 构建的派生镜像（含 8 个插件注入与中文词条）。
+  # 注意：上游没有 3.13.0 这个 tag，直接写 ghcr.io/opengeos/geolibre:3.13.0 会拉取失败。
   geolibre:
-    image: ghcr.io/opengeos/geolibre:3.13.0
+    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.4}
     container_name: gis-geolibre
     restart: unless-stopped
     ports:
       - "8081:80"
     environment:
       TZ: Asia/Shanghai
+      # 部署策略由挂载文件提供（容器启动时 deployment_policy.py 会读取并重写
+      # /usr/share/nginx/html/deployment.json）。
+      #
+      # 为什么不在这里写 GEOLIBRE_EMBED_ORIGINS：
+      # 该环境变量会覆盖文件里的 sharing.embedOrigins，两处都改容易漂移。
+      # 白名单只在 dev.json 维护一份，改端口时只改那一个文件。
+      GEOLIBRE_DEPLOYMENT_FILE: /app/deployment/dev.json
     volumes:
-      # 派生镜像阶段改为挂载插件与 deployment.json；当前仅挂部署策略占位
+      # 部署策略（白名单、插件启用、品牌）随镜像切换，不烘焙进镜像
       - ../geolibre-image/deployment:/app/deployment:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
