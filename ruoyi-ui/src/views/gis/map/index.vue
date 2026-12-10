@@ -33,17 +33,16 @@
         :origin="mapOrigin"
         :initial-view="initialView"
         @ready="onMapReady"
-        @selectionChanged="onSelectionChanged"
         @featuresChanged="onFeaturesChanged"
         @error="onMapError"
       />
+      <!-- 不订阅 selectionChanged：原先只用于底部状态栏显示"已选要素"，
+           状态栏移除后无消费方。将来若要在地图外展示选中要素，在此恢复订阅。 -->
 
-      <!-- 底部状态栏：渲染引擎与视口，用于联调时快速确认通信是否正常 -->
-      <footer class="gis-map-page__status">
-        <span>引擎：{{ renderer || '连接中…' }}</span>
-        <span v-if="viewport">中心：[{{ fmt(viewport.center?.[0]) }}, {{ fmt(viewport.center?.[1]) }}]　缩放：{{ fmt(viewport.zoom, 2) }}</span>
-        <span v-if="selection">已选要素：{{ selection.featureIds?.length || 0 }}</span>
-      </footer>
+      <!--
+        不设宿主页状态栏：GeoLibre 自带 StatusBar（底部已显示坐标、缩放、
+        视点高度、方位角、俯仰角、边界框），再叠一行宿主状态栏属于重复信息。
+      -->
     </section>
   </div>
 </template>
@@ -62,25 +61,17 @@ const mapOrigin = import.meta.env.VITE_GEOLIBRE_ORIGIN || 'http://127.0.0.1:8081
 const initialView = { center: [113.12, 23.02], zoom: 10 }
 
 const mapRef = ref(null)
-const renderer = ref('')
-const viewport = ref(null)
-const selection = ref(null)
 const catalog = ref([])
 const catalogEmpty = ref(true)
 
-/** 地图连接成功：读取引擎与视口，作为通信自检 */
-async function onMapReady(client) {
-  try {
-    renderer.value = await client.getRenderer()
-    viewport.value = await client.getViewport()
-  } catch (e) {
-    ElMessage.warning('地图通信异常：' + (e?.message || e))
-  }
-}
-
-function onSelectionChanged(payload) {
-  selection.value = payload
-}
+/**
+ * 地图连接成功。
+ *
+ * 曾经在这里读取 getRenderer() / getViewport() 用于底部状态栏展示，
+ * 状态栏移除后不再需要发起这两个请求 —— 少两次跨 iframe 通信，
+ * 地图首屏也少一次等待。
+ */
+function onMapReady() {}
 
 function onFeaturesChanged(payload) {
   // P3 阶段接入要素回写接口（API-501）
@@ -102,10 +93,6 @@ async function loadCatalog() {
     // P0 阶段后端接口尚未实现，静默降级为空态，不打断页面
     catalogEmpty.value = true
   }
-}
-
-function fmt(v, digits = 4) {
-  return typeof v === 'number' ? v.toFixed(digits) : '—'
 }
 
 onMounted(() => {
@@ -143,14 +130,5 @@ onMounted(() => {
     min-width: 0;
   }
 
-  &__status {
-    display: flex;
-    gap: 18px;
-    padding: 6px 12px;
-    font-size: 12px;
-    color: #909399;
-    border-top: 1px solid #e4e7ed;
-    background: #fafafa;
-  }
 }
 </style>
