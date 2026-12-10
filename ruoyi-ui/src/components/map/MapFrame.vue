@@ -12,7 +12,7 @@
   <div class="map-frame" :class="{ 'is-loading': loading, 'is-error': !!error }">
     <iframe
       ref="frameRef"
-      :src="frameSrc"
+      :src="src"
       class="map-frame__iframe"
       allow="fullscreen; clipboard-write"
       referrerpolicy="no-referrer"
