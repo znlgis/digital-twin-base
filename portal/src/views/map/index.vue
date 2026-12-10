@@ -56,7 +56,7 @@ import MapFrame from '@/components/map/MapFrame.vue'
 import LayerTree from '@/components/gis/LayerTree.vue'
 import { useLayerStack, normalizeLayer } from '@/composables/useLayerStack'
 import { listLayer, listLayerServices } from '@/api/gis/layer'
-import { list3DLayers } from '@/api/gis/threeD'
+import { list3DLayers, checkTileset } from '@/api/gis/threeD'
 import { MAP_SRC, MAP_ORIGIN, DEFAULT_VIEW, MAP_BASEMAP_LABEL } from '@/config'
 
 const mapRef = ref(null)
@@ -114,19 +114,33 @@ async function reloadLayers() {
       // 只取服务地址并缓存，不在这里上图：地图 iframe 的握手是异步的（冷启动十几秒），
       // 早于 ready 调 addLayer 会得到「地图未就绪」，节点会被误标灰。
       for (const item of items) {
+        const target = stack.layers.value.find((l) => l.id === item.id)
         try {
-          const res = item.dimension === '2d'
-            ? await listLayerServices(item.layerId)
-            : { data: ['/3dtiles/' + encodeURIComponent(item.layerCode || item.layerId) + '/tileset.json'] }
-          const url = item.dimension === '2d' ? pickService(res) : (res.data || [])[0]
+          if (item.dimension === '3d') {
+            // 三维图层先过后端可用性检查（P212）：tileset 缺失/非法时直接标原因，
+            // 不把坏图层丢给 GeoLibre —— 否则它会在右下角弹自己的红色错误提示，
+            // 门户拦不住那个 UI，「原生错误提示 = 0」的验收就过不去。
+            // 必须用 layerCode：后端按 {dataRoot}/3dtiles/{code} 找目录，
+            // 传 layerId 会恒定返回「tileset.json 不存在」，节点被误标为不可用。
+            const check = await checkTileset(item.layerCode)
+            const info = check && check.data ? check.data : {}
+            if (!info.available) {
+              target.error = info.reason || '三维服务不可用'
+              continue
+            }
+            stack.setServiceUrl(item.id, '/3dtiles/' + encodeURIComponent(item.layerCode || item.layerId) + '/tileset.json')
+            continue
+          }
+          const res = await listLayerServices(item.layerId)
+          const url = pickService(res)
           if (url) {
             // 必须写回图层栈里的那份对象（register 拷贝过），否则 attachPending 看不到地址
             stack.setServiceUrl(item.id, url)
           } else {
-            stack.layers.value.find((l) => l.id === item.id).error = '未发布服务地址'
+            target.error = '未发布服务地址'
           }
         } catch (e) {
-          stack.layers.value.find((l) => l.id === item.id).error = '服务地址获取失败'
+          target.error = item.dimension === '3d' ? '三维服务不可用' : '服务地址获取失败'
         }
       }
       await attachPending()

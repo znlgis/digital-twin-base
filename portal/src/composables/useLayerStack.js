@@ -34,6 +34,9 @@ export function normalizeLayer(layer, dimension) {
   return {
     id: (is3d ? 't3d:' : '2d:') + layer.layerId,
     layerId: layer.layerId,
+    // layerCode 必须保留：三维可用性检查、/3dtiles/{code}/tileset.json 都按它拼路径，
+    // 丢了会退化成 {layerId}，后端恒定「tileset.json 不存在」，节点被误判不可用。
+    layerCode: layer.layerCode || '',
     name: layer.layerName || layer.layerCode || ('图层' + layer.layerId),
     dimension,
     layerType: layer.layerType || (is3d ? '3D' : 'VECTOR'),
