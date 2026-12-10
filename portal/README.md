@@ -21,7 +21,7 @@
 |---|---|---|
 | /login | 登录 | 复用 RuoYi `/login`；账号由管理员开通，无注册入口 |
 | /home | 首页 | 说明本门户能做什么 + 四个功能入口 |
-| /map | 地图工作台 | GeoLibre iframe + 只读图层目录 + 书签 |
+| /map | 地图工作台 | GeoLibre iframe（图层用其自带左侧面板）+ 自动上图 + 右下角书签 |
 | /search | 空间检索 | 地名 / 模糊 / 系统数据 / 范围 / 缓冲，结果可定位 |
 | /threeD | 三维浏览 | 三维图层列表、可用性检查、在地图加载 |
 | /profile | 个人中心 | 账号信息 + 修改密码 |
@@ -71,7 +71,8 @@ portal/
     ├── layout/index.vue    # 顶栏壳
     ├── store/modules/user.js
     ├── components/map/     # MapFrame + embedClient（来自管理端，逻辑未改）
-    ├── components/gis/     # LayerTree + BookmarkPanel（只读用法）
+    ├── composables/        # useLayerAutoLoad（地图就绪后自动把可见图层上图）
+├── components/gis/     # BookmarkPanel（右下角书签抽屉）
     ├── api/                # login / gis/*（复用既有接口路径）
     ├── views/              # login home map search threeD profile error
     └── styles/index.scss

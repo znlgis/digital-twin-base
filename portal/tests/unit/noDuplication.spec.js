@@ -8,11 +8,12 @@ import { join, relative } from 'node:path'
  * 背景：门户最初是从 ruoyi-ui 复制了 MapFrame / LayerTree / BookmarkPanel 三个组件，
  * 复制后立刻开始漂移（LayerTree 320 vs 379 行，MapFrame 196 vs 158 行），
  * 两份实现谁也不知道对方改了什么。重构后门户侧只剩必要的地图集成代码，
- * 逻辑抽到 utils/ 与 composables/ 里并有单测。
+ * 逻辑抽到 utils/ 与 composables/ 里并有单测；LayerTree 已整体删除——门户地图页不再
+ * 渲染自己的图层树（与 GeoLibre 左侧面板重叠），图层显隐交给 GeoLibre 自带面板。
  *
  * 这条守卫强制三件事，防止回退成复制粘贴：
  *   1. 门户里不允许出现与 ruoyi-ui 内容完全相同的文件（规范化空白后比较）；
- *   2. 三个镜像组件保持行数预算，避免有人把管理端大文件整段贴回来；
+ *   2. 镜像组件保持行数预算，避免有人把管理端大文件整段贴回来；
  *   3. 门户内不允许出现两两内容相同的文件（内部复制同样要拆）。
  */
 
@@ -89,7 +90,6 @@ describe('no-duplication: 门户不允许复制粘贴管理端实现', () => {
   it('三个镜像组件保持行数预算（防止贴回管理端大文件）', () => {
     const budgets = {
       'src/components/map/MapFrame.vue': 200,
-      'src/components/gis/LayerTree.vue': 220,
       'src/components/gis/BookmarkPanel.vue': 260
     }
     for (const [rel, budget] of Object.entries(budgets)) {

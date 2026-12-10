@@ -2,9 +2,12 @@
   <!--
     地图工作台（门户核心页）。
 
-    版式：整页地图 + 左侧浮层（图层 / 书签两个页签）。
-    地图渲染全部交给 iframe 内的 GeoLibre，本页不引入任何地图渲染库；
-    图层目录、书签恢复都通过 embed 客户端与后端接口完成。
+    版式：整页地图 + 右下角书签抽屉。图层显隐/透明度/排序全部交给 GeoLibre 自带图层面板，
+    门户不再放第二棵树（原先左下角浮层与 GeoLibre 左侧树重复、互相遮挡）。
+
+    门户职责收敛为两件地图外壳的事：
+      1. 握手完成后把当前用户可见的图层自动 addData 上图（GeoLibre 面板里就能看到并操作）；
+      2. 书签保存/恢复（个人视图记录）。
 
     可见图层范围由后端按当前用户过滤（§7.3.2），前端不做二次裁剪。
   -->
@@ -18,24 +21,27 @@
       @error="onMapError"
     />
 
-    <div class="portal-float-panel map-page__panel">
-      <el-tabs v-model="activeTab" class="portal-float-panel__tabs">
-        <el-tab-pane label="图层" name="layers">
-          <div class="portal-float-panel__body">
-            <div v-if="!mapReady" class="map-page__hint">
-              <el-icon class="is-loading"><loading /></el-icon>
-              地图加载中，图层列表稍后可用
-            </div>
-            <LayerTree v-else :embed-client="embedClient" />
+    <!-- 图层加载状态：只提示，不占版面 -->
+    <div v-if="layerLoadHint" class="map-page__layer-hint">
+      <el-icon v-if="layerLoading" class="is-loading"><loading /></el-icon>
+      <span>{{ layerLoadHint }}</span>
+    </div>
+
+    <!-- 书签：右下角抽屉，不与 GeoLibre 的面板抢位置 -->
+    <div class="map-page__bookmark">
+      <el-button class="map-page__bookmark-toggle" type="primary" @click="bookmarkOpen = !bookmarkOpen">
+        <el-icon><collection /></el-icon>
+        <span>书签</span>
+      </el-button>
+      <transition name="el-fade-in-linear">
+        <div v-if="bookmarkOpen" class="map-page__bookmark-panel">
+          <div class="map-page__bookmark-close">
+            <el-button link size="small" @click="bookmarkOpen = false">收起</el-button>
           </div>
-        </el-tab-pane>
-        <el-tab-pane label="书签" name="bookmarks">
-          <div class="portal-float-panel__body">
-            <div v-if="!mapReady" class="map-page__hint">地图加载完成后可用</div>
-            <BookmarkPanel v-else :embed-client="embedClient" />
-          </div>
-        </el-tab-pane>
-      </el-tabs>
+          <BookmarkPanel v-if="mapReady" :embed-client="embedClient" />
+          <div v-else class="map-page__hint">地图加载完成后可用</div>
+        </div>
+      </transition>
     </div>
 
     <div v-if="mapError" class="map-page__error">
@@ -47,38 +53,58 @@
 </template>
 
 <script setup name="PortalMap">
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Loading, WarningFilled } from '@element-plus/icons-vue'
+import { Collection, Loading, WarningFilled } from '@element-plus/icons-vue'
 import MapFrame from '@/components/map/MapFrame.vue'
-import LayerTree from '@/components/gis/LayerTree.vue'
 import BookmarkPanel from '@/components/gis/BookmarkPanel.vue'
+import { useLayerAutoLoad } from '@/composables/useLayerAutoLoad'
 import { MAP_SRC, MAP_ORIGIN, DEFAULT_VIEW } from '@/config'
 
 const mapRef = ref(null)
 const embedClient = shallowRef(null)
 const mapReady = ref(false)
 const mapError = ref('')
-const activeTab = ref('layers')
+const bookmarkOpen = ref(false)
+
+const layerAutoLoad = useLayerAutoLoad({
+  getClient: () => embedClient.value,
+  getOrigin: () => MAP_ORIGIN
+})
+const layerLoading = layerAutoLoad.loading
+/** 图层加载提示文案：加载中 / 完成数 / 失败数，三元都给出明确数字 */
+const layerLoadHint = computed(() => {
+  if (!mapReady.value) return ''
+  if (layerLoading.value) return '正在加载可见图层…'
+  const loaded = layerAutoLoad.loadedLayerIds.value.length
+  const failed = layerAutoLoad.failures.value.length
+  const noData = layerAutoLoad.noDataLayers.value.length
+  const notPublished = layerAutoLoad.notPublishedLayers.value.length
+  if (loaded === 0 && failed === 0 && noData === 0 && notPublished === 0) return ''
+  const parts = []
+  if (loaded) parts.push('已加载 ' + loaded + ' 个图层')
+  if (noData) parts.push(noData + ' 个当前视图无数据（未按 3857 发布）')
+  if (notPublished) parts.push(notPublished + ' 个未发布服务')
+  if (failed) parts.push(failed + ' 个加载失败')
+  return parts.join('，') + (loaded ? '，可在左侧图层面板切换' : '')
+})
 
 /**
- * 地图连接成功：把 embed 客户端交给图层树与书签面板，并执行跨页带来的视图指令。
+ * 地图连接成功：接管客户端，自动上图，并执行跨页带来的视图指令。
  *
  * @param {object} client @geolibre/embed 客户端实例
  */
-function onMapReady(client) {
+async function onMapReady(client) {
   embedClient.value = client || (mapRef.value && mapRef.value.getClient ? mapRef.value.getClient() : null)
   mapReady.value = true
   mapError.value = ''
-  applyPendingCommand(embedClient.value)
+  // 图层自动上图与视图指令并行：定位不该等全部图层加载完
+  void layerAutoLoad.loadAll()
+  await applyPendingCommand(embedClient.value)
 }
 
 /**
- * 执行检索页留下的「一次性视图指令」。
- *
- * 检索页与地图页是两个路由，iframe 会随路由卸载重建，因此跨页定位不用全局变量，
- * 而是把 { bbox } 或 { center, zoom } 写进 sessionStorage，地图就绪后消费即删。
- * 只消费 30 秒内的指令，避免用户刷新页面后被一条旧定位「拽走」。
+ * 执行检索页留下的一次性视图指令（sessionStorage，消费即删）。
  *
  * @param {object} client embed 客户端
  */
@@ -103,7 +129,7 @@ async function applyPendingCommand(client) {
 }
 
 /**
- * 地图连接失败：只提示，不阻断页面（可点重试或单独打开地图降级）。
+ * 地图连接失败：只提示，不阻断页面。
  *
  * @param {Error} err 错误
  */
@@ -113,13 +139,10 @@ function onMapError(err) {
   ElMessage.error('地图加载失败，可点击「重试」或在管理端确认地图服务状态')
 }
 
-/**
- * 重试连接。
- */
+/** 重试连接 */
 function retryMap() {
   mapError.value = ''
   mapReady.value = false
-  // MapFrame 内部保留重试入口，重新挂载由它自己的错误面板处理；此处只刷新页面级状态
   window.location.reload()
 }
 </script>
@@ -131,11 +154,60 @@ function retryMap() {
   background: #dde5ef;
 }
 
-.map-page__panel {
+.map-page__layer-hint {
+  position: absolute;
   top: 14px;
   left: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--portal-border);
+  color: var(--portal-text-secondary);
+  font-size: 12px;
+  box-shadow: 0 4px 14px rgba(15, 34, 64, 0.1);
+
+  /* 移动端窄屏时让开 GeoLibre 顶栏控件 */
+  @media (max-width: 720px) {
+    display: none;
+  }
+}
+
+.map-page__bookmark {
+  position: absolute;
+  right: 16px;
+  bottom: 52px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.map-page__bookmark-toggle {
+  border-radius: 999px;
+  padding: 10px 16px;
+}
+
+.map-page__bookmark-panel {
   width: 320px;
-  max-height: calc(100% - 28px);
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--portal-border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(15, 34, 64, 0.16);
+  backdrop-filter: blur(4px);
+}
+
+.map-page__bookmark-close {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .map-page__hint {

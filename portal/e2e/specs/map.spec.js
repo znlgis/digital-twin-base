@@ -1,13 +1,15 @@
 /**
  * 地图工作台（用例 ③ ④）。
  *
- * 本文件是「管理端/门户分离」里最容易被改坏的两处：
- *   - 图层服务地址由后端给相对路径，必须补全为绝对地址，且 {z}/{x}/{y} 不能被
- *     百分号编码（编码后地图端认不出占位符，请求会真的去取 %7Bz%7D）；
- *   - 书签的 viewState 必须来自 embed.getViewport，而不是前端拼个空对象。
+ * 地图页不再渲染门户自己的图层树：GeoLibre 左侧面板已提供显隐/透明度/排序，
+ * 门户再放一棵树会与它重叠。门户改为「握手完成后自动把可见图层 addData 上图」，
+ * 本文件守两件事：
+ *   - 自动上图时服务地址必须补成绝对 URL，且 {z}/{x}/{y} 不能被百分号编码；
+ *   - 书签照旧从 embed.getViewport 取 viewState 保存（右下角抽屉）。
  */
 import { test, expect, seedLoginState } from '../fixtures/portal-fixtures.js'
 import { embedCommands } from '../mocks/geolibre-mock.js'
+import { LAYERS } from '../mocks/api-mock.js'
 import { PORTAL_ORIGIN } from '../constants.js'
 
 /**
@@ -31,42 +33,39 @@ test.describe('地图工作台', () => {
     await page.goto('/portal/map')
   })
 
-  test('握手后渲染图层树，勾选图层以绝对地址 addData 且保留 {z}/{x}/{y}', async ({ page, apiMock }) => {
+  test('就绪后自动把全部可见图层 addData，地址绝对且保留 {z}/{x}/{y}', async ({ page, apiMock }) => {
     await waitForMapReady(page)
 
-    // mapReady 之后 LayerTree 才挂载：树出现本身就是「iframe 握手成功」的页面级证据
-    await expect(page.locator('.el-tree')).toBeVisible()
-    await expect(page.locator('.el-tree-node__content', { hasText: '基础地理' })).toBeVisible()
-    const poiNode = page.locator('.el-tree-node__content', { hasText: 'POI 兴趣点' })
-    await expect(poiNode).toBeVisible()
+    // 不再有门户自己的图层树（否则与 GeoLibre 左侧面板重叠）
+    await expect(page.locator('.layer-tree')).toHaveCount(0)
+    await expect(page.locator('.el-tree')).toHaveCount(0)
 
-    await poiNode.locator('.el-checkbox').click()
-
-    // 勾选 → 取服务地址 → addData
+    // 自动上图：每个可见图层都请求一次 /services
+    await expect.poll(() => apiMock.countTo('/gis/layer/11/services')).toBe(1)
     await expect.poll(() => apiMock.countTo('/gis/layer/12/services')).toBe(1)
+
+    // addData 次数 = 图层数
     await expect
       .poll(async () => (await embedCommands(page)).filter((c) => c.type === 'addData').length)
-      .toBe(1)
+      .toBe(LAYERS.length)
 
     const commands = await embedCommands(page)
-    const addData = commands.find((c) => c.type === 'addData')
-    const url = addData.payload.url
+    const addData = commands.filter((c) => c.type === 'addData')
+    for (const command of addData) {
+      const url = command.payload.url
+      expect(new URL(url).origin).toBe(PORTAL_ORIGIN)
+      expect(url).toContain('/{z}/{x}/{y}.pbf')
+      expect(url).not.toMatch(/%7B|%7D/i)
+    }
 
-    // 后端返回的是 /tile/... 相对路径，门户必须按当前源补全
-    expect(new URL(url).origin).toBe(PORTAL_ORIGIN)
-    // 模板占位符必须原样保留
-    expect(url).toContain('/{z}/{x}/{y}.pbf')
-    expect(url).not.toMatch(/%7B|%7D/i)
-
-    // 门户按 addData 返回值建立「后端 layerId → 地图图层 id」映射后再显隐
-    const visibility = commands.find((c) => c.type === 'setLayerVisibility')
-    expect(visibility.payload).toEqual({ layerId: 'mvt-e2e-layer-1', visible: true })
+    // 进度提示应报出「已加载 N 个图层」
+    await expect(page.locator('.map-page__layer-hint')).toContainText('已加载 2 个图层')
   })
 
   test('保存书签时 POST 请求体携带来自 embed.getViewport 的 viewState', async ({ page, apiMock }) => {
     await waitForMapReady(page)
 
-    await page.getByRole('tab', { name: '书签' }).click()
+    await page.getByRole('button', { name: '书签' }).click()
     await page.getByRole('button', { name: '保存当前视图' }).click()
     await page.getByPlaceholder('如：季华路风险段').fill('E2E 巡检书签')
     await page.locator('.el-dialog__footer').getByRole('button', { name: '保存' }).click()
