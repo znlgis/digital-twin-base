@@ -1,0 +1,30 @@
+{
+  "$schema": "./deployment.schema.json",
+  "version": 1,
+  "capabilities": [
+    "data:add",
+    "export:data"
+  ],
+  "interface": {
+    "enabled": true,
+    "level": "basic",
+    "lock": true
+  },
+  "plugins": {
+    "allowed": [
+      "geolibre-layer-catalog"
+    ],
+    "blocked": [],
+    "sideload": false,
+    "defaultActive": [
+      "geolibre-layer-catalog"
+    ]
+  },
+  "sharing": {
+    "embedOrigins": []
+  },
+  "branding": {
+    "appName": "数字孪生底座",
+    "welcome": false
+  }
+}

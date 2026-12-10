@@ -73,6 +73,15 @@ cp "${REPO_ROOT}/deploy/docker-compose.yml" deploy/
 cp "${REPO_ROOT}/deploy/Dockerfile.app"     deploy/
 mkdir -p deploy/nginx/conf.d
 cp -r "${REPO_ROOT}/deploy/nginx/." deploy/nginx/
+# 地图应用部署策略：prod.json 只提供能力与插件基线，
+# 真实白名单由 .env 的 GEOLIBRE_EMBED_ORIGINS 注入。缺目录会导致容器启动失败。
+if [ -d "${REPO_ROOT}/deploy/deployment" ]; then
+    mkdir -p deploy/deployment
+    cp -r "${REPO_ROOT}/deploy/deployment/." deploy/deployment/
+    log "  已拷贝 deployment 策略"
+else
+    die "缺少 deploy/deployment 目录（地图应用策略）"
+fi
 [ -f "${REPO_ROOT}/deploy/.env.example" ] && cp "${REPO_ROOT}/deploy/.env.example" deploy/
 
 # ---------------------------------------------------------------- SQL

@@ -162,6 +162,19 @@ services:
     container_name: gis-geolibre
     environment:
       <<: *common-env
+      # 部署策略来自挂载文件；白名单由环境变量注入（容器启动时 policy 脚本合并）。
+      GEOLIBRE_DEPLOYMENT_FILE: /app/deployment/prod.json
+      # 【必填】宿主页的源。缺失时 compose 直接拒绝启动，避免 iframe 静默失败。
+      # 生产示例：GEOLIBRE_EMBED_ORIGINS=https://gis.example.gov.cn
+      GEOLIBRE_EMBED_ORIGINS: ${GEOLIBRE_EMBED_ORIGINS:?必须设置 GEOLIBRE_EMBED_ORIGINS（宿主页源，如 https://gis.example.gov.cn）}
+    volumes:
+      # 生产策略：能力收紧、白名单留空（由上面的环境变量注入真实域名）
+      - ./deployment:/app/deployment:ro
+      # 启动前置校验：把"占位域名没改"从静默故障变成启动失败
+      - ./scripts/geolibre-entrypoint-guard.sh:/usr/local/bin/geolibre-entrypoint-guard.sh:ro
+    # 镜像 ENTRYPOINT 为空、CMD 是官方脚本，故用 entrypoint 覆盖而非 command，
+    # 否则会替换掉官方脚本、跳过 deployment 策略注入。
+    entrypoint: ["/bin/sh", "/usr/local/bin/geolibre-entrypoint-guard.sh"]
     expose: ["80"]
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
