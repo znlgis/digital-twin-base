@@ -55,6 +55,7 @@
 | 地图应用 | GeoLibre（iframe 嵌入，派生镜像） | 3.13.0 |
 | 空间管道 | OGU4J + GDAL | vendor 现场构建 / 3.13 |
 | 前端 | Vue + Vite + Pinia | 3.5.46 / 6.4.6 / 3.0.4 |
+| 门户前端 | Vue 3 + Vite + Element Plus（部署 `/portal/`） | 3.5.46 / 6.4.6 / 2.14.4 |
 | 业务数据库 | PostgreSQL + PostGIS | 16 / 3.5 |
 | 控制面数据库 | MariaDB | 11 |
 | 缓存 | Redis | 7 |
@@ -68,6 +69,12 @@
 ### 三层三栈
 
 ```
+┌──────────────────────────────────────────────────────────┐
+│  用户端入口：管理端 ruoyi-ui（/）                        │
+│  门户 portal（/portal/）：地图 / 检索 / 书签，只读       │
+└──────────────────────────────────────────────────────────┘
+                            │ 同一套 sys_user 与 JWT（REST /api/**）
+                            v
 ┌──────────────────────────────────────────────────────────┐
 │  RuoYi 控制面（Spring Boot 3.5.16 / Java 17）             │
 │  用户、菜单、权限、任务调度、开放接口、空间数据 CRUD        │
@@ -84,6 +91,10 @@
 前端宿主页（Vue 3）负责业务界面，地图能力通过 iframe 交给 GeoLibre，
 两边用 `postMessage` 通信。**地图不重写**——直接用上游成熟渲染引擎，
 定制需求（量测、分屏、出图、场景联动）以插件形式注入。
+
+管理端 `ruoyi-ui` 部署在根路径，用户门户 `portal` 独立构建、部署在 `/portal/`，
+两者共用同一套用户、JWT 与 `/gis/**` 接口。门户只开放只读能力，
+拆分决策与权限模型见 [门户拆分方案](docs/design/门户拆分方案.md)。
 
 ### 双数据库
 
@@ -123,8 +134,9 @@ digital-twin-base/
 │   └── packages/           layer-catalog / quick-add / symbols / compare
 │                           feature-panel / print-helper / 3d-tools / scene-link
 ├── geolibre-image/         派生地图镜像（固定上游版本 + 注入插件）
+├── portal/                 用户门户前端（Vue 3，只读 GIS 使用端，部署 /portal/）
 ├── deploy/                 生产编排、Nginx、离线包与运维脚本
-├── sql/                    数据库迁移（7 个，按版本顺序执行）
+├── sql/                    数据库迁移（9 个，按版本顺序执行）
 ├── scripts/                状态文档生成、变异验证
 ├── docs/                   设计、手册、状态文档
 └── vendor/ogu4j/           OGU4J 源码（git submodule，现场构建）
@@ -163,9 +175,12 @@ mvn -q -f ruoyi/pom.xml install -DskipTests
 
 | 项 | 状态 |
 |---|---|
-| 后端测试 | **179 个**（0 失败，21 跳过） |
+| 后端测试 | **185 个**（0 失败，21 跳过），含接口授权矩阵 6 项 |
+| 门户单元测试 | **97 个**（含防复制粘贴守卫、令牌双写、MVT URL 模板、2017 超限） |
+| 门户 E2E | 7 个用例 × 10 连跑 = **70 通过 / 0 失败 / 0 重试**（mock 后端与 GeoLibre 协议） |
+| 授权实时审计 | `scripts/authz-live-audit.mjs`：真实部署上 65 端点、匿名全拒、硬违规 0 |
 | 插件契约测试 | 33 个 |
-| CI | GitHub Actions 三 job：后端测试 / 前端构建 / 插件测试与构建，推送即跑 |
+| CI | GitHub Actions 四 job：后端测试 / 前端构建 / **门户构建+单测+E2E** / 插件测试与构建，推送即跑 |
 | 历史缺陷回归 | 21 个已修复缺陷中 17 个转为自动化测试，4 个环境依赖项逐条说明理由 |
 | 变异验证 | 对每处修复做最小回退，验证对应测试会变红（防"假测试"） |
 
@@ -195,6 +210,7 @@ mvn -q -f ruoyi/pom.xml install -DskipTests
 | [docs/开发计划.md](docs/开发计划.md) | WBS、依赖关系、验收标准 |
 | [docs/项目状态总览.md](docs/项目状态总览.md) | 进度、统计、缺陷记录、阻塞项（脚本自动生成） |
 | [docs/部署与运维手册.md](docs/部署与运维手册.md) | 部署拓扑、离线包四步、备份恢复、故障处置 |
+| [docs/design/门户拆分方案.md](docs/design/门户拆分方案.md) | 管理端与用户门户拆分：边界、权限模型、Token 双写、验收标准 |
 
 ---
 

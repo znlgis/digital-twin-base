@@ -34,3 +34,5 @@
 | `ruoyi/ruoyi-gis/` | GIS 业务与空间管道模块（全新） |
 | `ruoyi-ui/src/api/gis/`、`src/components/map/`、`src/views/gis/` | 前端 GIS 目录（全新） |
 | `geolibre-plugins/`、`geolibre-image/`、`deploy/`、`sql/` | 插件、派生镜像、部署、迁移脚本（全新） |
+| `portal/` | 用户门户前端（独立构建，部署 `/portal/`；复用 `@geolibre/embed` 与 `@/api/gis`，不从 ruoyi-ui 引用代码） |
+| `sql/V1_7__portal_role.sql`、`sql/V1_8__portal_menu_buttons.sql` | 门户只读角色「地图用户」与书签/出图按钮权限（新增迁移） |
