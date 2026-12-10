@@ -88,13 +88,19 @@ let panelEl: HTMLElement | null = null
 /**
  * 读取宿主令牌。
  *
+ * 门户与管理端写入位置不同：门户同时写 localStorage，管理端只写 Cookie，
+ * 因此先读 localStorage，读不到再从 Cookie 解析 Admin-Token。
+ *
  * @returns token 或 null
  */
 function readToken(): string | null {
   try {
-    const raw = window.localStorage.getItem('Admin-Token')
-    if (raw && raw.startsWith('"')) return JSON.parse(raw)
-    return raw
+    const stored = window.localStorage.getItem('Admin-Token')
+    if (stored) return stored.startsWith('"') ? JSON.parse(stored) : stored
+    const m = /(?:^|;\s*)Admin-Token=([^;]+)/.exec(document.cookie)
+    if (!m) return null
+    const value = decodeURIComponent(m[1])
+    return value.startsWith('"') ? JSON.parse(value) : value
   } catch (e) {
     return null
   }
