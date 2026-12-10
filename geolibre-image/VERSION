@@ -8,5 +8,8 @@ TAG=v3.13.0
 COMMIT=883c64ae0cec1071260c1e4fd3559f0abfb57cb5
 SOURCE_URL=https://github.com/opengeos/GeoLibre/archive/refs/tags/v3.13.0.tar.gz
 SOURCE_SHA256=67e28f0b3babf3707e85bab3743dce64a63a45b174c52548b69d885b0d71b808
-IMAGE_TAG=geolibre:3.13.0-cn.11
-BASE_IMAGE_TAG=geolibre:3.13.0-cn.11
+# cn.12：离线版（本地默认底图 + Cesium natural-earth + 本地插件 registry）
+# 与 cn.11 的区别是前端产物来自源码重新构建（见 Dockerfile.offline），
+# 官方 bundle 里的 DEFAULT_BASEMAP 指向外网，无法靠运行期配置改掉。
+IMAGE_TAG=geolibre:3.13.0-cn.12
+BASE_IMAGE_TAG=geolibre:3.13.0-cn.4

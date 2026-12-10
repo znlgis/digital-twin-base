@@ -98,6 +98,28 @@ jobs:
         working-directory: ruoyi-ui
         run: npm run build:prod
 
+  # 离线守卫：把「零外网依赖」的几处关键约束钉死（默认底图、Cesium 影像、
+  # 插件 registry、门户不自建引擎切换、Nginx 代理 Cesium 资源、离线镜像脚本）。
+  # 纯静态检查、秒级，改回外网依赖会直接红。
+  #
+  # 动态出口审计（真实浏览器统计所有非本机请求）需要跑起来的 GeoLibre + 后端，
+  # CI 里没有这套服务；它在本地/演示环境用 scripts/egress-live-audit.mjs 执行，
+  # 实测 10 轮 0 外网请求 / 0 原生错误提示。
+  offline-guard:
+    name: 离线守卫
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 静态离线守卫
+        run: node scripts/offline-guard.mjs
+
   # 门户是独立前端工程（独立 package.json / 锁文件），与管理端分开构建。
   # 构建产物 base=/portal/ 由 portal/vite.config.js 固定，部署见 deploy/nginx/conf.d/routes.conf。
   # npm ci 依赖 portal/package-lock.json：该文件必须提交入库，否则本 job 直接失败。

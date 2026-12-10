@@ -5,6 +5,8 @@
 #   ./build.sh            完整构建：下载 → 校验 → 解包 → 构建插件 → 构建镜像
 #   ./build.sh --inject-only   仅重建插件并重打镜像（改插件后使用）
 #   ./build.sh --download-only  仅下载并校验源码包
+#   ./build.sh --offline        离线版：打离线补丁 → 重新构建前端 → 组 dist-offline → 离线镜像
+#                                （官方 bundle 的默认底图指向外网，只能重建前端才能改掉）
 #
 # 依赖：curl、tar、sha256sum、docker、node 22、pnpm
 # ============================================================================
@@ -105,6 +107,34 @@ build_image() {
     log "已导出：$OUTPUT_DIR/${IMAGE_TAG//:/-}.tar"
 }
 
+# ---------------------------------------------------------------- 4) 离线版构建
+# 交付链路（为什么必须重建前端而不是在镜像里 sed）：
+#   官方 bundle 里 DEFAULT_BASEMAP 是编译期常量，且 5 个 chunk 各有一份副本，
+#   运行期没有任何配置能覆盖它 —— 唯一可靠的做法是改源码重编。
+build_offline() {
+    log "应用离线补丁（默认底图 / Cesium 影像）"
+    node "$ROOT_DIR/scripts/patch-geolibre-offline.mjs"
+
+    log "安装前端依赖（首次约 15–20 分钟）"
+    pushd "$SRC_DIR" >/dev/null
+    [[ -d node_modules ]] || npm ci --no-audit --no-fund
+
+    log "构建前端（本地默认底图将进入 bundle）"
+    VITE_WELCOME_DISABLED=1 \
+    VITE_GEOLIBRE_APP_NAME='数字孪生底座' \
+    VITE_GEOLIBRE_DISABLE_REGIONAL_BASEMAPS=1 \
+    npm run build
+    popd >/dev/null
+
+    log "组装离线 dist（8 个插件 + embed-custom.css + 8 项插件清单）"
+    node "$ROOT_DIR/scripts/stage-geolibre-dist.py"
+
+    log "构建离线镜像：$IMAGE_TAG"
+    cd "$SCRIPT_DIR"
+    docker build -t "$IMAGE_TAG" -f Dockerfile.offline "$CACHE_DIR"
+    log "离线镜像就绪：$IMAGE_TAG（用 docker save 导出随离线包分发）"
+}
+
 # ---------------------------------------------------------------- 主流程
 case "$MODE" in
     --download-only)
@@ -114,6 +144,12 @@ case "$MODE" in
         [[ -d "$SRC_DIR" ]] || { echo "!! 先执行一次完整构建" >&2; exit 1; }
         build_plugins
         build_image
+        ;;
+    --offline)
+        download_source
+        build_plugins
+        cp "$SCRIPT_DIR/kill-sw.js" "$CACHE_DIR/kill-sw.js"
+        build_offline
         ;;
     *)
         download_source

@@ -178,6 +178,7 @@ mvn -q -f ruoyi/pom.xml install -DskipTests
 | 后端测试 | **185 个**（0 失败，21 跳过），含接口授权矩阵 6 项 |
 | 门户单元测试 | **100 个**（含图层栈顺序/显隐、防复制粘贴守卫、令牌双写、MVT URL 模板、2017 超限） |
 | 门户 E2E | 12 个用例 × 10 连跑 = **120 通过 / 0 失败 / 0 重试**（mock 后端与 GeoLibre 协议） |
+| 离线化 | **外网请求 0 / GeoLibre 原生错误提示 0**（真实浏览器 10 轮出口审计，`scripts/egress-live-audit.mjs`）；静态守卫 8 项进 CI |
 | 授权实时审计 | `scripts/authz-live-audit.mjs`：真实部署上 65 端点、匿名全拒、硬违规 0 |
 | 插件契约测试 | 33 个 |
 | CI | GitHub Actions 四 job：后端测试 / 前端构建 / **门户构建+单测+E2E** / 插件测试与构建，推送即跑 |

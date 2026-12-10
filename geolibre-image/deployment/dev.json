@@ -13,6 +13,7 @@
     "lock": true
   },
   "plugins": {
+    "registryUrl": "/plugin-registry.json",
     "allowed": [
       "geolibre-layer-catalog",
       "geolibre-feature-panel",
