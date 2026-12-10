@@ -156,14 +156,24 @@ class RegressionBuildDeployDefectsTest {
     }
 
     @Test
-    @DisplayName("#17 冒烟脚本五项验证必须齐全（§11.6）")
-    void defect17_smokeTestHasFiveStages() throws Exception {
+    @DisplayName("#17 冒烟脚本五项业务验证齐全，且门户三项不得缺失（§11.6 + 拆分后补充）")
+    void defect17_smokeTestHasAllStages() throws Exception {
         String smoke = read("deploy/scripts/smoke_test.sh");
-        // §11.6 要求五项：1/5 ~ 5/5
-        for (int i = 1; i <= 5; i++) {
+        // 管理端/门户拆分后脚本从 5 项扩到 8 项（5 项业务 + 3 项门户），
+        // 五项业务是 §11.6 的硬要求，门户三项是拆分后的补充，任何一项被删都要报红。
+        for (int i = 1; i <= 8; i++) {
             assertThat(smoke)
                     .as("必须有第 " + i + " 项冒烟验证")
-                    .contains("echo \"" + i + "/5 ");
+                    .contains("echo \"" + i + "/8 ");
         }
+        assertThat(smoke)
+                .as("门户首页必须判内容（id=app 挂载点），不能只判状态码")
+                .contains("id=\\\"app\\\"");
+        assertThat(smoke)
+                .as("未登录访问图层接口必须断言 401")
+                .contains("未登录访问 /api/gis/layer/page 返回 401");
+        assertThat(smoke)
+                .as("管理端接口不回归必须断言 code:200")
+                .contains("/api/gis/catalog/tree");
     }
 }

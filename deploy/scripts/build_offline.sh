@@ -10,12 +10,14 @@
 #   offline-YYYYMMDD/
 #     ├── images/     7 个镜像 tar（应用/地图/基础）
 #     ├── deploy/     compose + nginx 配置 + Dockerfile + .env.example
+#     ├── web/        管理端前端产物（ruoyi-ui/dist）→ /data/web
+#     ├── portal/     门户前端产物（portal/dist）    → /data/portal
 #     ├── sql/        初始化与升级脚本
 #     ├── docs/       部署手册
 #     ├── manifest.json   版本与内容登记
 #     ├── sha256sums.txt  校验清单
 #     ├── import.sh       导入脚本（内网执行）
-#     └── smoke_test.sh   五项冒烟验证（§11.6）
+#     └── smoke_test.sh   冒烟验证：五项业务 + 门户三项（§11.6）
 # ============================================================================
 set -euo pipefail
 
@@ -41,7 +43,7 @@ log "检查 docker 可用性"
 command -v docker >/dev/null 2>&1 || die "未找到 docker"
 
 log "创建目录：${OUT_DIR}"
-mkdir -p "${OUT_DIR}"/{images,deploy,sql,docs}
+mkdir -p "${OUT_DIR}"/{images,deploy,web,portal,sql,docs}
 cd "${OUT_DIR}"
 
 # ---------------------------------------------------------------- 导出镜像
@@ -84,6 +86,26 @@ else
 fi
 [ -f "${REPO_ROOT}/deploy/.env.example" ] && cp "${REPO_ROOT}/deploy/.env.example" deploy/
 
+# ---------------------------------------------------------------- 前端产物
+# 前端 dist 不进镜像，由 Nginx 从宿主机 /data 只读挂载（/data/web、/data/portal）。
+# 必须打进离线包：政务内网没有 npm 也没有外网源，现场补构建是不可能的。
+# 缺失时直接报错——少一个 dist，内网导入后整个站点 404，返工成本极高。
+log "收集前端构建产物"
+collect_frontend() {
+    local src="$1"
+    local dest="$2"
+    local label="$3"
+    [ -d "${REPO_ROOT}/${src}" ] \
+        || die "缺少 ${src}（${label}未构建，请先在联网环境跑 npm run build:prod）"
+    [ -f "${REPO_ROOT}/${src}/index.html" ] \
+        || die "${src} 里没有 index.html，构建产物不完整"
+    mkdir -p "${dest}"
+    cp -r "${REPO_ROOT}/${src}/." "${dest}/"
+    log "  ${label}：${src} → ${dest}/"
+}
+collect_frontend "ruoyi-ui/dist" "web"    "管理端"
+collect_frontend "portal/dist"   "portal" "门户"
+
 # ---------------------------------------------------------------- SQL
 log "拷贝 SQL 脚本"
 [ -d "${REPO_ROOT}/sql" ] || die "缺少 sql 目录"
@@ -109,11 +131,16 @@ cat > docs/README.md <<'DOC'
 
 任何一项失败立即停止，不要继续导入——损坏的镜像导入后会在启动阶段报错，更难排查。
 
-## 二、导入镜像（第 2 步）
+## 二、导入镜像与前端产物（第 2 步）
 
     ./import.sh
 
-脚本会逐个 docker load，并校验导入后的镜像 tag 与 manifest.json 一致。
+脚本会逐个 docker load，校验导入后的镜像 tag 与 manifest.json 一致，再把包内
+`web/`、`portal/` 拷到宿主机 `/data/web`、`/data/portal`（Nginx 只读挂载）。
+
+前端 dist 不在镜像里，缺了这两个目录 Nginx 对 `/` 与 `/portal/` 会直接 404，
+表现是整个站点打不开，不是前端白屏。数据目录不在 `/data` 时用
+`DATA_ROOT=/your/data ./import.sh` 指定。
 
 ## 三、配置环境（第 3 步）
 
@@ -130,7 +157,8 @@ cat > docs/README.md <<'DOC'
     docker compose up -d
     ./smoke_test.sh
 
-**五项冒烟验证（§11.6）：登录、底图加载、SHP 上图、三维加载、标准出图。
+**五项业务冒烟（§11.6）：登录、底图加载、SHP 上图、三维加载、标准出图；
+另加门户三项：门户首页、门户接口匿名拦截、管理端接口不回归。
 任一项失败停止上线。**
 
 ## 常见问题
@@ -161,14 +189,18 @@ cat > manifest.json <<EOF
     { "name": "${MYSQL_IMAGE}",    "file": "images/mariadb_11.tar",          "role": "RuoYi 控制面数据库" },
     { "name": "${TILESERV_IMAGE}", "file": "images/tileserv.tar",            "role": "矢量瓦片服务" }
   ],
+  "frontend": [
+    { "name": "管理端", "source": "ruoyi-ui/dist", "dir": "web",    "target": "/data/web" },
+    { "name": "门户",   "source": "portal/dist",   "dir": "portal", "target": "/data/portal" }
+  ],
   "sqlScripts": [${SQL_JSON}],
-  "smokeTests": ["登录", "底图加载", "SHP 上图", "三维加载", "标准出图"]
+  "smokeTests": ["登录", "底图加载", "SHP 上图", "三维加载", "标准出图", "门户首页加载", "门户接口匿名拦截", "管理端接口不回归"]
 }
 EOF
 
 # ---------------------------------------------------------------- 校验清单
 log "生成 sha256sums.txt"
-find images deploy sql docs -type f | sort | xargs sha256sum > sha256sums.txt
+find images deploy web portal sql docs -type f | sort | xargs sha256sum > sha256sums.txt
 sha256sum manifest.json import.sh smoke_test.sh >> sha256sums.txt
 
 # ---------------------------------------------------------------- 汇总
@@ -181,6 +213,7 @@ cat <<EOF
 ------------------------------------------------------------
 目录    : ${OUT_DIR}
 镜像    : ${IMG_COUNT} 个
+前端    : 管理端 web/、门户 portal/
 SQL     : $(ls -1 sql/*.sql | wc -l) 个
 总大小  : ${TOTAL_SIZE}
 校验项  : $(wc -l < sha256sums.txt) 个文件

@@ -218,8 +218,10 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      # 宿主页静态资源（前端 dist）
+      # 管理端静态资源（ruoyi-ui/dist）
       - /data/web:/usr/share/nginx/html:ro
+      # 门户静态资源（portal/dist，与管理端同源，/portal/ 路由见 routes.conf）
+      - /data/portal:/usr/share/nginx/portal:ro
       # 瓦片与 3D Tiles 静态目录（§11.1 路由分配）
       - /data/tiles:/usr/share/nginx/tiles:ro
       - /data/3dtiles:/usr/share/nginx/3dtiles:ro

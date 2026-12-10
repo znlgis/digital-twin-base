@@ -2,7 +2,8 @@
 # ============================================================================
 # 离线包导入脚本（WBS-P408 / §11.6 第 2 步）
 #
-# 职责：校验 sha256 → 逐个 docker load → 核对镜像 tag 与 manifest 一致。
+# 职责：校验 sha256 → 逐个 docker load → 核对镜像 tag 与 manifest 一致
+#       → 把 web/、portal/ 部署到宿主机 /data/web、/data/portal。
 #
 # 为什么必须先校验 sha256：
 # 离线包经 U 盘/摆渡机传输，损坏概率不低。损坏的镜像能 load 成功，
@@ -55,6 +56,21 @@ else
     log "  （无 python3 或 manifest.json，跳过 tag 核对）"
 fi
 
+log "第 4 步：部署前端静态资源"
+# 前端 dist 不进镜像，Nginx 靠宿主机目录只读挂载。
+# 少了 /data/web 或 /data/portal，Nginx 对 / 与 /portal/ 直接 404——
+# 是整个站点打不开，不是前端白屏，现场很容易误判成 Nginx 配置问题。
+DATA_ROOT="${DATA_ROOT:-/data}"
+[ -d web ]    || die "缺少 web 目录（管理端前端产物）"
+[ -d portal ] || die "缺少 portal 目录（门户前端产物）"
+mkdir -p "${DATA_ROOT}/web" "${DATA_ROOT}/portal" \
+    || die "无法创建 ${DATA_ROOT}/web 或 ${DATA_ROOT}/portal（需要 root 权限）"
+cp -a web/.    "${DATA_ROOT}/web/"
+cp -a portal/. "${DATA_ROOT}/portal/"
+[ -f "${DATA_ROOT}/web/index.html" ]    || die "管理端产物缺少 index.html"
+[ -f "${DATA_ROOT}/portal/index.html" ] || die "门户产物缺少 index.html"
+log "  已部署：${DATA_ROOT}/web、${DATA_ROOT}/portal"
+
 cat <<EOF
 
 ============================================================
@@ -64,6 +80,6 @@ cat <<EOF
   cd deploy
   cp .env.example .env && vi .env      # 修改密码与密钥
   docker compose up -d
-  cd .. && ./smoke_test.sh             # 五项冒烟验证
+  cd .. && ./smoke_test.sh             # 冒烟验证：五项业务 + 门户三项
 ============================================================
 EOF
