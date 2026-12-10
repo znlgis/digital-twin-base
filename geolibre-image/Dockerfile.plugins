@@ -35,4 +35,14 @@ RUN set -e; \
     echo "=== 清单替换结果 ==="; \
     grep -ohl "var ds=\[[^]]*\]" /usr/share/nginx/html/assets/usePlugins-*.js | head -1
 
+# 3) 宿主集成精简：隐藏顶栏、浏览器/评论/样式按钮（详见 embed-custom.css）
+#    用 link 引入而非内联，便于单独维护与排查。
+COPY embed-custom.css /usr/share/nginx/html/embed-custom.css
+RUN set -e; \
+    IDX=/usr/share/nginx/html/index.html; \
+    grep -q 'embed-custom.css' "$IDX" || \
+      sed -i 's|</head>|<link rel="stylesheet" href="/embed-custom.css"></head>|' "$IDX"; \
+    echo "=== 注入结果 ==="; \
+    grep -o 'embed-custom.css' "$IDX" | head -1
+
 EXPOSE 80
