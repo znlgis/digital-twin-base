@@ -132,12 +132,11 @@ services:
       # 部署策略（白名单、插件启用、品牌）随镜像切换，不烘焙进镜像
       - ../geolibre-image/deployment:/app/deployment:ro
     healthcheck:
-      # 探活工具必须按镜像实际内容选：
-      #   - 官方镜像 ghcr.io/opengeos/geolibre 基于 python，有 python3、无 wget
-      #   - 派生镜像 geolibre:3.13.0-cn.N 基于 nginx:1.30，有 curl、无 wget/python3
-      # 两者都有 curl 时优先用 curl。之前写 wget 会 exit 127、
-      # 写 python3 在派生镜像上同样 exit 127，都会把正常服务误判 unhealthy。
-      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1/ || exit 1"]
+      # 探活工具必须按镜像实际内容选。本项目的 cn.9 镜像以**官方 GeoLibre** 为基座
+      # （为保留官方 entrypoint.sh，否则 deployment.json 不生成、embed 握手失败），
+      # 官方镜像基于 python：有 python/python3，**没有 curl 也没有 wget**。
+      # 用 curl 探活会 exit 127，把正常服务误判 unhealthy。
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1/healthz', timeout=4).status==200 else 1)\""]
       interval: 20s
       timeout: 5s
       retries: 6

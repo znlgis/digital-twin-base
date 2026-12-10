@@ -177,8 +177,9 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/geolibre-entrypoint-guard.sh"]
     expose: ["80"]
     healthcheck:
-      # 派生镜像基于 nginx:1.30，有 curl、无 wget/python3
-      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1/ || exit 1"]
+      # cn.9 以官方 GeoLibre 镜像为基座（保留 entrypoint.sh），该镜像基于 python，
+      # 有 python3、无 curl/wget，故用 python 探活官方 /healthz 端点。
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1/healthz', timeout=4).status==200 else 1)\""]
       interval: 20s
       timeout: 5s
       retries: 5
