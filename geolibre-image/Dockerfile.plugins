@@ -1,0 +1,38 @@
+# ============================================================================
+# GeoLibre 派生镜像 —— 插件补全层（保留官方 entrypoint）
+#
+# 【为什么不基于 nginx:1.30 重建】
+# 完整 Dockerfile 走 nginx 基础镜像，实测丢了官方 /usr/local/bin/entrypoint.sh。
+# 那个脚本负责运行 /usr/local/lib/geolibre/deployment_policy.py，
+# 把 GEOLIBRE_EMBED_ORIGINS 等环境变量合成为 /usr/share/nginx/html/deployment.json。
+# 丢了它 → deployment.json 是 null → embedOrigins 为空 → iframe 握手被拒 →
+# 宿主报 "Timed out waiting for GeoLibre"（资源全部 200，但永不 ready）。
+#
+# 【本层做什么】
+# 以官方镜像 cn.4 为基（保留 entrypoint 与 python 运行时），
+#   1) 叠加 8 个插件目录
+#   2) 把编译进 bundle 的插件清单数组替换为 8 项
+# 官方 entrypoint 在容器启动时仍会正常生成 deployment.json。
+#
+# 【与完整构建的关系】
+# 完整 Dockerfile 的路径问题已修正（产物在 apps/geolibre-desktop/dist、
+# 插件需在 npm run build 前放入 public/plugins），但要一并解决 entrypoint 继承，
+# 才能产出可用镜像。本层是当前可验证的路径。
+# ============================================================================
+FROM geolibre:3.13.0-cn.4
+
+# 1) 叠加 8 个插件静态目录
+COPY build-cache/plugins/ /usr/share/nginx/html/plugins/
+
+# 2) 替换 bundle 内的插件清单数组（含 geolibre- 前缀的 8 项）
+RUN set -e; \
+    PLUGINS='["plugins/geolibre-3d-tools/plugin.json","plugins/geolibre-compare/plugin.json","plugins/geolibre-feature-panel/plugin.json","plugins/geolibre-layer-catalog/plugin.json","plugins/geolibre-print-helper/plugin.json","plugins/geolibre-quick-add/plugin.json","plugins/geolibre-scene-link/plugin.json","plugins/geolibre-symbols/plugin.json"]'; \
+    for f in /usr/share/nginx/html/assets/usePlugins-*.js; do \
+        if grep -q 'var ds=\[' "$f"; then \
+            sed -i "s|var ds=\[[^]]*\]|var ds=$PLUGINS|" "$f"; \
+        fi; \
+    done; \
+    echo "=== 清单替换结果 ==="; \
+    grep -ohl "var ds=\[[^]]*\]" /usr/share/nginx/html/assets/usePlugins-*.js | head -1
+
+EXPOSE 80

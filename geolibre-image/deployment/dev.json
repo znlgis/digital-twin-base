@@ -14,7 +14,14 @@
   },
   "plugins": {
     "allowed": [
-      "geolibre-layer-catalog"
+      "geolibre-layer-catalog",
+      "geolibre-feature-panel",
+      "geolibre-quick-add",
+      "geolibre-symbols",
+      "geolibre-print-helper",
+      "geolibre-compare",
+      "geolibre-3d-tools",
+      "geolibre-scene-link"
     ],
     "blocked": [],
     "sideload": false,

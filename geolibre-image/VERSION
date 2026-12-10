@@ -8,5 +8,5 @@ TAG=v3.13.0
 COMMIT=883c64ae0cec1071260c1e4fd3559f0abfb57cb5
 SOURCE_URL=https://github.com/opengeos/GeoLibre/archive/refs/tags/v3.13.0.tar.gz
 SOURCE_SHA256=67e28f0b3babf3707e85bab3743dce64a63a45b174c52548b69d885b0d71b808
-IMAGE_TAG=geolibre:3.13.0-cn.1
-BASE_IMAGE_TAG=geolibre:3.13.0-cn.1
+IMAGE_TAG=geolibre:3.13.0-cn.9
+BASE_IMAGE_TAG=geolibre:3.13.0-cn.9

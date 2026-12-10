@@ -114,7 +114,7 @@ services:
   # 使用 geolibre-image 构建的派生镜像（含 8 个插件注入与中文词条）。
   # 注意：上游没有 3.13.0 这个 tag，直接写 ghcr.io/opengeos/geolibre:3.13.0 会拉取失败。
   geolibre:
-    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.5}
+    image: ${GEOLIBRE_IMAGE:-geolibre:3.13.0-cn.9}
     container_name: gis-geolibre
     restart: unless-stopped
     ports:
