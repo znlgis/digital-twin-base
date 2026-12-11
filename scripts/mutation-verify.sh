@@ -35,6 +35,9 @@ mutate() {
 
     cp "$file" "${file}.bak"
     sed -i "$expr" "$file"
+    # mvn 用时间戳判增量：sed 改内容可能保留旧 mtime，导致跑的是旧 class
+    # （本轮真的踩到：变异回退后测试仍跑在变异过的 class 上，红得莫名其妙）
+    touch "$file"
 
     # 若 sed 未改动文件，说明变异失败
     if diff -q "$file" "${file}.bak" >/dev/null 2>&1; then
@@ -48,6 +51,7 @@ mutate() {
     local rc=$?
 
     mv "${file}.bak" "$file"
+    touch "$file"
 
     if [ $rc -ne 0 ]; then
         echo "  [变红] $desc → $test 失败（符合预期）"
@@ -71,6 +75,7 @@ mutatePortal() {
     cp "$file" "${file}.bak"
     CURRENT_BAK="${file}.bak"
     sed -i "$expr" "$file"
+    touch "$file"
     if diff -q "$file" "${file}.bak" >/dev/null 2>&1; then
         echo "  [跳过] $desc（变异未生效）"
         mv "${file}.bak" "$file"
@@ -84,6 +89,7 @@ mutatePortal() {
     out=$( eval "$cmd" 2>&1 )
     local rc=$?
     mv "${file}.bak" "$file"
+    touch "$file"
     CURRENT_BAK=""
     if [ $rc -ne 0 ]; then
         echo "  [变红] $desc（符合预期）"
@@ -151,6 +157,60 @@ mutate "摘掉图层删除接口的 @PreAuthorize" \
     "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/controller/GisLayerController.java" \
     '/@PreAuthorize("@ss.hasPermi(.gis:layer:remove.)")/d' \
     "EndpointAuthorizationMatrixTest"
+
+# ---------------------------------------------------------------- 前端/构建契约变异（P8..P14）
+# 判定命令统一为 node scripts/frontend-contract-check.mjs 或既有单测/守卫。
+
+# P8 三维检查传 layerId（后端恒判「tileset 不存在」）
+mutatePortal "三维检查传 layerId" \
+    "portal/src/views/map/index.vue" \
+    "s#checkTileset(item.layerCode)#checkTileset(item.layerId)#" \
+    "node scripts/frontend-contract-check.mjs"
+
+# P9 插件不调 setBasemap（内网底图不生效）
+mutatePortal "插件不调 setBasemap" \
+    "geolibre-plugins/packages/geolibre-layer-catalog/src/index.ts" \
+    "s#app.setBasemap(#app.setBasemapDisabled(#" \
+    "node scripts/frontend-contract-check.mjs"
+
+# P10 镜像不覆盖 sw.js（旧 PWA 缓存供旧页面）
+mutatePortal "镜像不覆盖 sw.js" \
+    "geolibre-image/Dockerfile.offline" \
+    "s#/usr/share/nginx/html/sw.js#/usr/share/nginx/html/kill-sw-backup.js#" \
+    "node scripts/frontend-contract-check.mjs"
+
+# P11 插件清单少一项
+mutatePortal "插件清单少一项" \
+    "scripts/stage-geolibre-dist.py" \
+    "s#geolibre-symbols#geolibre-symbols-removed#" \
+    "node scripts/frontend-contract-check.mjs"
+
+# P12 embedOrigins 缺演示入口（iframe 握手被拒）
+mutatePortal "embedOrigins 去掉 127.0.0.1:3000" \
+    "geolibre-image/deployment/dev.json" \
+    "s#http://127.0.0.1:3000#http://127.0.0.1:9999#" \
+    "node scripts/frontend-contract-check.mjs"
+
+# P13 normalizeLayer 丢 layerCode（三维 tileset 路径退化）
+mutatePortal "normalizeLayer 丢 layerCode" \
+    "portal/src/composables/useLayerStack.js" \
+    "s#    layerCode: layer.layerCode || ..,#    // mutated,#" \
+    "cd portal && npx vitest run tests/unit/useLayerStack.spec.js"
+
+# P14 离线守卫：无源码树时补丁声明被破坏
+GEO_HOLD="geolibre-image/build-cache/geolibre-src"
+if [ -d "$GEO_HOLD" ]; then mv "$GEO_HOLD" "${GEO_HOLD}.hold"; fi
+mutatePortal "离线补丁声明被破坏（模拟无源码树）" \
+    "scripts/patch-geolibre-offline.mjs" \
+    "s#/basemap/style.json#/other-style.json#" \
+    "node scripts/offline-guard.mjs"
+if [ -d "${GEO_HOLD}.hold" ]; then mv "${GEO_HOLD}.hold" "$GEO_HOLD"; fi
+
+# P15 图层不兜底默认目录（三维/脚本创建的图层会落「未分类」）
+mutate "图层不兜底默认目录" \
+    "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java" \
+    "s#layer.setCatalogId(resolveDefaultCatalogId(layer.getCreateBy()));#/* mutated */#" \
+    "GisLayerServiceTest"
 # 1) #1 编码检测：让 detectByDbf 永远返回 UTF-8
 echo "1) #1 SHP 编码检测"
 mutate "让 GBK 检测失效" \

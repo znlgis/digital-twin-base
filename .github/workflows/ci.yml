@@ -126,6 +126,12 @@ jobs:
       - name: 契约漂移检查
         run: node scripts/contract-check.mjs
 
+      # 前端/构建接线契约：layerCode 传递、setBasemap 调用、kill-sw 覆盖、
+      # 插件清单 8 项、镜像 tag、embedOrigins。每一条都对应一次真实缺陷，
+      # 断了不会报错、只会静默失效（三维恒不可用 / 底图不生效 / 旧缓存供旧页面）。
+      - name: 前端接线契约
+        run: node scripts/frontend-contract-check.mjs
+
   # 门户是独立前端工程（独立 package.json / 锁文件），与管理端分开构建。
   # 构建产物 base=/portal/ 由 portal/vite.config.js 固定，部署见 deploy/nginx/conf.d/routes.conf。
   # npm ci 依赖 portal/package-lock.json：该文件必须提交入库，否则本 job 直接失败。
