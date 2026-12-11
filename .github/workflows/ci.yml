@@ -94,6 +94,12 @@ jobs:
         working-directory: ruoyi-ui
         run: npm ci
 
+      # 管理端此前 0 测试，「管理端改顺序 → 门户生效」这条链路完全靠人工点。
+      # 现在覆盖 API 层契约（URL/method/参数）与排序纯逻辑（↑↓ 换位、批量请求体、同级节点收集）。
+      - name: 单元测试
+        working-directory: ruoyi-ui
+        run: npm test
+
       - name: 生产构建
         working-directory: ruoyi-ui
         run: npm run build:prod

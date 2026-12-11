@@ -306,6 +306,7 @@ import {
   listLayerServices, sortCatalogs, sortLayers
 } from '@/api/gis/layer'
 import { checkTileset } from '@/api/gis/threeD'
+import { collectSiblings, moveItem, sortPayload } from './sortUtils'
 import request from '@/utils/request'
 
 /** 三维类型：这些走 /gis/3d/layers 与 /3dtiles/，不按二维瓦片上图 */
@@ -370,10 +371,8 @@ async function onCatalogDrop(draggingNode, dropNode, dropType) {
   const siblings = collectSiblings(catalogs.value, parentId)
   if (!siblings.length) return
   try {
-    await sortCatalogs({
-      catalogIds: siblings.map((c) => c.catalogId),
-      sortOrders: siblings.map((_, i) => i)
-    })
+    const payload = sortPayload(siblings, 'catalogId')
+    await sortCatalogs({ catalogIds: payload.ids, sortOrders: payload.sortOrders })
     ElMessage.success('目录顺序已保存，门户刷新后生效')
     await load()
   } catch (e) {
@@ -382,22 +381,7 @@ async function onCatalogDrop(draggingNode, dropNode, dropType) {
   }
 }
 
-/**
- * 取同一父目录下的节点（按当前显示顺序）。
- *
- * @param {Array} nodes 树节点
- * @param {number} parentId 父目录 ID
- * @returns {Array} 同级节点
- */
-function collectSiblings(nodes, parentId) {
-  if (!parentId) return nodes
-  for (const n of nodes) {
-    if (n.catalogId === parentId) return n.children || []
-    const found = collectSiblings(n.children || [], parentId)
-    if (found.length) return found
-  }
-  return []
-}
+// collectSiblings / moveItem / sortPayload 的实现在 sortUtils.js（纯函数，有单测）
 
 /**
  * 图层上移/下移：本目录内交换后提交全量顺序。
@@ -406,17 +390,13 @@ function collectSiblings(nodes, parentId) {
  * @param {number} delta -1 上移 / 1 下移
  */
 async function moveLayer(index, delta) {
-  const target = index + delta
-  if (target < 0 || target >= layers.value.length) return
-  const arr = [...layers.value]
-  const [moved] = arr.splice(index, 1)
-  arr.splice(target, 0, moved)
+  // 越界（首行上移 / 末行下移）时 moveItem 返回 null：直接跳过，不发无变化的排序请求
+  const arr = moveItem(layers.value, index, delta)
+  if (!arr) return
   layers.value = arr
   try {
-    await sortLayers({
-      layerIds: arr.map((l) => l.layerId),
-      sortOrders: arr.map((_, i) => i)
-    })
+    const payload = sortPayload(arr, 'layerId')
+    await sortLayers({ layerIds: payload.ids, sortOrders: payload.sortOrders })
     ElMessage.success('图层顺序已保存，门户刷新后生效')
   } catch (e) {
     ElMessage.error('图层排序失败：' + (e?.response?.data?.msg || e?.message || ''))

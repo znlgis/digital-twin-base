@@ -9,7 +9,9 @@
     "dev": "vite",
     "build:prod": "vite build",
     "build:stage": "vite build --mode staging",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run --config vitest.config.js",
+    "test:watch": "vitest --config vitest.config.js"
   },
   "repository": {
     "type": "git",
@@ -38,12 +40,15 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.4",
+    "@vue/test-utils": "2.4.6",
+    "jsdom": "26.1.0",
     "sass-embedded": "1.100.0",
     "unplugin-auto-import": "0.19.0",
     "unplugin-vue-setup-extend-plus": "1.0.1",
     "vite": "6.4.6",
     "vite-plugin-compression": "0.5.1",
-    "vite-plugin-svg-icons": "2.0.1"
+    "vite-plugin-svg-icons": "2.0.1",
+    "vitest": "3.2.4"
   },
   "overrides": {
     "quill": "2.0.2"

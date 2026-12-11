@@ -1,23 +1,29 @@
-fix(e2e): 勾选图层用例先等 attach，消除 CI 上的偶发失败
+test(admin): 管理端测试地基（API 层契约 + 排序纯逻辑）
 
-## 问题
+## 需求
 
-CI 上「勾选图层节点后对应图层显示」偶发失败：
-
-    Error: expect(received).toBeGreaterThan(expected)
-    Expected: > 0   （setLayerVisibility(visible=true) 的调用次数）
-
-## 原因
-
-setVisible 对「尚未上图」的图层是空操作（loaded=false 直接 return）。
-用例在 addLayer 完成前就点了勾选框，于是没有任何 setLayerVisibility 命令。
-本地机器快、attach 早已完成，因此本地 10 连跑全绿，只有 CI 慢机器暴露。
+管理端此前是 0 测试：几轮迭代里「管理端改顺序 → 门户生效」这条链路
+完全靠人工点截图验收。这是目前唯一还在靠人眼的质量缺口。
 
 ## 改动
 
-用例开头加 await expect.poll(() => countCommands(page, "addLayer")).toBeGreaterThan(0)，
-与同文件另外两个用例（目录勾选、全选）保持一致的等待前提。
+- 引入 vitest 3.2.4 + @vue/test-utils + jsdom（开发依赖，精确版本）
+- ruoyi-ui/vitest.config.js：独立于 vite.config.js 的测试配置，
+  alias 与构建配置保持一致（@ → src），否则被测代码里的 @/utils/request 解析不到
+- ruoyi-ui/tests/api-layer.spec.js（4 例）：mock request，断言目录/图层 CRUD、
+  批量排序（sortCatalogs / sortLayers）、服务地址等接口的 url/method/参数形状。
+  为什么先测这层：URL 写错时界面照常响应（mock 与后端都可能 200），只有接上真后端才暴露。
+- ruoyi-ui/src/views/gis/layer/sortUtils.js（新增）：把排序计算抽成纯函数——
+  moveItem（↑↓ 换位，越界返回 null）、sortPayload（生成连续下标请求体）、
+  collectSiblings（按父目录取同级节点）。页面改为引用它们，去掉内联重复实现。
+- ruoyi-ui/tests/sortUtils.spec.js（11 例）：覆盖首尾越界、不修改原数组、
+  空列表、多级嵌套父目录、目录不存在等边界。
+- package.json：新增 test / test:watch 脚本
+- .github/workflows/ci.yml：前端 job 增加「单元测试」步骤（构建之前）
 
 ## 验证
 
-    npx playwright test 连跑 10 轮 → 140 passed / 0 failed（每轮 14 全绿）
+    cd ruoyi-ui && npm test → 2 files / 15 tests passed
+    npm run build:prod      → ✓ built
+    实机验证：管理端点第一行「↓」后 GET /gis/layer/page 顺序立即变化（2,3,4 → 3,2,4），
+    说明重构没有破坏原有排序功能（截图 data/demo/K0-admin-sort.png）
