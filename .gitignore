@@ -57,3 +57,6 @@ logs/
 # ---- 系统 ----
 .DS_Store
 Thumbs.db
+
+# 提交信息临时文件（git commit -F 用），不随仓库走
+.commit-msg*.txt
