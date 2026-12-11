@@ -57,6 +57,10 @@ export function useLayerSelection(getLayers) {
    */
   function setOne(id, visible) {
     if (visible) {
+      // INV-1：已选集合必须是可选集合的子集。
+      // UI 上勾选框已禁用，但状态机不能依赖 UI —— 属性测试就撞出过
+      // 「直接调用把不可用图层塞进已选」的路径：树里显示已选，地图上却什么都没有。
+      if (isBlocked(layers.value.find((l) => l.id === id))) return
       if (!selectedIds.value.includes(id)) selectedIds.value = [...selectedIds.value, id]
     } else {
       selectedIds.value = selectedIds.value.filter((x) => x !== id)
@@ -102,7 +106,9 @@ export function useLayerSelection(getLayers) {
 
   /** 供父组件同步（如批量隐藏后回写） */
   function sync(ids) {
-    selectedIds.value = (ids || []).slice()
+    // 同样收敛到可选集合：父组件回写的状态也必须是合法状态
+    const selectable = new Set(selectableIds.value)
+    selectedIds.value = (ids || []).filter((id) => selectable.has(id))
   }
 
   return {

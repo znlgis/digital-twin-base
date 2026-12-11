@@ -120,6 +120,12 @@ jobs:
       - name: 静态离线守卫
         run: node scripts/offline-guard.mjs
 
+      # 前后端契约漂移：mock 与后端响应字段必须一致。
+      # 历史事故：mock 返回 {ok:true} 而契约字段是 available，
+      # 三维图层在 E2E 里恒不可用 —— 测试全绿，但测的是一个不存在的世界。
+      - name: 契约漂移检查
+        run: node scripts/contract-check.mjs
+
   # 门户是独立前端工程（独立 package.json / 锁文件），与管理端分开构建。
   # 构建产物 base=/portal/ 由 portal/vite.config.js 固定，部署见 deploy/nginx/conf.d/routes.conf。
   # npm ci 依赖 portal/package-lock.json：该文件必须提交入库，否则本 job 直接失败。

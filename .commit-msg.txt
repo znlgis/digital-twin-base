@@ -1,0 +1,33 @@
+test(portal): 属性测试 + 契约漂移检查 + 变异验证扩展
+
+## 需求
+
+把「修一个 bug 补一条测试」升格成「每次修复都留下会红的永久检查」：
+本主题的同类 bug（字段在传递途中丢掉、mock 与真实契约漂移、计数与集合不自洽）
+必须被系统性拦住，而不是下次换个位置再犯。
+
+## 改动
+
+- portal/tests/unit/propertyLayerTree.spec.js（新增）：固定种子 × 500 组随机结构，
+  断言 5 条不变量（INV-1..5）；并自检样本确实覆盖了「无目录/孤儿目录/加载失败」边界
+- portal/tests/unit/support/propertyGen.js（新增）：零依赖确定性生成器（mulberry32），
+  出反例可凭种子精确重放
+- portal/src/composables/useLayerSelection.js：setOne/sync 收敛到可选集合，
+  把 INV-1「已选 ⊆ 可选」变成状态机不变量（属性测试撞出的真路径）
+- scripts/contract-check.mjs（新增）：mock 与后端响应字段机器比对（4 项），
+  历史事故：mock 返回 {ok:true} 而契约是 available → 三维恒不可用、全选少图层
+- scripts/mutation-verify.sh：新增门户侧 5 条变异（P1..P5）+ trap 兜底还原，
+  修复「判定命令里的 cd 泄漏导致源码永久停在变异态」这个自身缺陷
+- .github/workflows/ci.yml：离线守卫 job 增加契约检查步骤
+- docs/design/过程缺陷回归映射.md（新增）：16 个 fix 提交 → 具名检查 → 覆盖类型，
+  含「不可自动化清单」（容器/时钟/视觉/部署链路）与维护约定
+
+## 验证
+
+    npm test            → 15 files / 128 tests passed
+    npx playwright test → 14 passed
+    node scripts/contract-check.mjs → 4/4 通过（把 mock 改回 ok 会红，已演示）
+    node scripts/offline-guard.mjs  → 8/8 通过
+    变异命中：P1 撤销 setOne 校验 → 属性测试红；P2 撤销 catalogId → 单测红；
+              P3 collectLeafIds 不过滤 → 属性测试红；P4 mock 字段 → 契约红；
+              P5 补丁改回外网（模拟 CI 无源码树）→ 离线守卫红  全部 5/5 命中

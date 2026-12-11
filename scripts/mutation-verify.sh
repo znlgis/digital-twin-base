@@ -14,6 +14,18 @@ source .toolchain.env >/dev/null 2>&1
 PASS=0
 FAIL=0
 
+# 兜底：脚本中途退出（Ctrl-C / 异常）时把残留的 .bak 还原，
+# 否则工作区会停在「被变异过」的状态，后续测试全部跑在坏代码上。
+CURRENT_BAK=""
+restore_current() {
+    if [ -n "$CURRENT_BAK" ] && [ -f "$CURRENT_BAK" ]; then
+        local orig="${CURRENT_BAK%.bak}"
+        mv "$CURRENT_BAK" "$orig"
+        echo "  [还原] $orig（脚本中断，已恢复）"
+    fi
+}
+trap restore_current EXIT INT TERM
+
 # 执行一次变异：参数为 说明、文件、sed 表达式、测试类名
 mutate() {
     local desc="$1"
@@ -46,11 +58,87 @@ mutate() {
     fi
 }
 
-echo "============================================================"
-echo "变异验证：回退修复，期望对应测试变红"
-echo "============================================================"
-echo ""
 
+# ---------------------------------------------------------------- 门户侧变异
+# 说明：前端/脚本类修复用 vitest / node scripts 判定是否变红。
+# 参数：说明、文件、sed 表达式、判定命令（返回非 0 = 变红 = 符合预期）
+mutatePortal() {
+    local desc="$1"
+    local file="$2"
+    local expr="$3"
+    local cmd="$4"
+
+    cp "$file" "${file}.bak"
+    CURRENT_BAK="${file}.bak"
+    sed -i "$expr" "$file"
+    if diff -q "$file" "${file}.bak" >/dev/null 2>&1; then
+        echo "  [跳过] $desc（变异未生效）"
+        mv "${file}.bak" "$file"
+        CURRENT_BAK=""
+        return
+    fi
+    # 判定命令放子 shell：命令里含 "cd portal && ..."，
+    # 若在当前 shell 直接 eval，cwd 会被改掉，后面的 mv 相对路径找不到文件，
+    # 源码就会永久留在变异态（开发时用内联脚本踩过这个坑）。
+    local out
+    out=$( eval "$cmd" 2>&1 )
+    local rc=$?
+    mv "${file}.bak" "$file"
+    CURRENT_BAK=""
+    if [ $rc -ne 0 ]; then
+        echo "  [变红] $desc（符合预期）"
+        PASS=$((PASS + 1))
+    else
+        echo "  [未变红] $desc（测试无效！）"
+        FAIL=$((FAIL + 1))
+    fi
+}
+
+echo "P: 门户图层树 / 选择状态机 / 契约 / 离线守卫"
+
+# P1 撤销「已选 ⊆ 可选」的校验（INV-1 属性测试必须红）
+mutatePortal "撤销 setOne 的可选性校验" \
+    "portal/src/composables/useLayerSelection.js" \
+    "s|      if (isBlocked(layers.value.find((l) => l.id === id))) return|      // mutated|" \
+    "cd portal && npx vitest run tests/unit/propertyLayerTree.spec.js"
+
+# P2 撤销 catalogId 保留（门户按目录分组依赖它）
+mutatePortal "撤销 normalizeLayer 的 catalogId 保留" \
+    "portal/src/composables/useLayerStack.js" \
+    "s|    catalogId: layer.catalogId == null ? null : Number(layer.catalogId),|    // mutated|" \
+    "cd portal && npx vitest run tests/unit/useLayerStack.spec.js"
+
+# P3 collectLeafIds 不再过滤禁用节点（「5 / 4 已选」事故复发）
+mutatePortal "collectLeafIds 不再过滤禁用节点" \
+    "portal/src/composables/useCatalogTree.js" \
+    "s|      if (!(isBlocked && isBlocked(n))) out.push(n.id)|      out.push(n.id)|" \
+    "cd portal && npx vitest run tests/unit/propertyLayerTree.spec.js"
+
+# P4 契约漂移（mock 改回错误字段名，契约检查必须红）
+mutatePortal "mock 三维检查字段改回 ok" \
+    "portal/e2e/mocks/api-mock.js" \
+    "s#return ok({ available: true, tileCount: 1, contentCount: 1, errors: \\[\\], warnings: \\[\\] })#return ok({ ok: true })#" \
+    "node scripts/contract-check.mjs"
+
+# P5 离线守卫：让「默认底图必须是本地路径」这条约束被破坏，守卫必须红。
+#
+# 注意前提：本地开发机有 GeoLibre 源码树，守卫走「校验源码」强分支，
+# 补丁脚本被改坏也发现不了。因此这里模拟 CI（无源码树）：临时移开源码目录，
+# 让守卫走「校验补丁声明」分支，再变异补丁 —— 这才是 CI 上真实生效的那条断言。
+GEO_SRC="geolibre-image/build-cache/geolibre-src"
+if [ -d "$GEO_SRC" ]; then
+    mv "$GEO_SRC" "${GEO_SRC}.mutation-hold"
+    mutatePortal "补丁把默认底图改回外网（模拟 CI 无源码树）" \
+        "scripts/patch-geolibre-offline.mjs" \
+        "s#DEFAULT_BASEMAP = \"/basemap/style.json\"#DEFAULT_BASEMAP = \"https://tiles.openfreemap.org/styles/liberty\"#" \
+        "node scripts/offline-guard.mjs"
+    mv "${GEO_SRC}.mutation-hold" "$GEO_SRC"
+else
+    mutatePortal "补丁把默认底图改回外网" \
+        "scripts/patch-geolibre-offline.mjs" \
+        "s#DEFAULT_BASEMAP = \"/basemap/style.json\"#DEFAULT_BASEMAP = \"https://tiles.openfreemap.org/styles/liberty\"#" \
+        "node scripts/offline-guard.mjs"
+fi
 # 1) #1 编码检测：让 detectByDbf 永远返回 UTF-8
 echo "1) #1 SHP 编码检测"
 mutate "让 GBK 检测失效" \
