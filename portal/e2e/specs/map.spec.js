@@ -67,6 +67,9 @@ test.describe('二三维一体化地图', () => {
   })
 
   test('勾选图层节点后对应图层显示，取消勾选后隐藏', async ({ page }) => {
+    // 先等图层 attach 完成：setVisible 对未上图（loaded=false）的图层是空操作，
+    // 勾选早于 addLayer 就不会产生 setLayerVisibility，CI 慢机器上偶发失败。
+    await expect.poll(() => countCommands(page, 'addLayer')).toBeGreaterThan(0)
     // 用 treeitem 角色精确命中最内层节点：el-tree 的祖先节点也包含子节点文本，
     // 按 hasText 过滤会同时命中分组节点，严格模式直接报歧义
     const firstLayer = page.getByRole('treeitem', { name: /^行政区划/ })
