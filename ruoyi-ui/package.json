@@ -11,7 +11,8 @@
     "build:stage": "vite build --mode staging",
     "preview": "vite preview",
     "test": "vitest run --config vitest.config.js",
-    "test:watch": "vitest --config vitest.config.js"
+    "test:watch": "vitest --config vitest.config.js",
+    "test:e2e": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -39,6 +40,7 @@
     "vuedraggable": "4.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@vitejs/plugin-vue": "5.2.4",
     "@vue/test-utils": "2.4.6",
     "jsdom": "26.1.0",

@@ -22,3 +22,6 @@ selenium-debug.log
 # package-lock.json 不再忽略：锁文件是离线可复现构建与 CI 的前提
 # （见 BUILD.md：三份锁文件变更须在提交说明中注明原因与影响范围）
 yarn.lock
+
+# E2E 失败截图/trace（不污染仓库）
+e2e/.artifacts/

@@ -104,6 +104,16 @@ jobs:
         working-directory: ruoyi-ui
         run: npm run build:prod
 
+      # 管理端 E2E：mock 后端，测「点 ↑↓ 真的提交了正确的 sortOrders」这条跨层链路。
+      # 单测只能证明纯函数对，证明不了按钮绑定/组件引入没断。
+      - name: 安装 Chromium
+        working-directory: ruoyi-ui
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E 测试
+        working-directory: ruoyi-ui
+        run: npm run test:e2e
+
   # 离线守卫：把「零外网依赖」的几处关键约束钉死（默认底图、Cesium 影像、
   # 插件 registry、门户不自建引擎切换、Nginx 代理 Cesium 资源、离线镜像脚本）。
   # 纯静态检查、秒级，改回外网依赖会直接红。
