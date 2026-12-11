@@ -20,16 +20,28 @@ export const PROFILE = {
   permissions: ['gis:search:query', 'gis:search:export', 'gis:bookmark:list']
 }
 
-/** 目录树（API-101）：两个目录，图层分别挂在下面，覆盖「目录 → 图层」两级结构 */
+/**
+ * 目录树（API-101）：覆盖两级与三级嵌套。
+ *
+ * <p>「专题数据 → 地下管线 → 图层」是刻意留的三级结构：门户的分组是递归渲染的，
+ * 只有两级时递归退化成了循环，测不出「多级嵌套」这条路径。</p>
+ */
 export const CATALOGS = [
   { catalogId: 1, catalogName: '基础地理', children: [] },
-  { catalogId: 2, catalogName: '公共设施', children: [] }
+  { catalogId: 2, catalogName: '公共设施', children: [] },
+  {
+    catalogId: 3,
+    catalogName: '专题数据',
+    children: [{ catalogId: 4, catalogName: '地下管线', children: [] }]
+  }
 ]
 
 /** 图层列表（API-105） */
 export const LAYERS = [
   { layerId: 11, catalogId: 1, layerName: '行政区划', layerCode: 'adm_district', layerType: 'MVT', crs: 'EPSG:3857' },
-  { layerId: 12, catalogId: 2, layerName: 'POI 兴趣点', layerCode: 'poi', layerType: 'MVT', crs: 'EPSG:3857' }
+  { layerId: 12, catalogId: 2, layerName: 'POI 兴趣点', layerCode: 'poi', layerType: 'MVT', crs: 'EPSG:3857' },
+  // 挂在三级目录（专题数据 → 地下管线）下：验证门户递归渲染多级分组
+  { layerId: 13, catalogId: 4, layerName: '给水管线', layerCode: 'water_pipe', layerType: 'MVT', crs: 'EPSG:3857' }
 ]
 
 /**

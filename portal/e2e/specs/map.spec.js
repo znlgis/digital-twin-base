@@ -43,6 +43,10 @@ test.describe('二三维一体化地图', () => {
     await expect(tree).toContainText('公共设施')
     await expect(tree).toContainText('3D')
     await expect(tree).toContainText('底图')
+    // 多级嵌套：管理端的目录可以嵌套，门户必须逐级渲染（两级时递归会退化成循环，测不出来）
+    await expect(tree).toContainText('专题数据')
+    await expect(tree).toContainText('地下管线')
+    await expect(tree).toContainText('给水管线')
 
     const src = await page.locator('iframe.map-frame__iframe').getAttribute('src')
     expect(src).toContain('layerPanel=false')
