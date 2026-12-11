@@ -139,6 +139,18 @@ else
         "s#DEFAULT_BASEMAP = \"/basemap/style.json\"#DEFAULT_BASEMAP = \"https://tiles.openfreemap.org/styles/liberty\"#" \
         "node scripts/offline-guard.mjs"
 fi
+
+# P6 插件令牌读取：去掉 Cookie 回退（历史缺陷 163db53 复发）
+mutatePortal "插件去掉 Cookie 回退" \
+    "geolibre-plugins/packages/geolibre-symbols/src/index.ts" \
+    "s#exec(document.cookie)#exec('')#" \
+    "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+
+# P7 后端授权矩阵：摘掉图层删除接口的 @PreAuthorize，矩阵必须变红
+mutate "摘掉图层删除接口的 @PreAuthorize" \
+    "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/controller/GisLayerController.java" \
+    '/@PreAuthorize("@ss.hasPermi(.gis:layer:remove.)")/d' \
+    "EndpointAuthorizationMatrixTest"
 # 1) #1 编码检测：让 detectByDbf 永远返回 UTF-8
 echo "1) #1 SHP 编码检测"
 mutate "让 GBK 检测失效" \

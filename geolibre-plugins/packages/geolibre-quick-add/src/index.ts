@@ -100,16 +100,22 @@ async function uploadFile(file: File, onProgress: (pct: number) => void): Promis
 /**
  * 读取宿主令牌（与宿主页共用同一套 api/gis 路径与令牌）。
  *
+ * <p>读取顺序与其余插件保持一致：localStorage 命中即返回（门户双写的就是裸串），
+ * 未命中再从 Cookie 解析 Admin-Token（管理端只写 Cookie）。
+ * 早期实现把 {@code document.cookie} 整个当成令牌候选去比较首字符，
+ * 结果「localStorage 有值」时仍会落回 Cookie 分支，行为与本插件其余代码、
+ * 以及另外 5 个插件都不一致 —— 由行为契约测试（tests/token-contract.test.ts）钉住。</p>
+ *
  * @returns token 或 null
  */
 function readToken(): string | null {
   try {
-    const raw = window.localStorage.getItem('Admin-Token') || document.cookie
-    if (raw && raw.startsWith('"')) {
-      return JSON.parse(raw)
-    }
-    const m = /Admin-Token=([^;]+)/.exec(document.cookie)
-    return m ? decodeURIComponent(m[1]) : null
+    const stored = window.localStorage.getItem('Admin-Token')
+    if (stored) return stored.startsWith('"') ? JSON.parse(stored) : stored
+    const m = /(?:^|;\s*)Admin-Token=([^;]+)/.exec(document.cookie)
+    if (!m) return null
+    const value = decodeURIComponent(m[1])
+    return value.startsWith('"') ? JSON.parse(value) : value
   } catch (e) {
     return null
   }
