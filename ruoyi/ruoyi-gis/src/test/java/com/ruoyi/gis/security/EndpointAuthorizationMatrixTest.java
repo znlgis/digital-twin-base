@@ -90,20 +90,20 @@ class EndpointAuthorizationMatrixTest {
 
     /* ---------------------------------------------------------------- 基线 */
 
-    /** 基线：控制器数量 */
-    private static final int BASELINE_CONTROLLERS = 12;
+    /** 基线：控制器数量（+1 = GisBasemapController，底图配置） */
+    private static final int BASELINE_CONTROLLERS = 13;
 
-    /** 基线：HTTP 端点总数 */
-    private static final int BASELINE_ENDPOINTS = 65;
+    /** 基线：HTTP 端点总数（+5 底图 + 2 排序） */
+    private static final int BASELINE_ENDPOINTS = 72;
 
-    /** 基线：写接口数（POST/PUT/DELETE/PATCH） */
-    private static final int BASELINE_WRITE_ENDPOINTS = 39;
+    /** 基线：写接口数（POST/PUT/DELETE/PATCH）（+3 底图 + 2 排序） */
+    private static final int BASELINE_WRITE_ENDPOINTS = 44;
 
-    /** 基线：受 {@code @PreAuthorize} 保护的端点数 */
-    private static final int BASELINE_PROTECTED_ENDPOINTS = 57;
+    /** 基线：受 {@code @PreAuthorize} 保护的端点数（新增端点全部受保护） */
+    private static final int BASELINE_PROTECTED_ENDPOINTS = 64;
 
-    /** 基线：受保护写接口数 */
-    private static final int BASELINE_PROTECTED_WRITE_ENDPOINTS = 36;
+    /** 基线：受保护写接口数（+3 底图 + 2 排序） */
+    private static final int BASELINE_PROTECTED_WRITE_ENDPOINTS = 41;
 
     /** 基线：OpenApiController 的 HMAC 开放端点数 */
     private static final int BASELINE_OPEN_ENDPOINTS = 7;
@@ -111,12 +111,12 @@ class EndpointAuthorizationMatrixTest {
     /** 基线：{@code @Anonymous} 匿名端点数 */
     private static final int BASELINE_ANONYMOUS_ENDPOINTS = 1;
 
-    /** 基线：去重后的权限串数量 */
-    private static final int BASELINE_PERMISSIONS = 41;
+    /** 基线：去重后的权限串数量（+3 底图增删改；排序复用 layer/catalog 的 edit 权限） */
+    private static final int BASELINE_PERMISSIONS = 44;
 
     /** 基线：按 Class#method 升序拼接后的 SHA-256 指纹 */
     private static final String BASELINE_FINGERPRINT =
-            "5c9e1320560f1d8c247a15e846ab3bc3822640de77d4a8570ed1464fb4d65e80";
+            "7c16fd27b43de74b06e4d54ad3067f488f5c61565c640796cece30f8a6843725";
 
     /* ------------------------------------------------------------ 装配状态 */
 
@@ -444,6 +444,20 @@ class EndpointAuthorizationMatrixTest {
         }
         if (type.isPrimitive()) {
             throw new IllegalStateException("未覆盖的基本参数类型：" + type.getName());
+        }
+        // 包装类型不能 mock（Mockito 明确拒绝 Boolean/String/Class 等）：
+        // 新增端点若带包装类型参数，这里给安全的默认值，而不是让矩阵测试整体报错。
+        if (type == Boolean.class) {
+            return Boolean.FALSE;
+        }
+        if (type == Integer.class) {
+            return 0;
+        }
+        if (type == Long.class) {
+            return 0L;
+        }
+        if (type == Double.class) {
+            return 0.0d;
         }
         return Mockito.mock(type);
     }

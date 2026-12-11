@@ -117,4 +117,55 @@ class GisLayerServiceTest {
                 .isInstanceOf(GisBizException.class)
                 .hasMessageContaining("3 个图层");
     }
+
+    @Test
+    @DisplayName("P113-1 图层排序：正常数组下发给 Mapper")
+    void updateLayerSortOK() {
+        com.ruoyi.gis.mapper.GisLayerMapper mapper =
+                org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerMapper.class);
+        when(mapper.updateLayerSort(any(Long[].class), any(Integer[].class))).thenReturn(3);
+        GisLayerService service = new GisLayerService(mapper, permissionEvaluator());
+
+        int rows = service.updateLayerSort(new Long[]{11L, 12L, 13L}, new Integer[]{0, 1, 2});
+
+        assertThat(rows).isEqualTo(3);
+        org.mockito.Mockito.verify(mapper).updateLayerSort(
+                org.mockito.ArgumentMatchers.argThat(a -> a != null && a.length == 3 && a[0] == 11L),
+                org.mockito.ArgumentMatchers.argThat(a -> a != null && a.length == 3 && a[2] == 2));
+    }
+
+    @Test
+    @DisplayName("P113-2 图层排序：长度不一致必须拒绝")
+    void updateLayerSortRejectsMismatch() {
+        GisLayerService service = serviceWith(java.util.List.of());
+
+        assertThatThrownBy(() -> service.updateLayerSort(new Long[]{1L, 2L}, new Integer[]{0}))
+                .isInstanceOf(GisBizException.class)
+                .hasMessageContaining("等长");
+    }
+
+    @Test
+    @DisplayName("P113-3 图层排序：空数组与负排序值必须拒绝")
+    void updateLayerSortRejectsInvalid() {
+        GisLayerService service = serviceWith(java.util.List.of());
+
+        assertThatThrownBy(() -> service.updateLayerSort(new Long[0], new Integer[0]))
+                .isInstanceOf(GisBizException.class);
+        assertThatThrownBy(() -> service.updateLayerSort(new Long[]{1L}, new Integer[]{-1}))
+                .isInstanceOf(GisBizException.class)
+                .hasMessageContaining("非负");
+    }
+
+    @Test
+    @DisplayName("P113-4 目录排序：正常下发与校验")
+    void updateCatalogSortOK() {
+        com.ruoyi.gis.mapper.GisLayerMapper mapper =
+                org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerMapper.class);
+        when(mapper.updateCatalogSort(any(Long[].class), any(Integer[].class))).thenReturn(2);
+        GisLayerService service = new GisLayerService(mapper, permissionEvaluator());
+
+        assertThat(service.updateCatalogSort(new Long[]{5L, 6L}, new Integer[]{1, 0})).isEqualTo(2);
+        assertThatThrownBy(() -> service.updateCatalogSort(new Long[]{5L}, new Integer[]{1, 2}))
+                .isInstanceOf(GisBizException.class);
+    }
 }

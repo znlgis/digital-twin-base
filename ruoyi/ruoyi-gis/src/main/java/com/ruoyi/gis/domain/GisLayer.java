@@ -28,6 +28,13 @@ public class GisLayer {
     private Integer featureCount;
     private Integer minZoom;
     private Integer maxZoom;
+    /**
+     * 层内排序（同目录内升序）。
+     *
+     * <p>管理端拖拽维护，门户只读：门户树的顺序 = 目录 sort_order → 图层 sort_order。
+     * 此前顺序只能靠 layer_id 隐含，管理端无法定制。</p>
+     */
+    private Integer sortOrder;
     private String styleJson;
     private String isPublic;
     private String status;
@@ -63,6 +70,8 @@ public class GisLayer {
     public void setSrid(Integer srid) { this.srid = srid; }
     public Integer getPublishSrid() { return publishSrid; }
     public void setPublishSrid(Integer publishSrid) { this.publishSrid = publishSrid; }
+    public Integer getSortOrder() { return sortOrder; }
+    public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
     public Long getTemplateId() { return templateId; }
     public void setTemplateId(Long templateId) { this.templateId = templateId; }
     public String getDataSource() { return dataSource; }

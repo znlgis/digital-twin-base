@@ -186,6 +186,53 @@ public class GisLayerService {
     }
 
     /**
+     * 批量更新图层排序（管理端拖拽排序）。
+     *
+     * <p>校验：两个数组等长、非空、下标非负。不校验「是否同一目录」——
+     * 管理端 UI 已限制同目录内拖拽，且跨目录拖拽本身也是一种合法的归类调整。</p>
+     *
+     * @param layerIds   图层 ID 数组
+     * @param sortOrders 排序值数组
+     * @return 影响行数
+     */
+    @DataSource(DataSourceType.SLAVE)
+    @Transactional(rollbackFor = Exception.class)
+    public int updateLayerSort(Long[] layerIds, Integer[] sortOrders) {
+        if (layerIds == null || sortOrders == null || layerIds.length == 0
+                || layerIds.length != sortOrders.length) {
+            throw new GisBizException(GisErrorCode.PARAM_MISSING, "layerIds 与 sortOrders 必须等长且非空");
+        }
+        for (Integer order : sortOrders) {
+            if (order == null || order < 0) {
+                throw new GisBizException(GisErrorCode.PARAM_MISSING, "排序值必须为非负整数");
+            }
+        }
+        return layerMapper.updateLayerSort(layerIds, sortOrders);
+    }
+
+    /**
+     * 批量更新目录排序（管理端拖拽排序）。
+     *
+     * @param catalogIds 目录 ID 数组
+     * @param sortOrders 排序值数组
+     * @return 影响行数
+     */
+    @DataSource(DataSourceType.SLAVE)
+    @Transactional(rollbackFor = Exception.class)
+    public int updateCatalogSort(Long[] catalogIds, Integer[] sortOrders) {
+        if (catalogIds == null || sortOrders == null || catalogIds.length == 0
+                || catalogIds.length != sortOrders.length) {
+            throw new GisBizException(GisErrorCode.PARAM_MISSING, "catalogIds 与 sortOrders 必须等长且非空");
+        }
+        for (Integer order : sortOrders) {
+            if (order == null || order < 0) {
+                throw new GisBizException(GisErrorCode.PARAM_MISSING, "排序值必须为非负整数");
+            }
+        }
+        return layerMapper.updateCatalogSort(catalogIds, sortOrders);
+    }
+
+    /**
      * 查询图层详情（API-106）。
      *
      * @param layerId 图层 ID

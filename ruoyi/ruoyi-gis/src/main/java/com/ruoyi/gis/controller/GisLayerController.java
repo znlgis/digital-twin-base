@@ -139,6 +139,78 @@ public class GisLayerController extends BaseController {
     }
 
     /**
+     * 批量调整图层顺序（管理端拖拽排序）。
+     *
+     * <p>门户树的层内顺序来自这里：管理端拖完即生效，门户刷新后一致。
+     * 门户自身不做回写（拖拽仅本会话生效），避免用户误改生产配置。</p>
+     *
+     * @param body 请求体 {"layerIds": [1,2,3], "sortOrders": [0,1,2]}
+     * @return 影响行数
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:edit')")
+    @Log(title = "图层排序", businessType = BusinessType.UPDATE)
+    @PutMapping("/layer/sort")
+    public AjaxResult sortLayers(@RequestBody java.util.Map<String, Object> body) {
+        Long[] layerIds = toLongArray(body.get("layerIds"));
+        Integer[] sortOrders = toIntArray(body.get("sortOrders"));
+        return toAjax(layerService.updateLayerSort(layerIds, sortOrders));
+    }
+
+    /**
+     * 批量调整目录顺序（管理端拖拽排序）。
+     *
+     * @param body 请求体 {"catalogIds": [1,2,3], "sortOrders": [0,1,2]}
+     * @return 影响行数
+     */
+    @PreAuthorize("@ss.hasPermi('gis:catalog:edit')")
+    @Log(title = "目录排序", businessType = BusinessType.UPDATE)
+    @PutMapping("/catalog/sort")
+    public AjaxResult sortCatalogs(@RequestBody java.util.Map<String, Object> body) {
+        Long[] catalogIds = toLongArray(body.get("catalogIds"));
+        Integer[] sortOrders = toIntArray(body.get("sortOrders"));
+        return toAjax(layerService.updateCatalogSort(catalogIds, sortOrders));
+    }
+
+    /**
+     * 把请求体里的数组转成 Long[]。
+     *
+     * <p>用 Map 接请求体而不是定义 DTO：只有一个字段的两个数组，
+     * 为它新增一个类不划算，而且 JSON 反序列化失败时统一走参数校验。</p>
+     *
+     * @param raw 原始值
+     * @return Long 数组（可能为 null）
+     */
+    private Long[] toLongArray(Object raw) {
+        if (!(raw instanceof java.util.List<?> list)) {
+            return null;
+        }
+        Long[] arr = new Long[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            Object v = list.get(i);
+            arr[i] = v == null ? null : Long.valueOf(String.valueOf(v));
+        }
+        return arr;
+    }
+
+    /**
+     * 把请求体里的数组转成 Integer[]。
+     *
+     * @param raw 原始值
+     * @return Integer 数组（可能为 null）
+     */
+    private Integer[] toIntArray(Object raw) {
+        if (!(raw instanceof java.util.List<?> list)) {
+            return null;
+        }
+        Integer[] arr = new Integer[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            Object v = list.get(i);
+            arr[i] = v == null ? null : Integer.valueOf(String.valueOf(v));
+        }
+        return arr;
+    }
+
+    /**
      * 查询图层详情（API-106）。
      *
      * @param layerId 图层 ID

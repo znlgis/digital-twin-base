@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.gis.mapper.GisBasemapMapper">
+
+    <resultMap id="BasemapResult" type="com.ruoyi.gis.domain.GisBasemap">
+        <id     property="basemapId"     column="basemap_id"/>
+        <result property="basemapName"   column="basemap_name"/>
+        <result property="basemapType"   column="basemap_type"/>
+        <result property="urlTemplate"   column="url_template"/>
+        <result property="srid"          column="srid"/>
+        <result property="minZoom"       column="min_zoom"/>
+        <result property="maxZoom"       column="max_zoom"/>
+        <result property="attribution"   column="attribution"/>
+        <result property="thumbnailPath" column="thumbnail_path"/>
+        <result property="isDefault"     column="is_default"/>
+        <result property="sortOrder"     column="sort_order"/>
+        <result property="status"        column="status"/>
+        <result property="delFlag"       column="del_flag"/>
+        <result property="createBy"      column="create_by"/>
+        <result property="createTime"    column="create_time"/>
+        <result property="updateBy"      column="update_by"/>
+        <result property="updateTime"    column="update_time"/>
+    </resultMap>
+
+    <sql id="basemapColumns">
+        basemap_id, basemap_name, basemap_type, url_template, srid, min_zoom, max_zoom,
+        attribution, thumbnail_path, is_default, sort_order, status, del_flag,
+        create_by, create_time, update_by, update_time
+    </sql>
+
+    <select id="selectBasemapList" resultMap="BasemapResult">
+        select <include refid="basemapColumns"/> from gis_basemap
+        where del_flag = '0'
+        <if test="onlyEnabled"> and status = '0'</if>
+        order by sort_order, basemap_id
+    </select>
+
+    <select id="selectBasemapById" resultMap="BasemapResult">
+        select <include refid="basemapColumns"/> from gis_basemap
+        where basemap_id = #{basemapId} and del_flag = '0'
+    </select>
+
+    <select id="selectDefaultBasemap" resultMap="BasemapResult">
+        select <include refid="basemapColumns"/> from gis_basemap
+        where is_default = '1' and del_flag = '0' and status = '0'
+        limit 1
+    </select>
+
+    <insert id="insertBasemap" useGeneratedKeys="true" keyProperty="basemapId">
+        insert into gis_basemap (basemap_name, basemap_type, url_template, srid, min_zoom, max_zoom,
+                                 attribution, thumbnail_path, is_default, sort_order, status,
+                                 create_by, create_time)
+        values (#{basemapName}, #{basemapType}, #{urlTemplate},
+                coalesce(#{srid}, 3857), coalesce(#{minZoom}, 3), coalesce(#{maxZoom}, 18),
+                #{attribution}, #{thumbnailPath}, coalesce(#{isDefault}, '0'),
+                coalesce(#{sortOrder}, 0), coalesce(#{status}, '0'), #{createBy}, now())
+    </insert>
+
+    <update id="updateBasemap">
+        update gis_basemap
+        set basemap_name = #{basemapName}, basemap_type = #{basemapType},
+            url_template = #{urlTemplate}, srid = #{srid},
+            min_zoom = #{minZoom}, max_zoom = #{maxZoom},
+            attribution = #{attribution}, thumbnail_path = #{thumbnailPath},
+            is_default = #{isDefault}, sort_order = #{sortOrder}, status = #{status},
+            update_by = #{updateBy}, update_time = now()
+        where basemap_id = #{basemapId}
+    </update>
+
+    <update id="deleteBasemapById">
+        update gis_basemap set del_flag = '1', update_time = now() where basemap_id = #{basemapId}
+    </update>
+
+    <update id="clearDefaultBasemap">
+        update gis_basemap set is_default = '0', update_time = now()
+        where is_default = '1' and del_flag = '0'
+    </update>
+
+</mapper>

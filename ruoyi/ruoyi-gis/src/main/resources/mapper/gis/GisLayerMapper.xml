@@ -41,6 +41,7 @@
         <result property="featureCount" column="feature_count"/>
         <result property="minZoom"      column="min_zoom"/>
         <result property="maxZoom"      column="max_zoom"/>
+        <result property="sortOrder"    column="sort_order"/>
         <result property="styleJson"    column="style_json"/>
         <result property="isPublic"     column="is_public"/>
         <result property="status"       column="status"/>
@@ -61,7 +62,7 @@
 
     <sql id="layerColumns">
         layer_id, catalog_id, layer_name, layer_code, table_name, layer_type, geometry_type, srid, publish_srid,
-        template_id, data_source, asset_id, feature_count, min_zoom, max_zoom, style_json, is_public, status,
+        template_id, data_source, asset_id, feature_count, min_zoom, max_zoom, sort_order, style_json, is_public, status,
         del_flag, create_by, create_time, update_by, update_time,
         CASE WHEN bbox IS NULL THEN NULL ELSE ST_XMin(box2d(bbox)) END AS min_x,
         CASE WHEN bbox IS NULL THEN NULL ELSE ST_YMin(box2d(bbox)) END AS min_y,
@@ -107,7 +108,7 @@
         <if test="layerName != null and layerName != ''"> and layer_name like '%' || #{layerName} || '%'</if>
         <if test="layerType != null and layerType != ''"> and layer_type = #{layerType}</if>
         <if test="status != null and status != ''"> and status = #{status}</if>
-        order by catalog_id, layer_id
+        order by catalog_id, sort_order, layer_id
     </select>
 
     <select id="selectLayerById" resultMap="LayerResult">
@@ -123,11 +124,15 @@
     <insert id="insertLayer" useGeneratedKeys="true" keyProperty="layerId">
         insert into gis_layer (catalog_id, layer_name, layer_code, table_name, layer_type, geometry_type,
                                srid, publish_srid, template_id, data_source, asset_id, feature_count,
-                               min_zoom, max_zoom, style_json, is_public, status, create_by, create_time)
+                               min_zoom, max_zoom, sort_order, style_json, is_public, status, create_by, create_time)
         values (#{catalogId}, #{layerName}, #{layerCode}, #{tableName}, #{layerType}, #{geometryType},
                 coalesce(#{srid}, 4490), coalesce(#{publishSrid}, 3857), #{templateId},
                 coalesce(#{dataSource}, 'MANUAL'), #{assetId}, coalesce(#{featureCount}, 0),
-                coalesce(#{minZoom}, 3), coalesce(#{maxZoom}, 18), #{styleJson},
+                coalesce(#{minZoom}, 3), coalesce(#{maxZoom}, 18),
+                coalesce(#{sortOrder},
+                    (select coalesce(max(l.sort_order), -1) + 1 from gis_layer l
+                     where l.catalog_id = #{catalogId} and l.del_flag = '0')),
+                #{styleJson},
                 coalesce(#{isPublic}, '0'), coalesce(#{status}, '0'), #{createBy}, now())
     </insert>
 
@@ -136,7 +141,9 @@
         set catalog_id = #{catalogId}, layer_name = #{layerName}, layer_code = #{layerCode},
             layer_type = #{layerType}, geometry_type = #{geometryType}, srid = #{srid},
             min_zoom = #{minZoom}, max_zoom = #{maxZoom}, style_json = #{styleJson},
-            is_public = #{isPublic}, update_by = #{updateBy}, update_time = now()
+            is_public = #{isPublic},
+            sort_order = coalesce(#{sortOrder}, sort_order),
+            update_by = #{updateBy}, update_time = now()
         where layer_id = #{layerId}
     </update>
 
@@ -146,6 +153,29 @@
 
     <update id="updateLayerStatus">
         update gis_layer set status = #{status}, update_time = now() where layer_id = #{layerId}
+    </update>
+
+    <!-- 批量排序：管理端拖拽后一次性提交同目录内的新顺序。
+         用 unnest 数组做批量 update，避免 N 次往返；sort_order 由前端按最终顺序给全量下标。 -->
+    <update id="updateLayerSort">
+        update gis_layer l
+        set sort_order = v.sort_order, update_time = now()
+        from (
+            select unnest(cast(#{layerIds} as bigint[])) as layer_id,
+                   unnest(cast(#{sortOrders} as int[])) as sort_order
+        ) v
+        where l.layer_id = v.layer_id and l.del_flag = '0'
+    </update>
+
+    <!-- 目录批量排序（目录排在图层前面，同属结构定制） -->
+    <update id="updateCatalogSort">
+        update gis_layer_catalog c
+        set sort_order = v.sort_order
+        from (
+            select unnest(cast(#{catalogIds} as bigint[])) as catalog_id,
+                   unnest(cast(#{sortOrders} as int[])) as sort_order
+        ) v
+        where c.catalog_id = v.catalog_id and c.del_flag = '0'
     </update>
 
     <select id="selectActiveServiceUrls" resultType="java.lang.String">

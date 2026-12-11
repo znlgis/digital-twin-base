@@ -106,10 +106,12 @@ public class ThreeDLayerService {
      */
     @DataSource(DataSourceType.SLAVE)
     public List<Map<String, Object>> listThreeDLayers() {
-        String sql = "select layer_id, layer_name, layer_code, layer_type, srid, status, "
+        // catalog_id 与 sort_order 必须带出：门户图层树按管理端目录分组排序，
+        // 三维图层若不返回这两个字段，会全部落进「未分类」且顺序不受管理端控制。
+        String sql = "select layer_id, catalog_id, layer_name, layer_code, layer_type, srid, status, sort_order, "
                 + "cast(meta_json as text) as meta from gis_layer "
                 + "where del_flag = '0' and layer_type in ('OSGB','BIM','TERRAIN') "
-                + "order by layer_id desc";
+                + "order by catalog_id, sort_order, layer_id";
         List<Map<String, Object>> out = new ArrayList<>();
         try (Connection conn = openSlave();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -117,6 +119,8 @@ public class ThreeDLayerService {
             while (rs.next()) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("layerId", rs.getLong("layer_id"));
+                m.put("catalogId", rs.getObject("catalog_id") == null ? null : rs.getLong("catalog_id"));
+                m.put("sortOrder", rs.getObject("sort_order") == null ? null : rs.getInt("sort_order"));
                 m.put("layerName", rs.getString("layer_name"));
                 m.put("layerCode", rs.getString("layer_code"));
                 m.put("layerType", rs.getString("layer_type"));

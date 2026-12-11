@@ -64,6 +64,24 @@ public interface GisLayerMapper {
     int countLayerByCatalog(@Param("catalogId") Long catalogId);
 
     /**
+     * 批量更新图层排序（管理端拖拽后提交同目录内的最终顺序）。
+     *
+     * @param layerIds   图层 ID 数组
+     * @param sortOrders 与 layerIds 等长的排序值数组
+     * @return 影响行数
+     */
+    int updateLayerSort(@Param("layerIds") Long[] layerIds, @Param("sortOrders") Integer[] sortOrders);
+
+    /**
+     * 批量更新目录排序。
+     *
+     * @param catalogIds 目录 ID 数组
+     * @param sortOrders 与 catalogIds 等长的排序值数组
+     * @return 影响行数
+     */
+    int updateCatalogSort(@Param("catalogIds") Long[] catalogIds, @Param("sortOrders") Integer[] sortOrders);
+
+    /**
      * 分页查询图层。
      *
      * @param catalogId 目录 ID（可选）
