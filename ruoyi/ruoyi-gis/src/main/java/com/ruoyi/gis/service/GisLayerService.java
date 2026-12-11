@@ -30,6 +30,9 @@ import java.util.Map;
 @Service
 public class GisLayerService {
 
+    /** 「默认目录」的固定编码：图层未指定目录时自动挂到它名下（见 resolveDefaultCatalogId） */
+    static final String DEFAULT_CATALOG_CODE = "default";
+
     private final GisLayerMapper layerMapper;
     /** 图层权限判定器（§6.5）：列表查询必须按权限过滤 */
     private final com.ruoyi.gis.permission.LayerPermissionEvaluator permissionEvaluator;
@@ -278,8 +281,40 @@ public class GisLayerService {
             throw new GisBizException(GisErrorCode.LAYER_DUPLICATE,
                     "图层编码已存在：" + layer.getLayerCode());
         }
+        // 目录兜底：三维数据导入（OSGB/BIM）常在脚本或开放接口里创建图层，
+        // 不会带 catalogId；不兜底就会落进「未分类」，门户的目录分组形同虚设。
+        // 这里统一挂到「默认目录」，没有就建一个——让「每个图层都有归属」成为不变量。
+        if (layer.getCatalogId() == null) {
+            layer.setCatalogId(resolveDefaultCatalogId(layer.getCreateBy()));
+        }
         layerMapper.insertLayer(layer);
         return layer.getLayerId();
+    }
+
+    /**
+     * 取「默认目录」ID，不存在则创建。
+     *
+     * <p>为什么用目录编码而不是名称：编码是稳定的键，管理员改目录名不会导致重复创建；
+     * 名称只作为展示。目录编码固定为 {@code default}。</p>
+     *
+     * @param operator 操作人（创建目录时记录）
+     * @return 默认目录 ID
+     */
+    @DataSource(DataSourceType.SLAVE)
+    @Transactional(rollbackFor = Exception.class)
+    public Long resolveDefaultCatalogId(String operator) {
+        GisLayerCatalog existing = layerMapper.selectCatalogByCode(DEFAULT_CATALOG_CODE);
+        if (existing != null) {
+            return existing.getCatalogId();
+        }
+        GisLayerCatalog created = new GisLayerCatalog();
+        created.setParentId(0L);
+        created.setCatalogName("默认目录");
+        created.setCatalogCode(DEFAULT_CATALOG_CODE);
+        created.setSortOrder(0);
+        created.setCreateBy(operator);
+        layerMapper.insertCatalog(created);
+        return created.getCatalogId();
     }
 
     /**

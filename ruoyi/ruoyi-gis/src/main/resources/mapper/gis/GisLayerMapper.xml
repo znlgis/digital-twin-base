@@ -76,6 +76,12 @@
         order by sort_order, catalog_id
     </select>
 
+    <select id="selectCatalogByCode" resultMap="CatalogResult">
+        select <include refid="catalogColumns"/> from gis_layer_catalog
+        where catalog_code = #{catalogCode} and del_flag = '0'
+        limit 1
+    </select>
+
     <select id="selectCatalogById" resultMap="CatalogResult">
         select <include refid="catalogColumns"/> from gis_layer_catalog
         where catalog_id = #{catalogId} and del_flag = '0'

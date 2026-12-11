@@ -168,4 +168,64 @@ class GisLayerServiceTest {
         assertThatThrownBy(() -> service.updateCatalogSort(new Long[]{5L}, new Integer[]{1, 2}))
                 .isInstanceOf(GisBizException.class);
     }
+
+    @Test
+    @DisplayName("P115-1 新增图层未指定目录：自动挂到默认目录（避免落「未分类」）")
+    void insertLayerUsesDefaultCatalog() {
+        com.ruoyi.gis.mapper.GisLayerMapper mapper =
+                org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerMapper.class);
+        GisLayerCatalog def = node(99, 0L, "默认目录", 0);
+        def.setCatalogCode("default");
+        when(mapper.selectCatalogByCode("default")).thenReturn(def);
+        GisLayerService service = new GisLayerService(mapper, permissionEvaluator());
+
+        com.ruoyi.gis.domain.GisLayer layer = new com.ruoyi.gis.domain.GisLayer();
+        layer.setLayerName("演示倾斜摄影");
+        layer.setLayerCode("demo_osgb");
+        layer.setLayerType("OSGB");
+        service.insertLayer(layer);
+
+        assertThat(layer.getCatalogId()).as("应自动挂到默认目录").isEqualTo(99L);
+        org.mockito.Mockito.verify(mapper).insertLayer(layer);
+    }
+
+    @Test
+    @DisplayName("P115-2 默认目录不存在时自动创建，再挂图层")
+    void insertLayerCreatesDefaultCatalogWhenMissing() {
+        com.ruoyi.gis.mapper.GisLayerMapper mapper =
+                org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerMapper.class);
+        when(mapper.selectCatalogByCode("default")).thenReturn(null);
+        org.mockito.Mockito.doAnswer(inv -> {
+            GisLayerCatalog c = inv.getArgument(0);
+            c.setCatalogId(77L);
+            return 1;
+        }).when(mapper).insertCatalog(org.mockito.ArgumentMatchers.any(GisLayerCatalog.class));
+        GisLayerService service = new GisLayerService(mapper, permissionEvaluator());
+
+        com.ruoyi.gis.domain.GisLayer layer = new com.ruoyi.gis.domain.GisLayer();
+        layer.setLayerName("BIM 模型");
+        layer.setLayerCode("demo_bim");
+        layer.setLayerType("BIM");
+        service.insertLayer(layer);
+
+        assertThat(layer.getCatalogId()).isEqualTo(77L);
+        org.mockito.Mockito.verify(mapper).insertCatalog(org.mockito.ArgumentMatchers.any(GisLayerCatalog.class));
+    }
+
+    @Test
+    @DisplayName("P115-3 已指定目录的图层不被改写")
+    void insertLayerKeepsExplicitCatalog() {
+        com.ruoyi.gis.mapper.GisLayerMapper mapper =
+                org.mockito.Mockito.mock(com.ruoyi.gis.mapper.GisLayerMapper.class);
+        GisLayerService service = new GisLayerService(mapper, permissionEvaluator());
+
+        com.ruoyi.gis.domain.GisLayer layer = new com.ruoyi.gis.domain.GisLayer();
+        layer.setLayerName("测试POI");
+        layer.setLayerCode("test_poi");
+        layer.setCatalogId(1L);
+        service.insertLayer(layer);
+
+        assertThat(layer.getCatalogId()).isEqualTo(1L);
+        org.mockito.Mockito.verify(mapper, org.mockito.Mockito.never()).insertCatalog(org.mockito.ArgumentMatchers.any());
+    }
 }

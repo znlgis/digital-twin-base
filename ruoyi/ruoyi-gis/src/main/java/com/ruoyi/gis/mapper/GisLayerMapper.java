@@ -64,6 +64,14 @@ public interface GisLayerMapper {
     int countLayerByCatalog(@Param("catalogId") Long catalogId);
 
     /**
+     * 按目录编码查询目录（「默认目录」兜底用）。
+     *
+     * @param catalogCode 目录编码
+     * @return 目录，不存在返回 null
+     */
+    GisLayerCatalog selectCatalogByCode(@Param("catalogCode") String catalogCode);
+
+    /**
      * 批量更新图层排序（管理端拖拽后提交同目录内的最终顺序）。
      *
      * @param layerIds   图层 ID 数组
