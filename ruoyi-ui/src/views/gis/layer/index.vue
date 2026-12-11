@@ -13,7 +13,7 @@
   <div class="layer-page">
     <el-row :gutter="12">
       <!-- 左：目录树 -->
-      <el-col :span="6">
+      <el-col :span="5">
         <el-card shadow="never" class="layer-page__tree">
           <template #header>
             <div class="layer-page__header">
@@ -57,7 +57,7 @@
       </el-col>
 
       <!-- 右：图层列表 -->
-      <el-col :span="18">
+      <el-col :span="19">
         <el-card shadow="never">
           <template #header>
             <div class="layer-page__header">
@@ -74,40 +74,54 @@
           </template>
 
           <el-table :data="layers" v-loading="loading" size="small" border>
-            <el-table-column prop="layerId" label="ID" width="70" />
-            <el-table-column prop="layerName" label="名称" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="layerCode" label="编码" min-width="130" show-overflow-tooltip />
-            <el-table-column prop="layerType" label="类型" width="90">
+            <el-table-column prop="layerId" label="ID" width="56" />
+            <el-table-column prop="layerName" label="名称" min-width="132" show-overflow-tooltip>
+              <template #default="{ row }">
+                <!--
+                  名称即预览入口：预览（发布前验证服务可达）是高频动作，
+                  放进固定操作列会把「排序 / 可用性」挤出可视区，放名称上两个问题一起解决。
+                -->
+                <el-button link type="primary" size="small" @click="openPreview(row)">
+                  {{ row.layerName }}
+                </el-button>
+              </template>
+            </el-table-column>
+            <el-table-column prop="layerCode" label="编码" min-width="102" show-overflow-tooltip />
+            <el-table-column prop="layerType" label="类型" width="78">
               <template #default="{ row }">
                 <el-tag size="small">{{ row.layerType || '—' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="geometryType" label="几何" width="110" show-overflow-tooltip />
-            <el-table-column prop="srid" label="坐标系" width="90">
+            <el-table-column prop="geometryType" label="几何" width="84" show-overflow-tooltip />
+            <el-table-column prop="srid" label="坐标系" width="86" show-overflow-tooltip>
               <template #default="{ row }">EPSG:{{ row.srid }}</template>
             </el-table-column>
-            <el-table-column prop="featureCount" label="要素数" width="90" />
-            <el-table-column label="公开" width="70">
+            <el-table-column prop="featureCount" label="要素数" width="66" />
+            <el-table-column label="公开" width="54">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.isPublic === '1' ? 'success' : 'info'">
                   {{ row.isPublic === '1' ? '是' : '否' }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="80">
+            <el-table-column label="状态" width="66">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.status === '0' ? 'success' : 'info'">
                   {{ row.status === '0' ? '正常' : '停用' }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="排序" width="92" align="center">
+            <!--
+              排序与可用性是本页最常用的两个操作（决定门户顺序 / 三维能否加载），
+              列宽刻意压小以便 1280 宽的屏幕不用横向滚动就能看到。
+            -->
+            <el-table-column label="排序" width="78" align="center">
               <template #default="{ $index }">
                 <el-button link size="small" :disabled="$index === 0" @click="moveLayer($index, -1)">↑</el-button>
                 <el-button link size="small" :disabled="$index === layers.length - 1" @click="moveLayer($index, 1)">↓</el-button>
               </template>
             </el-table-column>
-            <el-table-column label="可用性" width="96">
+            <el-table-column label="可用性" width="76">
               <template #default="{ row }">
                 <el-tag v-if="!is3D(row)" size="small" type="info">二维</el-tag>
                 <el-tag v-else-if="checkMap[row.layerId]" size="small"
@@ -117,9 +131,8 @@
                 <el-button v-else link type="primary" size="small" @click="checkRow(row)">检查</el-button>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="260" fixed="right">
+            <el-table-column label="操作" width="188" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" size="small" @click="openPreview(row)">预览</el-button>
                 <el-button link type="primary" size="small" @click="openPermission(row)">权限</el-button>
                 <el-button link type="primary" size="small" @click="toggleStatus(row)">
                   {{ row.status === '0' ? '停用' : '启用' }}
