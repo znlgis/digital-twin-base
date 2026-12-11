@@ -26,6 +26,26 @@ export function delCatalog(catalogId) {
   return request({ url: '/gis/catalog/' + catalogId, method: 'delete' })
 }
 
+/**
+ * 批量调整目录顺序（管理端拖拽排序）。
+ *
+ * <p>门户树的目录先后完全由这里决定：拖完即生效，门户刷新后一致。</p>
+ *
+ * @param {Object} data {`catalogIds`: number[], `sortOrders`: number[]}
+ */
+export function sortCatalogs(data) {
+  return request({ url: '/gis/catalog/sort', method: 'put', data })
+}
+
+/**
+ * 批量调整图层顺序（管理端拖拽排序）。
+ *
+ * @param {Object} data {`layerIds`: number[], `sortOrders`: number[]}
+ */
+export function sortLayers(data) {
+  return request({ url: '/gis/layer/sort', method: 'put', data })
+}
+
 /** 查询图层列表（API-105） */
 export function listLayer(query) {
   return request({ url: '/gis/layer/page', method: 'get', params: query })

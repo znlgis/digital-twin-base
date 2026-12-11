@@ -21,13 +21,21 @@
               <el-button link type="primary" size="small" @click="openAddCatalog">新增目录</el-button>
             </div>
           </template>
+          <!--
+            目录树可拖拽排序：门户树的「分组先后」完全由这里决定（拖完即写库）。
+            只允许同级内移动 —— 跨级拖拽等于改父子关系，与排序是两件事，
+            改层级走「编辑目录 → 上级目录」更明确。
+          -->
           <el-tree
             :data="catalogs"
             node-key="catalogId"
             :props="{ label: 'catalogName', children: 'children' }"
             :expand-on-click-node="false"
+            :draggable="true"
+            :allow-drop="allowCatalogDrop"
             default-expand-all
             @node-click="onCatalogClick"
+            @node-drop="onCatalogDrop"
           >
             <template #default="{ data }">
               <span class="layer-page__node">
@@ -93,8 +101,25 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="200" fixed="right">
+            <el-table-column label="排序" width="92" align="center">
+              <template #default="{ $index }">
+                <el-button link size="small" :disabled="$index === 0" @click="moveLayer($index, -1)">↑</el-button>
+                <el-button link size="small" :disabled="$index === layers.length - 1" @click="moveLayer($index, 1)">↓</el-button>
+              </template>
+            </el-table-column>
+            <el-table-column label="可用性" width="96">
               <template #default="{ row }">
+                <el-tag v-if="!is3D(row)" size="small" type="info">二维</el-tag>
+                <el-tag v-else-if="checkMap[row.layerId]" size="small"
+                        :type="checkMap[row.layerId].available ? 'success' : 'danger'">
+                  {{ checkMap[row.layerId].available ? '可用' : '不可用' }}
+                </el-tag>
+                <el-button v-else link type="primary" size="small" @click="checkRow(row)">检查</el-button>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="260" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" size="small" @click="openPreview(row)">预览</el-button>
                 <el-button link type="primary" size="small" @click="openPermission(row)">权限</el-button>
                 <el-button link type="primary" size="small" @click="toggleStatus(row)">
                   {{ row.status === '0' ? '停用' : '启用' }}
@@ -106,6 +131,11 @@
           </el-table>
 
           <el-empty v-if="!loading && !layers.length" description="暂无图层" :image-size="80" />
+
+          <div class="layer-page__tip">
+            图层顺序只在同一目录内可调（↑↓）；门户图层树的顺序由「目录顺序 → 图层顺序」决定，
+            拖拽目录树或用 ↑↓ 调整后，门户刷新即生效。
+          </div>
         </el-card>
       </el-col>
     </el-row>
@@ -185,6 +215,24 @@
       </template>
     </el-dialog>
 
+    <!--
+      预览抽屉：替代已删除的管理端「地图」页。
+
+      这不是业务地图，是发布前的调试工具：只加载当前这一层，用来确认服务地址可达、
+      三维 tileset 合法。业务展示统一在门户，管理端不重复承担展示职责。
+    -->
+    <el-drawer v-model="previewDrawer" :title="'预览：' + previewName" size="60%" @closed="closePreview">
+      <div v-if="previewUrl" class="layer-page__preview">
+        <iframe
+          class="layer-page__preview-frame"
+          :src="previewSrc"
+          allow="fullscreen"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+      <el-empty v-else description="该图层还没有可用服务地址（未发布？）" :image-size="80" />
+    </el-drawer>
+
     <!-- 权限对话框 -->
     <el-dialog v-model="permDialog" title="图层权限" width="560px">
       <div class="layer-page__perm-head">
@@ -241,9 +289,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { MoreFilled } from '@element-plus/icons-vue'
 import {
   listCatalogTree, addCatalog, updateCatalog, delCatalog,
-  listLayer, addLayer, updateLayer, delLayer, updateLayerStatus
+  listLayer, addLayer, updateLayer, delLayer, updateLayerStatus,
+  listLayerServices, sortCatalogs, sortLayers
 } from '@/api/gis/layer'
+import { checkTileset } from '@/api/gis/threeD'
 import request from '@/utils/request'
+
+/** 三维类型：这些走 /gis/3d/layers 与 /3dtiles/，不按二维瓦片上图 */
+const THREE_D_TYPES = ['OSGB', 'BIM', 'TILESET', '3DTILES']
 
 const loading = ref(false)
 const saving = ref(false)
@@ -256,6 +309,158 @@ const catalogForm = ref({})
 const layerDialog = ref(false)
 const layerForm = ref({})
 const isPublicBool = ref('0')
+
+/** 三维可用性检查结果（layerId → {available, reason}） */
+const checkMap = ref({})
+/** 预览抽屉 */
+const previewDrawer = ref(false)
+const previewName = ref('')
+const previewUrl = ref('')
+const previewSrc = ref('')
+
+/**
+ * 是否三维图层。
+ *
+ * @param {object} row 图层
+ * @returns {boolean} 三维返回 true
+ */
+function is3D(row) {
+  return THREE_D_TYPES.includes(String(row.layerType || '').toUpperCase())
+}
+
+/**
+ * 目录树拖拽限制：只允许同级内 before/after。
+ *
+ * @param {object} draggingNode 被拖节点
+ * @param {object} dropNode 落点节点
+ * @param {string} type before/after/inner
+ * @returns {boolean} 是否允许
+ */
+function allowCatalogDrop(draggingNode, dropNode, type) {
+  if (type === 'inner') return false
+  const a = draggingNode?.data?.parentId ?? 0
+  const b = dropNode?.data?.parentId ?? 0
+  return a === b
+}
+
+/**
+ * 目录拖拽落库：把同级全部节点的最终顺序按下标提交。
+ *
+ * <p>提交全量而不是只改两条：排序值连续（0..n-1）才能保证下次拖拽的换算不出错。</p>
+ *
+ * @param {object} draggingNode 被拖节点
+ * @param {object} dropNode 落点节点
+ * @param {string} dropType before/after
+ */
+async function onCatalogDrop(draggingNode, dropNode, dropType) {
+  const parentId = draggingNode?.data?.parentId ?? 0
+  const siblings = collectSiblings(catalogs.value, parentId)
+  if (!siblings.length) return
+  try {
+    await sortCatalogs({
+      catalogIds: siblings.map((c) => c.catalogId),
+      sortOrders: siblings.map((_, i) => i)
+    })
+    ElMessage.success('目录顺序已保存，门户刷新后生效')
+    await load()
+  } catch (e) {
+    ElMessage.error('目录排序失败：' + (e?.response?.data?.msg || e?.message || ''))
+    await load()
+  }
+}
+
+/**
+ * 取同一父目录下的节点（按当前显示顺序）。
+ *
+ * @param {Array} nodes 树节点
+ * @param {number} parentId 父目录 ID
+ * @returns {Array} 同级节点
+ */
+function collectSiblings(nodes, parentId) {
+  if (!parentId) return nodes
+  for (const n of nodes) {
+    if (n.catalogId === parentId) return n.children || []
+    const found = collectSiblings(n.children || [], parentId)
+    if (found.length) return found
+  }
+  return []
+}
+
+/**
+ * 图层上移/下移：本目录内交换后提交全量顺序。
+ *
+ * @param {number} index 当前下标
+ * @param {number} delta -1 上移 / 1 下移
+ */
+async function moveLayer(index, delta) {
+  const target = index + delta
+  if (target < 0 || target >= layers.value.length) return
+  const arr = [...layers.value]
+  const [moved] = arr.splice(index, 1)
+  arr.splice(target, 0, moved)
+  layers.value = arr
+  try {
+    await sortLayers({
+      layerIds: arr.map((l) => l.layerId),
+      sortOrders: arr.map((_, i) => i)
+    })
+    ElMessage.success('图层顺序已保存，门户刷新后生效')
+  } catch (e) {
+    ElMessage.error('图层排序失败：' + (e?.response?.data?.msg || e?.message || ''))
+    await load()
+  }
+}
+
+/**
+ * 检查三维图层可用性（二维图层不需要）。
+ *
+ * @param {object} row 图层
+ */
+async function checkRow(row) {
+  try {
+    const res = await checkTileset(row.layerCode)
+    const info = res?.data || res || {}
+    checkMap.value = { ...checkMap.value, [row.layerId]: info }
+    if (!info.available) ElMessage.warning(info.reason || '该图层产物不可用')
+  } catch (e) {
+    checkMap.value = { ...checkMap.value, [row.layerId]: { available: false, reason: '检查失败' } }
+    ElMessage.error('可用性检查失败：' + (e?.response?.data?.msg || e?.message || ''))
+  }
+}
+
+/**
+ * 打开单层预览（发布前验证服务可达）。
+ *
+ * @param {object} row 图层
+ */
+async function openPreview(row) {
+  previewName.value = row.layerName
+  previewUrl.value = ''
+  previewSrc.value = ''
+  previewDrawer.value = true
+  try {
+    let url = ''
+    if (is3D(row)) {
+      url = '/3dtiles/' + encodeURIComponent(row.layerCode) + '/tileset.json'
+    } else {
+      const res = await listLayerServices(row.layerId)
+      const urls = res?.data || res || []
+      url = urls[0] || ''
+    }
+    if (!url) return
+    previewUrl.value = url
+    // 复用 GeoLibre 的 embed URL 加 ?data= 直接加载单层（只读预览，不做业务交互）
+    previewSrc.value = '/geo/?layerPanel=false&panels=hidden&data=' + encodeURIComponent(url)
+  } catch (e) {
+    ElMessage.error('预览地址获取失败：' + (e?.response?.data?.msg || e?.message || ''))
+  }
+}
+
+/** 关闭预览：清空 iframe，避免抽屉关闭后仍在后台加载 */
+function closePreview() {
+  previewUrl.value = ''
+  previewSrc.value = ''
+}
 
 /** 权限对话框状态 */
 const permDialog = ref(false)
@@ -545,6 +750,27 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  &__tip {
+    margin-top: 10px;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  &__preview {
+    height: 100%;
+    min-height: 480px;
+  }
+
+  &__preview-frame {
+    width: 100%;
+    height: 100%;
+    min-height: 480px;
+    border: 0;
+    border-radius: 6px;
+    background: #f5f7fa;
   }
 
   &__tree {
