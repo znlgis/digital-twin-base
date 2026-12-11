@@ -7,7 +7,12 @@ import request from '@/utils/request'
  * 权限串也不在「地图用户」白名单里，前端即使写了也只会拿到 403。
  */
 
-/** 查询目录树（API-101） */
+/**
+ * 查询目录树（API-101）。
+ *
+ * <p>门户图层的分组完全来自管理端维护的目录树，不再由前端写死「二维/三维」两组。
+ * 管理端拖拽排序目录与图层后，这里拿到的顺序即为门户树的顺序。</p>
+ */
 export function listCatalogTree() {
   return request({ url: '/gis/catalog/tree', method: 'get' })
 }

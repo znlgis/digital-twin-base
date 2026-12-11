@@ -51,7 +51,11 @@
           />
           <span v-else-if="data.isBasemap" class="layer-tree__basemap-mark">●</span>
           <span class="layer-tree__node-name">{{ data.label }}</span>
-          <el-tag v-if="data.dimension === '3d'" size="small" type="warning">三维</el-tag>
+          <!--
+            维度用徽标表达（分组已由目录决定）：三维标「3D」，二维标图层类型。
+            这样管理端可以随意组织目录，而不影响用户识别哪些图层需要三维引擎。
+          -->
+          <el-tag v-if="data.dimension === '3d'" size="small" type="warning">3D</el-tag>
           <el-tag v-else-if="data.layerType" size="small" type="info">{{ data.layerType }}</el-tag>
           <el-tooltip v-if="data.error" :content="data.error" placement="right">
             <el-icon class="layer-tree__warn"><warning-filled /></el-icon>
@@ -69,6 +73,7 @@
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
+import { buildCatalogTree } from '@/composables/useCatalogTree'
 
 const props = defineProps({
   /** 图层数组（useLayerStack.layers） */
@@ -76,7 +81,14 @@ const props = defineProps({
   /** 树加载中 */
   loadingTree: { type: Boolean, default: false },
   /** 底图名称 */
-  basemapLabel: { type: String, default: '底图' }
+  basemapLabel: { type: String, default: '底图' },
+  /**
+   * 目录树（管理端维护，后端 gis_layer_catalog）。
+   *
+   * <p>门户树的分组与分组顺序完全来自它；为空时全部图层归入「未分类」，
+   * 保证管理端还没建目录时门户仍可用。</p>
+   */
+  catalogs: { type: Array, default: () => [] }
 })
 
 const emit = defineEmits(['toggle', 'batch', 'reorder', 'locate', 'refresh'])
@@ -87,23 +99,25 @@ const treeProps = { label: 'label', children: 'children' }
 const selectedIds = ref([])
 const checkedIds = computed(() => selectedIds.value)
 
-/** 树数据：底图（固定勾选、禁用）+ 二维分组 + 三维分组 */
-const treeData = computed(() => {
-  const group = (dimension, label) => ({
-    id: 'group:' + dimension,
-    label,
-    isGroup: true,
-    disabled: true,
-    children: props.layers
-      .filter((l) => l.dimension === dimension)
-      // el-tree 用 props.label 取显示文本；图层数据里的字段叫 name
-      .map((l) => ({ ...l, label: l.name, leaf: true }))
-  })
-  return [
-    { id: 'basemap', label: props.basemapLabel + '（默认显示）', isBasemap: true, leaf: true },
-    group('2d', '二维图层'),
-    group('3d', '三维图层')
-  ].filter((node) => node.isBasemap || node.children.length > 0)
+/**
+ * 树数据：底图（固定勾选、禁用）+ 管理端配置的目录分组。
+ *
+ * <p>分组不再由前端写死「二维/三维」：目录结构与顺序来自管理端维护的
+ * gis_layer_catalog（props.catalogs），图层按 catalogId 归入对应目录，
+ * 组内顺序按管理端排序（图层数组本身就是后端按 sort_order 返回的）。
+ * 维度改用 2D/3D 徽标表达，而不是靠分组区分。</p>
+ *
+ * <p>没有对应目录的图层归入「未分类」，避免管理端漏配目录时图层在门户消失。</p>
+ */
+const treeData = computed(() =>
+  buildCatalogTree(props.layers, props.catalogs, props.basemapLabel)
+)
+
+/** 图层 id → 所属目录 id（拖拽限制用） */
+const catalogOfLayer = computed(() => {
+  const map = {}
+  for (const l of props.layers) map[l.id] = l.catalogId ?? 0
+  return map
 })
 
 const layerCount = computed(() => props.layers.length)
@@ -155,8 +169,10 @@ function allowDrop(draggingNode, dropNode, type) {
   const a = draggingNode.data
   const b = dropNode.data
   if (a.isBasemap || b.isBasemap) return false
-  if (a.dimension !== b.dimension) {
-    ElMessage.warning('二维与三维图层不能跨组排序')
+  // 只允许同一目录内排序：跨目录拖拽等于改归类，属管理动作，门户不写库
+  if (!a.leaf || !b.leaf) return false
+  if ((catalogOfLayer.value[a.id] ?? 0) !== (catalogOfLayer.value[b.id] ?? 0)) {
+    ElMessage.warning('不能跨目录拖拽：归类请到管理端调整')
     return false
   }
   return type === 'before' || type === 'after'
@@ -170,9 +186,10 @@ function allowDrop(draggingNode, dropNode, type) {
  * @param {string} dropType before/after
  */
 function onNodeDrop(draggingNode, dropNode, dropType) {
-  const dimension = draggingNode.data.dimension
+  // 目录内排序（重新上图顺序）：与分组无关，按同目录过滤
+  const catalogId = catalogOfLayer.value[draggingNode.data.id] ?? 0
   const all = props.layers
-  const groupLayers = all.filter((l) => l.dimension === dimension)
+  const groupLayers = all.filter((l) => (catalogOfLayer.value[l.id] ?? 0) === catalogId)
   const fromInGroup = groupLayers.findIndex((l) => l.id === draggingNode.data.id)
   let toInGroup = groupLayers.findIndex((l) => l.id === dropNode.data.id)
   if (fromInGroup < 0 || toInGroup < 0) return

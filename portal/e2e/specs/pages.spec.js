@@ -15,8 +15,9 @@ test.describe('一体化地图与个人中心', () => {
     // 门户自己的图层树存在，且同时包含二维与三维图层
     const tree = page.locator('.layer-tree')
     await expect(tree).toBeVisible()
-    await expect(tree).toContainText('二维图层')
-    await expect(tree).toContainText('三维图层')
+    // 门户树按管理端目录分组，二维与三维同目录共存（维度用 3D 徽标）
+    await expect(tree).toContainText('基础地理')
+    await expect(tree).toContainText('公共设施')
     await expect(tree).toContainText('底图')
 
     // GeoLibre iframe 带 ?layerPanel=false（隐藏其自带图层树）

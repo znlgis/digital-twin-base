@@ -40,6 +40,15 @@ describe('useLayerStack: 归一化', () => {
     expect(b.specType).toBe('3d-tiles')
   })
 
+  it('保留 catalogId 与 layerCode（门户按目录分组、三维按 code 拼 tileset 路径）', () => {
+    const a = normalizeLayer({ layerId: 3, layerName: 'A', catalogId: 7, layerCode: 'code_a' }, '2d')
+    expect(a.catalogId).toBe(7)
+    expect(a.layerCode).toBe('code_a')
+    const b = normalizeLayer({ layerId: 4, layerName: 'B', catalogId: '8' }, '3d')
+    expect(b.catalogId).toBe(8)
+    expect(normalizeLayer({ layerId: 5, layerName: 'C' }, '2d').catalogId).toBeNull()
+  })
+
   it('buildSpec 生成正确的 source 类型与 beforeId', () => {
     const item = normalizeLayer(layer2d, '2d')
     const spec = buildSpec(item, 'http://h/tile.json', 'other')

@@ -41,10 +41,16 @@ export const LAYER_SERVICES = {
   12: ['/tile/pg-tileserv/poi/{z}/{x}/{y}.pbf']
 }
 
-/** 三维图层列表（P206） */
+/**
+ * 三维图层列表（P206）。
+ *
+ * <p>带 catalogId 是刻意的：门户的树按管理端目录分组，二维与三维可以同目录共存
+ * （维度用 3D 徽标表达），E2E 需要覆盖这种混合目录，否则「把三维单独分一组」
+ * 的老实现回归了也发现不了。</p>
+ */
 export const THREE_D_LAYERS = [
-  { layerId: 21, layerName: '佛山市倾斜摄影', layerType: 'OSGB', layerCode: 'fs_osgb', crs: 'EPSG:4490' },
-  { layerId: 22, layerName: '轨道交通 BIM', layerType: 'BIM', layerCode: 'rail_bim', crs: 'EPSG:3857' }
+  { layerId: 21, catalogId: 1, layerName: '佛山市倾斜摄影', layerType: 'OSGB', layerCode: 'fs_osgb', crs: 'EPSG:4490' },
+  { layerId: 22, catalogId: 2, layerName: '轨道交通 BIM', layerType: 'BIM', layerCode: 'rail_bim', crs: 'EPSG:3857' }
 ]
 
 /** 地名检索正常响应（用例可以用 state.searchPlace 换成 2017 超限） */

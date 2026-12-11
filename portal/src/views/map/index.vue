@@ -13,6 +13,7 @@
         :layers="stack.layers.value"
         :loading-tree="loadingTree"
         :basemap-label="basemapLabel"
+        :catalogs="catalogs"
         @toggle="onToggle"
         @batch="onBatch"
         @reorder="onReorder"
@@ -55,7 +56,7 @@ import { WarningFilled } from '@element-plus/icons-vue'
 import MapFrame from '@/components/map/MapFrame.vue'
 import LayerTree from '@/components/gis/LayerTree.vue'
 import { useLayerStack, normalizeLayer } from '@/composables/useLayerStack'
-import { listLayer, listLayerServices } from '@/api/gis/layer'
+import { listCatalogTree, listLayer, listLayerServices } from '@/api/gis/layer'
 import { list3DLayers, checkTileset } from '@/api/gis/threeD'
 import { MAP_SRC, MAP_ORIGIN, DEFAULT_VIEW, MAP_BASEMAP_LABEL } from '@/config'
 
@@ -67,6 +68,8 @@ const mapError = ref('')
 const loadingTree = ref(false)
 const layerHint = ref('')
 const basemapLabel = MAP_BASEMAP_LABEL
+/** 管理端维护的目录树：决定门户树的分组与分组顺序 */
+const catalogs = ref([])
 
 const stack = useLayerStack({
   getClient: () => embedClient.value,
@@ -95,10 +98,13 @@ async function reloadLayers() {
   loadingTree.value = true
   reloadPromise = (async () => {
     try {
-      const [twoD, threeD] = await Promise.all([
+      const [twoD, threeD, catalogRes] = await Promise.all([
         listLayer({ pageNum: 1, pageSize: 200 }).catch(() => ({ data: [] })),
-        list3DLayers().catch(() => ({ data: [] }))
+        list3DLayers().catch(() => ({ data: [] })),
+        // 目录树决定分组：拿不到就退化为「未分类」单组，不阻断地图
+        listCatalogTree().catch(() => ({ data: [] }))
       ])
+      catalogs.value = catalogRes?.data || catalogRes || []
       // 三维类图层在图层台账里也存在（OSGB/BIM/TILESET），若一并按二维上图会重复出现：
       // 二维分组只保留二维类型，三维统一走 /gis/3d/layers
       const THREE_D_TYPES = ['OSGB', 'BIM', 'TILESET', '3DTILES']

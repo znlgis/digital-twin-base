@@ -37,6 +37,9 @@ export function normalizeLayer(layer, dimension) {
     // layerCode 必须保留：三维可用性检查、/3dtiles/{code}/tileset.json 都按它拼路径，
     // 丢了会退化成 {layerId}，后端恒定「tileset.json 不存在」，节点被误判不可用。
     layerCode: layer.layerCode || '',
+    // catalogId 必须保留：门户图层树按管理端目录分组，丢了会让所有图层落进「未分类」，
+    // 表现为「管理端建了目录但门户不显示分组」。
+    catalogId: layer.catalogId == null ? null : Number(layer.catalogId),
     name: layer.layerName || layer.layerCode || ('图层' + layer.layerId),
     dimension,
     layerType: layer.layerType || (is3d ? '3D' : 'VECTOR'),

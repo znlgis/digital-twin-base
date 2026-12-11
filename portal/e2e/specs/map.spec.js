@@ -38,8 +38,10 @@ test.describe('二三维一体化地图', () => {
   test('左侧是门户图层树，iframe 隐藏 GeoLibre 自带图层面板', async ({ page }) => {
     const tree = page.locator('.layer-tree')
     await expect(tree).toBeVisible()
-    await expect(tree).toContainText('二维图层')
-    await expect(tree).toContainText('三维图层')
+    // 分组来自管理端目录树（不再写死「二维/三维」两组），维度靠 3D 徽标表达
+    await expect(tree).toContainText('基础地理')
+    await expect(tree).toContainText('公共设施')
+    await expect(tree).toContainText('3D')
     await expect(tree).toContainText('底图')
 
     const src = await page.locator('iframe.map-frame__iframe').getAttribute('src')
