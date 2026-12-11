@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCatalogTree } from '../../src/composables/useCatalogTree'
+import { buildCatalogTree, collectLeafIds, treeCheckState } from '../../src/composables/useCatalogTree'
 
 /**
  * 目录驱动图层树（管理端配置 → 门户展示）。
@@ -87,4 +87,62 @@ describe('buildCatalogTree：管理端目录 → 门户图层树', () => {
     const group = tree.find((n) => n.catalogId === 10)
     expect(group.children.map((c) => c.dimension)).toEqual(['2d', '3d'])
   })
+
+describe('collectLeafIds / treeCheckState：目录节点多选语义', () => {
+  const tree = () => [
+    { id: 'basemap', isBasemap: true, leaf: true },
+    {
+      id: 'catalog:1',
+      label: '基础地理',
+      children: [
+        { id: '2d:1', leaf: true },
+        { id: '2d:2', leaf: true },
+        // 加载失败且未上图：不可勾，必须被排除（否则「全选」后会有点不动的项）
+        { id: '2d:3', leaf: true, disabledForSelect: true }
+      ]
+    },
+    {
+      id: 'catalog:2',
+      label: '专题数据',
+      children: [
+        {
+          id: 'catalog:3',
+          label: '地下管线',
+          children: [{ id: '2d:4', leaf: true }]
+        }
+      ]
+    }
+  ]
+
+  // 禁用规则属于选择状态机（useLayerSelection.isBlocked），以谓词传入
+  const blocked = (n) => n.disabledForSelect === true
+
+  it('收集目录子树里的可选图层 id，跳过底图与禁用节点', () => {
+    expect(collectLeafIds(tree()[1], blocked)).toEqual(['2d:1', '2d:2'])
+    expect(collectLeafIds(tree()[2], blocked)).toEqual(['2d:4'])
+    expect(collectLeafIds(tree()[0], blocked)).toEqual([])
+  })
+
+  it('不传谓词时不过滤（保持纯收集语义，便于其它调用方复用）', () => {
+    expect(collectLeafIds(tree()[1])).toEqual(['2d:1', '2d:2', '2d:3'])
+  })
+
+  it('父目录的收集结果包含嵌套子目录里的图层', () => {
+    const parent = { id: 'root', children: [tree()[2]] }
+    expect(collectLeafIds(parent)).toEqual(['2d:4'])
+  })
+
+  it('三态：全选 checked、部分 indeterminate、未选 unchecked', () => {
+    const node = tree()[1]
+    expect(treeCheckState(node, [], blocked)).toBe('unchecked')
+    expect(treeCheckState(node, ['2d:1'], blocked)).toBe('indeterminate')
+    expect(treeCheckState(node, ['2d:1', '2d:2'], blocked)).toBe('checked')
+    // 禁用节点不计入分母：只选了可选的两个就算全选
+    expect(treeCheckState(node, ['2d:1', '2d:2', '2d:3'], blocked)).toBe('checked')
+  })
+
+  it('空子树视为未选（不出现「空的全选」）', () => {
+    expect(treeCheckState({ id: 'x', children: [] }, ['2d:1'])).toBe('unchecked')
+  })
+})
 })

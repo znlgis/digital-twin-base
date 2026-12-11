@@ -107,6 +107,43 @@ test.describe('二三维一体化地图', () => {
       .toBeGreaterThanOrEqual(2)
   })
 
+  test('勾选目录节点 = 整组上图，且显示半选态', async ({ page }) => {
+    // 先等图层 attach 完成：setVisible 对未上图的图层是空操作（loaded=false 直接 return），
+    // 不等就会测到「还没上图所以没命令」这个假失败。
+    await expect.poll(() => countCommands(page, 'addLayer')).toBeGreaterThan(0)
+    // 目录「基础地理」下只有一个图层（行政区划）；勾目录应等同于勾它下面的图层
+    const group = page.getByRole('treeitem', { name: /^基础地理/ })
+    await group.locator('.el-checkbox').first().click({ force: true })
+    await expect
+      .poll(async () => (await embedCommands(page))
+        .filter((c) => c.type === 'setLayerVisibility' && c.payload.visible === true).length)
+      .toBeGreaterThan(0)
+    // 整组都选中后，目录勾选框应是「全选」而不是半选
+    await expect(group.locator('.el-checkbox__input').first()).toHaveClass(/is-checked/)
+    // 取消勾选目录 = 整组隐藏
+    await group.locator('.el-checkbox').first().click({ force: true })
+    await expect
+      .poll(async () => (await embedCommands(page))
+        .filter((c) => c.type === 'setLayerVisibility' && c.payload.visible === false).length)
+      .toBeGreaterThan(0)
+  })
+
+  test('全选 / 清空：一次切换所有可选图层', async ({ page }) => {
+    // 同上：先确保图层已上图，否则批量显隐是空操作
+    await expect.poll(() => countCommands(page, 'addLayer')).toBeGreaterThan(0)
+    await page.getByRole('button', { name: '全选', exact: true }).click()
+    await expect
+      .poll(async () => (await embedCommands(page))
+        .filter((c) => c.type === 'setLayerVisibility' && c.payload.visible === true).length)
+      .toBeGreaterThanOrEqual(3)
+    await expect(page.locator('.layer-tree .el-checkbox__input.is-checked').first()).toBeVisible()
+
+    await page.getByRole('button', { name: '清空', exact: true }).click()
+    await expect
+      .poll(async () => await page.locator('.layer-tree .el-checkbox__input.is-checked').count())
+      .toBe(0)
+  })
+
   test('门户不再自建引擎切换（改用 GeoLibre 自带的「视图 → 渲染引擎」）', async ({ page }) => {
     // 二三维切换是 GeoLibre 的权威能力：门户若再放一个悬浮按钮，会盖住右上角地图控件。
     // 这里断言门户没有该按钮，且 iframe 内 GeoLibre 的顶栏「视图」菜单可用（渲染引擎入口）。

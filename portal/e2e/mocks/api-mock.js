@@ -137,7 +137,9 @@ function resolve(path, method, request, state, bookmarkPosts) {
     return ok(THREE_D_LAYERS)
   }
   if (/^\/gis\/3d\/layers\/[^/]+\/check$/.test(path)) {
-    return ok({ ok: true, reason: '' })
+    // 契约字段是 available（不是 ok）：门户按 available 决定是否把三维图层交给 GeoLibre，
+    // mock 用错字段会让三维图层恒被判不可用，「全选」因此少两个图层。
+    return ok({ available: true, tileCount: 1, contentCount: 1, errors: [], warnings: [] })
   }
   // 未登记的接口给空成功响应：与本套件无关的接口不应把用例带成网络错误
   return ok(null)

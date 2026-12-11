@@ -72,3 +72,54 @@ export function buildCatalogTree(layers, catalogs, basemapLabel) {
     ...grouped
   ]
 }
+
+/**
+ * 收集一个树节点下所有「可选图层」的 id（递归，含自身是叶子时）。
+ *
+ * <p>目录节点的勾选要一次影响整个子树：几十个图层逐个点不可用，
+ * 而把「哪些 id 属于这棵子树」算在组件里又没法单测，因此抽成纯函数。</p>
+ *
+ * <p>排除底图与禁用节点：禁用节点（加载失败且未上图）本来就不能勾，
+ * 若把它们算进「全选」的目标集合，勾完会出现「看起来选了但没生效」。</p>
+ *
+ * <p>禁用判断由调用方以谓词传入：树节点是图层对象的拷贝（含 {@code error}/{@code loaded}），
+ * 「可否勾选」的规则属于选择状态机（useLayerSelection.isBlocked），不该在两处各写一份。
+ * 早期这里查了一个并不存在的 {@code disabledForSelect} 字段，结果勾目录会把加载失败的图层
+ * 也算成「已选」，界面出现「5 / 4 已选」这种自相矛盾的计数。</p>
+ *
+ * @param {object} node 树节点
+ * @param {Function} [isBlocked] 判定节点是否不可勾选（缺省视为都可勾）
+ * @returns {Array<string>} 可选图层 id
+ */
+export function collectLeafIds(node, isBlocked) {
+  if (!node || node.isBasemap) return []
+  const out = []
+  const walk = (n) => {
+    if (!n) return
+    if (n.leaf) {
+      if (!(isBlocked && isBlocked(n))) out.push(n.id)
+      return
+    }
+    for (const c of n.children || []) walk(c)
+  }
+  walk(node)
+  return out
+}
+
+/**
+ * 目录节点的三态勾选状态。
+ *
+ * @param {object} node 树节点
+ * @param {Array<string>} selectedIds 已选图层 id
+ * @param {Function} [isBlocked] 判定节点是否不可勾选
+ * @returns {'checked'|'indeterminate'|'unchecked'} 三态
+ */
+export function treeCheckState(node, selectedIds, isBlocked) {
+  const ids = collectLeafIds(node, isBlocked)
+  if (!ids.length) return 'unchecked'
+  const set = selectedIds instanceof Set ? selectedIds : new Set(selectedIds || [])
+  let hit = 0
+  for (const id of ids) if (set.has(id)) hit++
+  if (hit === 0) return 'unchecked'
+  return hit === ids.length ? 'checked' : 'indeterminate'
+}
