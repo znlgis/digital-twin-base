@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  图形动作绑定映射（emg.emg_plot_action，表由 E1_2 建立）。
+
+  查询连 emg_action_lib：类型去重与出参展示都需要 action_type / action_name，
+  一次连表替代「先查绑定再逐个查动作」的 N+1。
+-->
+<mapper namespace="com.ruoyi.emg.mapper.EmgPlotActionMapper">
+
+    <resultMap id="EmgPlotActionResult" type="com.ruoyi.emg.domain.entity.EmgPlotAction">
+        <id     property="bindId"     column="bind_id"/>
+        <result property="plotId"     column="plot_id"/>
+        <result property="actionId"   column="action_id"/>
+        <result property="params"     column="params"/>
+        <result property="durationMs" column="duration_ms"/>
+        <result property="loopCount"  column="loop_count"/>
+        <result property="status"     column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="actionType" column="action_type"/>
+        <result property="actionName" column="action_name"/>
+    </resultMap>
+
+    <sql id="bindingColumns">
+        b.bind_id, b.plot_id, b.action_id, b.params::text AS params, b.duration_ms, b.loop_count,
+        b.status, b.create_time, a.action_type, a.action_name
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="bindId" keyColumn="bind_id">
+        INSERT INTO emg.emg_plot_action (plot_id, action_id, params, duration_ms, loop_count, status, create_time)
+        VALUES (CAST(#{plotId} AS uuid), #{actionId}, CAST(#{params} AS jsonb), #{durationMs}, #{loopCount},
+                #{status}, now())
+    </insert>
+
+    <update id="updateByBindId">
+        UPDATE emg.emg_plot_action
+        SET params = CAST(#{params} AS jsonb), duration_ms = #{durationMs},
+            loop_count = #{loopCount}, status = #{status}
+        WHERE bind_id = #{bindId}
+    </update>
+
+    <select id="selectByBindId" resultMap="EmgPlotActionResult">
+        SELECT <include refid="bindingColumns"/>
+        FROM emg.emg_plot_action b
+        JOIN emg.emg_action_lib a ON a.action_id = b.action_id
+        WHERE b.bind_id = #{bindId}
+    </select>
+
+    <select id="selectActiveByPlot" resultMap="EmgPlotActionResult">
+        SELECT <include refid="bindingColumns"/>
+        FROM emg.emg_plot_action b
+        JOIN emg.emg_action_lib a ON a.action_id = b.action_id
+        WHERE b.plot_id = CAST(#{plotId} AS uuid) AND b.status = 'ON'
+        ORDER BY b.bind_id
+    </select>
+
+    <select id="selectActiveByPlotAndType" resultMap="EmgPlotActionResult">
+        SELECT <include refid="bindingColumns"/>
+        FROM emg.emg_plot_action b
+        JOIN emg.emg_action_lib a ON a.action_id = b.action_id
+        WHERE b.plot_id = CAST(#{plotId} AS uuid) AND b.status = 'ON' AND a.action_type = #{actionType}
+        ORDER BY b.bind_id
+        LIMIT 1
+    </select>
+
+    <select id="selectByPlotAndAction" resultMap="EmgPlotActionResult">
+        SELECT <include refid="bindingColumns"/>
+        FROM emg.emg_plot_action b
+        JOIN emg.emg_action_lib a ON a.action_id = b.action_id
+        WHERE b.plot_id = CAST(#{plotId} AS uuid) AND b.action_id = #{actionId}
+        LIMIT 1
+    </select>
+
+    <select id="countActiveByPlot" resultType="long">
+        SELECT count(*) FROM emg.emg_plot_action
+        WHERE plot_id = CAST(#{plotId} AS uuid) AND status = 'ON'
+    </select>
+
+    <update id="deactivate">
+        UPDATE emg.emg_plot_action SET status = 'OFF' WHERE bind_id = #{bindId}
+    </update>
+
+    <!-- 方案快照取房间内全部生效绑定。只取未删除图形上的绑定：
+         已删除图形的动作不应进入新版本快照（它的历史由留痕承载）。 -->
+    <select id="selectActiveByRoom" resultMap="EmgPlotActionResult">
+        SELECT <include refid="bindingColumns"/>
+        FROM emg.emg_plot_action b
+        JOIN emg.emg_action_lib a ON a.action_id = b.action_id
+        JOIN emg.emg_plot p ON p.plot_id = b.plot_id
+        WHERE p.room_id = #{roomId} AND p.deleted = false AND b.status = 'ON'
+        ORDER BY b.plot_id, b.bind_id
+    </select>
+</mapper>

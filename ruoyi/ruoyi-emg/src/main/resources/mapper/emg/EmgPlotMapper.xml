@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  标绘图形映射（emg.emg_plot）。
+
+  几何读写都在 SQL 里完成：
+  - 写入 ST_GeomFromGeoJSON(#{geom}) 再用 ST_SetSRID(...,4490) 固定坐标系，
+    业务代码无法把别的坐标直接写进来（详设 §4.1「坐标系不允许在业务侧隐式转换」）；
+  - 读取 ST_AsGeoJSON(geom) 得到 GeoJSON 文本，Java 侧不依赖任何 GIS 类型。
+
+  style 用 jsonb：读取时 ::text 转字符串，写入时 CAST(... AS jsonb)；
+  jsonb 会把键序规范化，正好满足详设 §4.6「写出时做一次规范化，使相同内容得到稳定摘要」。
+-->
+<mapper namespace="com.ruoyi.emg.mapper.EmgPlotMapper">
+
+    <resultMap id="EmgPlotResult" type="com.ruoyi.emg.domain.entity.EmgPlot">
+        <id     property="plotId"     column="plot_id"/>
+        <result property="roomId"     column="room_id"/>
+        <result property="plotType"   column="plot_type"/>
+        <result property="geom"       column="geom"/>
+        <result property="iconId"     column="icon_id"/>
+        <result property="textId"     column="text_id"/>
+        <result property="style"      column="style"/>
+        <result property="zindex"     column="zindex"/>
+        <result property="locked"     column="locked"/>
+        <result property="visible"    column="visible"/>
+        <result property="permScope"  column="perm_scope"/>
+        <result property="cardTplId"  column="card_tpl_id"/>
+        <result property="versionNo"  column="version_no"/>
+        <result property="createdBy"  column="created_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="deleted"    column="deleted"/>
+    </resultMap>
+
+    <sql id="plotColumns">
+        plot_id, room_id, plot_type, ST_AsGeoJSON(geom) AS geom, icon_id, text_id, style::text AS style,
+        zindex, locked, visible, perm_scope, card_tpl_id, version_no, created_by, create_time, update_time, deleted
+    </sql>
+
+    <!--
+      可见性谓词：与 EmgPlotMapper#selectKeysetPage 的注释配套。
+      viewerId 为空表示不做过滤（内部批量任务），正常接口路径都会传。
+      ROLE 授权在本期不参与判定：成员快照没有角色 ID，按 fail-closed 处理，
+      宁可少显示也不能把受限图形发给越权席位（见 EmgPlotPerm 类注释）。
+    -->
+    <sql id="visibilityPredicate">
+        <if test="viewerId != null">
+            AND (#{viewerIsOwner} = true
+                 OR p.created_by = #{viewerId}
+                 OR p.perm_scope = 'PUBLIC'
+                 OR EXISTS (SELECT 1 FROM emg.emg_plot_perm gp
+                            WHERE gp.plot_id = p.plot_id
+                              AND ((gp.target_type = 'USER' AND gp.target_id = #{viewerId})
+                                <if test="viewerDeptId != null">
+                                   OR (gp.target_type = 'DEPT' AND gp.target_id = #{viewerDeptId})
+                                </if>)))
+        </if>
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO emg.emg_plot (plot_id, room_id, plot_type, geom, icon_id, text_id, style, zindex,
+                                  locked, visible, perm_scope, card_tpl_id, version_no, created_by, create_time)
+        VALUES (CAST(#{plotId} AS uuid), #{roomId}, #{plotType},
+                ST_SetSRID(ST_GeomFromGeoJSON(#{geom}), 4490), #{iconId}, #{textId},
+                CAST(#{style} AS jsonb), #{zindex}, #{locked}, #{visible}, #{permScope}, #{cardTplId},
+                #{versionNo}, #{createdBy}, now())
+    </insert>
+
+    <select id="selectByRoomAndPlot" resultMap="EmgPlotResult">
+        SELECT <include refid="plotColumns"/>
+        FROM emg.emg_plot
+        WHERE room_id = #{roomId} AND plot_id = CAST(#{plotId} AS uuid) AND deleted = false
+    </select>
+
+    <!--
+      键集分页：排序键 (zindex, plot_id)，游标成对传入。
+      bbox 用 &&（包围盒相交）而不是 ST_Intersects：§6.5 的 bbox 是「四至过滤」，
+      视口取图只看包围盒即可，ST_Intersects 会做精确几何运算，在 5000 图形上没有必要。
+    -->
+    <select id="selectKeysetPage" resultMap="EmgPlotResult">
+        SELECT <include refid="plotColumns"/>
+        FROM emg.emg_plot p
+        WHERE p.room_id = #{roomId} AND p.deleted = false
+        <if test="bbox != null">
+            AND p.geom &amp;&amp; ST_MakeEnvelope(#{bbox[0]}, #{bbox[1]}, #{bbox[2]}, #{bbox[3]}, 4490)
+        </if>
+        <if test="lastZindex != null and lastPlotId != null">
+            AND (p.zindex &gt; #{lastZindex}
+                 OR (p.zindex = #{lastZindex} AND p.plot_id &gt; CAST(#{lastPlotId} AS uuid)))
+        </if>
+        <include refid="visibilityPredicate"/>
+        ORDER BY p.zindex, p.plot_id
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectByRoomAndPlots" resultMap="EmgPlotResult">
+        SELECT <include refid="plotColumns"/>
+        FROM emg.emg_plot
+        WHERE room_id = #{roomId}
+          AND deleted = false
+          AND plot_id IN
+          <foreach collection="plotIds" item="id" open="(" separator="," close=")">
+              CAST(#{id} AS uuid)
+          </foreach>
+        ORDER BY zindex, plot_id
+    </select>
+
+    <select id="countActiveByRoom" resultType="long">
+        SELECT count(1) FROM emg.emg_plot WHERE room_id = #{roomId} AND deleted = false
+    </select>
+
+    <!--
+      内容更新：版本号进 WHERE 同时自增，冲突时返回 0 行。
+      只更新非空字段，空值表示本次不改（EmgPlotUpdateDto 的 patch 语义）。
+    -->
+    <update id="updateContentSelective">
+        UPDATE emg.emg_plot
+        <set>
+            <if test="plot.plotType != null">plot_type = #{plot.plotType},</if>
+            <if test="plot.geom != null">geom = ST_SetSRID(ST_GeomFromGeoJSON(#{plot.geom}), 4490),</if>
+            <if test="plot.iconId != null">icon_id = #{plot.iconId},</if>
+            <if test="plot.textId != null">text_id = #{plot.textId},</if>
+            <if test="plot.style != null">style = CAST(#{plot.style} AS jsonb),</if>
+            <if test="plot.zindex != null">zindex = #{plot.zindex},</if>
+            <if test="plot.permScope != null">perm_scope = #{plot.permScope},</if>
+            <if test="plot.cardTplId != null">card_tpl_id = #{plot.cardTplId},</if>
+            version_no = version_no + 1,
+            update_time = now()
+        </set>
+        WHERE room_id = #{plot.roomId}
+          AND plot_id = CAST(#{plot.plotId} AS uuid)
+          AND deleted = false
+          AND version_no = #{expectedVersion}
+    </update>
+
+    <update id="updateLocked">
+        UPDATE emg.emg_plot
+        SET locked = #{locked}, update_time = now()
+        WHERE room_id = #{roomId} AND plot_id = CAST(#{plotId} AS uuid) AND deleted = false
+    </update>
+
+    <update id="updateZindex">
+        UPDATE emg.emg_plot
+        SET zindex = #{zindex}, update_time = now()
+        WHERE room_id = #{roomId} AND plot_id = CAST(#{plotId} AS uuid) AND deleted = false
+    </update>
+
+    <update id="markDeleted">
+        UPDATE emg.emg_plot
+        SET deleted = true, version_no = version_no + 1, update_time = now()
+        WHERE room_id = #{roomId} AND plot_id = CAST(#{plotId} AS uuid) AND deleted = false
+    </update>
+
+    <select id="selectVisibleByRoom" resultMap="EmgPlotResult">
+        SELECT <include refid="plotColumns"/>
+        FROM emg.emg_plot p
+        WHERE p.room_id = #{roomId} AND p.deleted = false
+        <include refid="visibilityPredicate"/>
+        ORDER BY p.zindex, p.plot_id
+    </select>
+
+    <select id="selectExistingPlotIds" resultType="java.util.UUID">
+        SELECT plot_id
+        FROM emg.emg_plot
+        WHERE room_id = #{roomId}
+          AND plot_id IN
+          <foreach collection="plotIds" item="id" open="(" separator="," close=")">
+              CAST(#{id} AS uuid)
+          </foreach>
+    </select>
+
+</mapper>

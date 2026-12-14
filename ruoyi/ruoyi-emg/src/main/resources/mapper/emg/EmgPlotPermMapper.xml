@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  图形级权限映射（emg.emg_plot_perm）。
+
+  upsert 依赖唯一约束 uk_emg_plot_perm(plot_id, target_type, target_id)：
+  同一目标重复授权只更新权限档，不产生第二行，符合详设 §5.5 表 5-7「按目标取并集」。
+-->
+<mapper namespace="com.ruoyi.emg.mapper.EmgPlotPermMapper">
+
+    <resultMap id="EmgPlotPermResult" type="com.ruoyi.emg.domain.entity.EmgPlotPerm">
+        <id     property="plotPermId" column="plot_perm_id"/>
+        <result property="plotId"     column="plot_id"/>
+        <result property="targetType" column="target_type"/>
+        <result property="targetId"   column="target_id"/>
+        <result property="perm"       column="perm"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="selectByPlotId" resultMap="EmgPlotPermResult">
+        SELECT plot_perm_id, plot_id, target_type, target_id, perm, create_time
+        FROM emg.emg_plot_perm
+        WHERE plot_id = CAST(#{plotId} AS uuid)
+        ORDER BY plot_perm_id
+    </select>
+
+    <select id="selectByPlotIds" resultMap="EmgPlotPermResult">
+        SELECT plot_perm_id, plot_id, target_type, target_id, perm, create_time
+        FROM emg.emg_plot_perm
+        WHERE plot_id IN
+        <foreach collection="plotIds" item="id" open="(" separator="," close=")">
+            CAST(#{id} AS uuid)
+        </foreach>
+        ORDER BY plot_perm_id
+    </select>
+
+    <insert id="upsert">
+        INSERT INTO emg.emg_plot_perm (plot_id, target_type, target_id, perm, create_time)
+        VALUES (CAST(#{plotId} AS uuid), #{targetType}, #{targetId}, #{perm}, now())
+        ON CONFLICT (plot_id, target_type, target_id)
+        DO UPDATE SET perm = EXCLUDED.perm
+    </insert>
+
+    <delete id="deleteTarget">
+        DELETE FROM emg.emg_plot_perm
+        WHERE plot_id = CAST(#{plotId} AS uuid)
+          AND target_type = #{targetType}
+          AND target_id = #{targetId}
+    </delete>
+
+    <delete id="deleteByPlotId">
+        DELETE FROM emg.emg_plot_perm WHERE plot_id = CAST(#{plotId} AS uuid)
+    </delete>
+
+</mapper>
