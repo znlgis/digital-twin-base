@@ -9,7 +9,7 @@
  *   <li>三维检查用 layerId 而不是 layerCode → 后端恒返回「tileset 不存在」</li>
  *   <li>插件不调 setBasemap → 内网底图不生效，地图退回外网样式</li>
  *   <li>镜像里不覆盖 sw.js → PWA 旧缓存把改过的页面供给用户</li>
- *   <li>插件清单不是 8 项 → 部分插件不加载</li>
+ *   <li>平台插件清单不是 8 项 → 部分插件不加载；业务插件混入 → 平台与业务版本被绑死</li>
  *   <li>镜像 tag 与 VERSION 不一致 → 现场拉到不存在的镜像</li>
  * </ul>
  *
@@ -81,18 +81,42 @@ check('离线镜像用 kill-sw 覆盖 sw.js（否则旧 PWA 缓存供旧页面�
   return 'kill-sw 覆盖 sw.js'
 })
 
-check('插件清单固定 8 项（与 §7.6 表 7-10 对齐）', () => {
+check('平台镜像只内置 8 个 geolibre-* 插件（业务插件不得混入）', () => {
   const src = read('scripts/stage-geolibre-dist.py')
   const m = src.match(/NAMES = \[([^\]]+)\]/)
   if (!m) throw new Error('stage-geolibre-dist.py 里找不到 NAMES 列表')
-  const names = m[1].split(',').map((s) => s.trim()).filter(Boolean)
-  if (names.length !== 8) throw new Error('插件清单应为 8 项，实际 ' + names.length)
+  const names = m[1].split(',').map((s) => s.trim().replace(/'/g, '')).filter(Boolean)
+  if (names.length !== 8) throw new Error('平台插件清单应为 8 项，实际 ' + names.length)
   // 8 个目录必须真实存在，否则镜像构建时会缺插件
   for (const n of names) {
-    const dir = 'geolibre-plugins/packages/' + n.replace(/'/g, '')
+    const dir = 'geolibre-plugins/packages/' + n
     if (!existsSync(join(ROOT, dir))) throw new Error('插件目录不存在：' + dir)
   }
+  // 业务插件（emg-*）不得进入平台派生镜像。
+  // 依据 V1.3 §4.9.6：平台单独升级只替换平台镜像、业务容器不重建；
+  // 一旦业务插件被打进平台镜像，两者版本就绑死了，回滚口径同时失效。
+  const leaked = names.filter((n) => n.startsWith('emg-'))
+  if (leaked.length > 0) {
+    throw new Error('业务插件混入平台镜像清单：' + leaked.join(', ') + '（应改由 deploy/business 分发）')
+  }
   return names.length + ' 项'
+})
+
+check('六个业务插件（emg-*）目录与 plugin.json 齐备', () => {
+  const expected = [
+    'emg-collab-room', 'emg-plot-draw', 'emg-symbol-library',
+    'emg-plot-timeline', 'emg-info-card', 'emg-scene-effect'
+  ]
+  for (const n of expected) {
+    const dir = join(ROOT, 'geolibre-plugins/packages', n)
+    if (!existsSync(dir)) throw new Error('业务插件目录缺失：' + n)
+    const manifest = join(dir, 'plugin.json')
+    if (!existsSync(manifest)) throw new Error('业务插件缺少 plugin.json：' + n)
+    const json = JSON.parse(readFileSync(manifest, 'utf8'))
+    // id 必须与目录同名，否则宿主按 id 加载会找不到
+    if (json.id !== n) throw new Error(`${n} 的 plugin.json id 为 ${json.id}，应与目录同名`)
+  }
+  return expected.length + ' 项'
 })
 
 check('GEOLIBRE_EMBED_ORIGINS 与门户/管理端实际端口一致', () => {
