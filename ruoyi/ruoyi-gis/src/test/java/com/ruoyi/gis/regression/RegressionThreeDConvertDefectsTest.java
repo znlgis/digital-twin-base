@@ -101,6 +101,22 @@ class RegressionThreeDConvertDefectsTest {
                 .contains("\\\"offset\\\":[%.3f,%.3f,%.3f]");
     }
 
+    @Test
+    @DisplayName("#24 3dtile 的输入必须是含 Data/ 的父目录，不能是 Data 目录本身")
+    void defect24_osgbInputIsParentOfDataDir() throws Exception {
+        // 回退修复会让它变红：工具内部固定拼 dir.join("Data")，
+        // 传 Data 目录会让它去找 Data/Data → 报 "dir ... not exist"，
+        // 什么都不产出，C2 检查点报 2015「转换器未生成 tileset.json」。
+        // 这个错误信息很有迷惑性，看着像转换器坏了，其实只是入参层级错了一层。
+        String handler = read("ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/handler/OsgbConvertHandler.java");
+        assertThat(handler)
+                .as("输入必须直接取 dataDir，不能再 resolve(\"Data\")")
+                .contains("Path input = dataDir;");
+        assertThat(handler)
+                .as("不得把 Data 目录当输入传给工具")
+                .doesNotContain("Path input = dataDir.resolve(\"Data\");");
+    }
+
     /* ------------------- #21 IfcConvert 的参数形态错误 */
 
     @Test
