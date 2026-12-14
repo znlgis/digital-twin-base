@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  房间事件流映射（emg.emg_plot_log）。
+
+  plot_id 是 PG 的 uuid 列：MyBatis 没有内置 UUID 处理器，走 ObjectTypeHandler 时
+  PostgreSQL JDBC 能直接以 setObject 绑定 java.util.UUID，读回时 getObject 也返回 UUID。
+-->
+<mapper namespace="com.ruoyi.emg.mapper.EmgRoomEventMapper">
+
+    <resultMap id="EmgPlotLogResult" type="com.ruoyi.emg.domain.entity.EmgPlotLog">
+        <id     property="logId"          column="log_id"/>
+        <result property="roomId"         column="room_id"/>
+        <result property="plotId"         column="plot_id"/>
+        <result property="seqNo"          column="seq_no"/>
+        <result property="opType"         column="op_type"/>
+        <result property="eventType"      column="event_type"/>
+        <result property="operatorId"     column="operator_id"/>
+        <result property="operatorName"   column="operator_name"/>
+        <result property="opTime"         column="op_time"/>
+        <result property="beforeSnapshot" column="before_snapshot"/>
+        <result property="afterSnapshot"  column="after_snapshot"/>
+        <result property="traceId"        column="trace_id"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="logId" keyColumn="log_id">
+        INSERT INTO emg.emg_plot_log (room_id, plot_id, seq_no, op_type, event_type, operator_id,
+                                      operator_name, op_time, before_snapshot, after_snapshot, trace_id)
+        VALUES (#{roomId}, #{plotId}, #{seqNo}, #{opType}, #{eventType}, #{operatorId},
+                #{operatorName}, now(), CAST(#{beforeSnapshot} AS jsonb), CAST(#{afterSnapshot} AS jsonb),
+                #{traceId})
+    </insert>
+
+    <select id="selectMaxSeq" resultType="long">
+        SELECT coalesce(max(seq_no), 0)
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId}
+    </select>
+
+    <select id="selectAfterSeq" resultMap="EmgPlotLogResult">
+        SELECT log_id, room_id, plot_id, seq_no, op_type, event_type, operator_id, operator_name,
+               op_time, before_snapshot, after_snapshot, trace_id
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId} AND seq_no &gt; #{afterSeq}
+        ORDER BY seq_no
+        LIMIT #{limit}
+    </select>
+
+
+    <!--
+      E801 留痕分页：按人/类型/时间筛选。
+
+      排序取 seq_no DESC（最新在前）：时间轴面板默认从最近一次操作往回看，
+      而 seq_no 与 op_time 同向单调，用序号排序比按时间排序更稳定——
+      同一毫秒内的多条操作按时间排序顺序随机，会让翻页出现漂移。
+    -->
+    <select id="selectLogPage" resultMap="EmgPlotLogResult">
+        SELECT log_id, room_id, plot_id, seq_no, op_type, event_type, operator_id, operator_name,
+               op_time, before_snapshot, after_snapshot, trace_id
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId}
+        <if test="operatorId != null">AND operator_id = #{operatorId}</if>
+        <if test="opType != null and opType != ''">AND op_type = #{opType}</if>
+        <if test="beginTime != null">AND op_time &gt;= #{beginTime}</if>
+        <if test="endTime != null">AND op_time &lt;= #{endTime}</if>
+        ORDER BY seq_no DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countLogPage" resultType="long">
+        SELECT count(1)
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId}
+        <if test="operatorId != null">AND operator_id = #{operatorId}</if>
+        <if test="opType != null and opType != ''">AND op_type = #{opType}</if>
+        <if test="beginTime != null">AND op_time &gt;= #{beginTime}</if>
+        <if test="endTime != null">AND op_time &lt;= #{endTime}</if>
+    </select>
+
+    <select id="selectByLogId" resultMap="EmgPlotLogResult">
+        SELECT log_id, room_id, plot_id, seq_no, op_type, event_type, operator_id, operator_name,
+               op_time, before_snapshot, after_snapshot, trace_id
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId} AND log_id = #{logId}
+    </select>
+
+    <!-- E804 回放：带 maxSeq 上界，保证「重放到指定序号为止」 -->
+    <select id="selectSeqRange" resultMap="EmgPlotLogResult">
+        SELECT log_id, room_id, plot_id, seq_no, op_type, event_type, operator_id, operator_name,
+               op_time, before_snapshot, after_snapshot, trace_id
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId}
+          AND seq_no &gt; #{afterSeq}
+          AND seq_no &lt;= #{maxSeq}
+        ORDER BY seq_no
+        LIMIT #{limit}
+    </select>
+
+    <!--
+      E806 统计。别名加双引号：PostgreSQL 会把未加引号的别名折叠成小写，
+      那样 Map 里拿到的是 totalseqno 之类的键，与接口驼峰约定不一致。
+    -->
+    <select id="selectLogStat" resultType="java.util.Map">
+        SELECT count(1)                AS "total",
+               coalesce(min(seq_no), 0) AS "minSeq",
+               coalesce(max(seq_no), 0) AS "maxSeq"
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId}
+        <if test="beginTime != null">AND op_time &gt;= #{beginTime}</if>
+        <if test="endTime != null">AND op_time &lt;= #{endTime}</if>
+    </select>
+
+    <select id="selectStatByOpType" resultType="java.util.Map">
+        SELECT op_type AS "opType", count(1) AS "cnt"
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId}
+        <if test="beginTime != null">AND op_time &gt;= #{beginTime}</if>
+        <if test="endTime != null">AND op_time &lt;= #{endTime}</if>
+        GROUP BY op_type
+        ORDER BY count(1) DESC, op_type
+    </select>
+
+    <select id="selectStatByOperator" resultType="java.util.Map">
+        SELECT operator_id AS "operatorId", max(operator_name) AS "operatorName", count(1) AS "cnt"
+        FROM emg.emg_plot_log
+        WHERE room_id = #{roomId}
+        <if test="beginTime != null">AND op_time &gt;= #{beginTime}</if>
+        <if test="endTime != null">AND op_time &lt;= #{endTime}</if>
+        GROUP BY operator_id
+        ORDER BY count(1) DESC, operator_id
+    </select>
+
+</mapper>

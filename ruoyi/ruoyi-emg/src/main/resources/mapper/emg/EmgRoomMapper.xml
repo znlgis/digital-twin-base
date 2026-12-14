@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  房间表映射（emg.emg_room）。
+
+  为什么不开启全局 mapUnderscoreToCamelCase：平台的 mybatis-config.xml 里该开关是注释状态，
+  业务模块不能改平台配置；若本模块依赖它，某天平台恢复该开关也不会报错，只会静默改变
+  其它模块的行为。这里用显式 resultMap，映射关系一眼可见，也不受全局开关影响。
+-->
+<mapper namespace="com.ruoyi.emg.mapper.EmgRoomMapper">
+
+    <resultMap id="EmgRoomResult" type="com.ruoyi.emg.domain.entity.EmgRoom">
+        <id     property="roomId"       column="room_id"/>
+        <result property="roomNo"       column="room_no"/>
+        <result property="eventName"    column="event_name"/>
+        <result property="eventType"    column="event_type"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="passwordSalt" column="password_salt"/>
+        <result property="expireAt"     column="expire_at"/>
+        <result property="status"       column="status"/>
+        <result property="templateId"   column="template_id"/>
+        <result property="mapView"      column="map_view"/>
+        <result property="maxMembers"   column="max_members"/>
+        <result property="ownerId"      column="owner_id"/>
+        <result property="deptId"       column="dept_id"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="deleted"      column="deleted"/>
+    </resultMap>
+
+    <sql id="roomColumns">
+        room_id, room_no, event_name, event_type, password_hash, password_salt, expire_at, status,
+        template_id, map_view, max_members, owner_id, dept_id, create_by, create_time, update_time, deleted
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="roomId" keyColumn="room_id">
+        INSERT INTO emg.emg_room (room_no, event_name, event_type, password_hash, password_salt,
+                                  expire_at, status, template_id, map_view, max_members,
+                                  owner_id, dept_id, create_by, create_time)
+        VALUES (#{roomNo}, #{eventName}, #{eventType}, #{passwordHash}, #{passwordSalt},
+                #{expireAt}, #{status}, #{templateId}, CAST(#{mapView} AS jsonb), #{maxMembers},
+                #{ownerId}, #{deptId}, #{createBy}, now())
+    </insert>
+
+    <select id="selectByRoomNo" resultMap="EmgRoomResult">
+        SELECT <include refid="roomColumns"/>
+        FROM emg.emg_room
+        WHERE room_no = #{roomNo} AND deleted = false
+    </select>
+
+    <select id="selectByRoomId" resultMap="EmgRoomResult">
+        SELECT <include refid="roomColumns"/>
+        FROM emg.emg_room
+        WHERE room_id = #{roomId} AND deleted = false
+    </select>
+
+    <update id="updateSelective">
+        UPDATE emg.emg_room
+        <set>
+            <if test="eventName != null">event_name = #{eventName},</if>
+            <if test="templateId != null">template_id = #{templateId},</if>
+            <if test="maxMembers != null">max_members = #{maxMembers},</if>
+            <if test="expireAt != null">expire_at = #{expireAt},</if>
+            <if test="mapView != null">map_view = CAST(#{mapView} AS jsonb),</if>
+            update_time = now()
+        </set>
+        WHERE room_id = #{roomId} AND deleted = false
+    </update>
+
+    <update id="updateStatus">
+        UPDATE emg.emg_room
+        SET status = #{status}, update_time = #{updateTime}
+        WHERE room_id = #{roomId} AND deleted = false
+    </update>
+
+    <update id="updatePassword">
+        UPDATE emg.emg_room
+        SET password_hash = #{passwordHash}, password_salt = #{passwordSalt}, update_time = #{updateTime}
+        WHERE room_id = #{roomId} AND deleted = false
+    </update>
+
+    <update id="markDeleted">
+        UPDATE emg.emg_room
+        SET deleted = true, update_time = #{updateTime}
+        WHERE room_id = #{roomId} AND deleted = false
+    </update>
+
+    <select id="selectMaxRoomNoByPrefix" resultType="java.lang.String">
+        SELECT max(room_no)
+        FROM emg.emg_room
+        WHERE room_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <!--
+      我参与的房间分页。
+
+      状态列取「生效状态」：库内仍是 PENDING/OPEN 但已过期的房间直接算 EXPIRED，
+      避免列表页对最多 200 行逐条发 UPDATE。真实落库的过期由 expireDueRooms 与读路径惰性刷新完成。
+      分页用 LIMIT/OFFSET 手写：平台 PageHelper 的方言配置是 mysql，在 PostgreSQL 上会用错方言。
+    -->
+    <select id="selectMyRoomPage" resultMap="EmgRoomResult">
+        SELECT r.room_id, r.room_no, r.event_name, r.event_type, r.password_hash, r.password_salt,
+               r.expire_at,
+               CASE WHEN r.status IN ('PENDING', 'OPEN') AND r.expire_at &lt;= now()
+                    THEN 'EXPIRED' ELSE r.status END AS status,
+               r.template_id, r.map_view, r.max_members, r.owner_id, r.dept_id,
+               r.create_by, r.create_time, r.update_time, r.deleted
+        FROM emg.emg_room r
+        JOIN emg.emg_room_member m
+          ON m.room_id = r.room_id AND m.user_id = #{userId} AND m.status = 'ACTIVE'
+        WHERE r.deleted = false
+        <if test="keyword != null and keyword != ''">
+            AND r.event_name ILIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND (CASE WHEN r.status IN ('PENDING', 'OPEN') AND r.expire_at &lt;= now()
+                      THEN 'EXPIRED' ELSE r.status END) = #{status}
+        </if>
+        ORDER BY r.create_time DESC, r.room_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countMyRoomPage" resultType="long">
+        SELECT count(1)
+        FROM emg.emg_room r
+        JOIN emg.emg_room_member m
+          ON m.room_id = r.room_id AND m.user_id = #{userId} AND m.status = 'ACTIVE'
+        WHERE r.deleted = false
+        <if test="keyword != null and keyword != ''">
+            AND r.event_name ILIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND (CASE WHEN r.status IN ('PENDING', 'OPEN') AND r.expire_at &lt;= now()
+                      THEN 'EXPIRED' ELSE r.status END) = #{status}
+        </if>
+    </select>
+
+    <update id="expireDueRooms">
+        UPDATE emg.emg_room
+        SET status = 'EXPIRED', update_time = now()
+        WHERE room_id IN (
+            SELECT room_id FROM emg.emg_room
+            WHERE deleted = false AND status IN ('PENDING', 'OPEN') AND expire_at &lt;= now()
+            ORDER BY expire_at
+            LIMIT #{limit}
+        )
+    </update>
+
+</mapper>

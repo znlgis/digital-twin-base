@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 成员表映射（emg.emg_room_member）。显式 resultMap 的理由见 EmgRoomMapper.xml 头注释。 -->
+<mapper namespace="com.ruoyi.emg.mapper.EmgRoomMemberMapper">
+
+    <resultMap id="EmgRoomMemberResult" type="com.ruoyi.emg.domain.entity.EmgRoomMember">
+        <id     property="memberId"       column="member_id"/>
+        <result property="roomId"         column="room_id"/>
+        <result property="userId"         column="user_id"/>
+        <result property="userName"       column="user_name"/>
+        <result property="deptId"         column="dept_id"/>
+        <result property="deptName"       column="dept_name"/>
+        <result property="perm"           column="perm"/>
+        <result property="online"         column="online"/>
+        <result property="joinTime"       column="join_time"/>
+        <result property="lastActiveTime" column="last_active_time"/>
+        <result property="status"         column="status"/>
+    </resultMap>
+
+    <sql id="memberColumns">
+        member_id, room_id, user_id, user_name, dept_id, dept_name, perm, online,
+        join_time, last_active_time, status
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="memberId" keyColumn="member_id">
+        INSERT INTO emg.emg_room_member (room_id, user_id, user_name, dept_id, dept_name,
+                                         perm, online, last_active_time, status)
+        VALUES (#{roomId}, #{userId}, #{userName}, #{deptId}, #{deptName},
+                #{perm}, #{online}, #{lastActiveTime}, #{status})
+    </insert>
+
+    <select id="selectByRoomAndUser" resultMap="EmgRoomMemberResult">
+        SELECT <include refid="memberColumns"/>
+        FROM emg.emg_room_member
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </select>
+
+    <select id="selectActiveByRoom" resultMap="EmgRoomMemberResult">
+        SELECT <include refid="memberColumns"/>
+        FROM emg.emg_room_member
+        WHERE room_id = #{roomId} AND status = 'ACTIVE'
+        ORDER BY join_time, member_id
+    </select>
+
+    <select id="selectByRoomsAndUser" resultMap="EmgRoomMemberResult">
+        SELECT <include refid="memberColumns"/>
+        FROM emg.emg_room_member
+        WHERE user_id = #{userId}
+          AND status = 'ACTIVE'
+          AND room_id IN
+        <foreach collection="roomIds" item="roomId" open="(" separator="," close=")">
+            #{roomId}
+        </foreach>
+    </select>
+
+    <select id="countActiveByRoom" resultType="int">
+        SELECT count(1)
+        FROM emg.emg_room_member
+        WHERE room_id = #{roomId} AND status = 'ACTIVE'
+    </select>
+
+    <update id="updatePerm">
+        UPDATE emg.emg_room_member
+        SET perm = #{perm}, last_active_time = #{activeTime}
+        WHERE room_id = #{roomId} AND user_id = #{userId} AND status = 'ACTIVE'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE emg.emg_room_member
+        SET status = #{status}
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </update>
+
+    <update id="updateOnline">
+        UPDATE emg.emg_room_member
+        SET online = #{online},
+            last_active_time = coalesce(#{activeTime}, last_active_time)
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </update>
+
+</mapper>
