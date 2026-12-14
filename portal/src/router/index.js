@@ -40,6 +40,20 @@ export const constantRoutes = [
         component: () => import('@/views/search/index.vue'),
         meta: { title: '空间检索' }
       },
+      {
+        // 协同标绘工作台：房间号由管理端房间页跳转带入（/portal/emg/room/{roomNo}）
+        path: 'emg/room/:roomNo',
+        name: 'EmgRoomWorkbench',
+        component: () => import('@/views/emg/room/index.vue'),
+        meta: { title: '协同标绘', keepAlive: false }
+      },
+      {
+        // 方案详情与回放：只读视图，链接来自管理端方案页或共享通知
+        path: 'emg/scheme/:schemeId',
+        name: 'EmgSchemeView',
+        component: () => import('@/views/emg/scheme/index.vue'),
+        meta: { title: '方案回放' }
+      },
       // 旧地址兼容：三维已并入一体化地图
       { path: 'threeD', redirect: '/map' },
       {

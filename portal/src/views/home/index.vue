@@ -42,6 +42,29 @@
       </div>
     </section>
 
+    <!--
+      协同房间入口：工作台的路由需要 roomNo，门户没有「房间列表」页面，
+      若不在首页给出入口，用户只能靠管理端跳转或手输地址进入。
+      取不到数据（无权限/未登录）时整块隐藏，首页其余内容不受影响。
+    -->
+    <section v-if="rooms.length" class="home__rooms">
+      <h3>我的协同房间</h3>
+      <div class="home__room-list">
+        <div v-for="room in rooms" :key="room.roomNo" class="home__room" @click="enterRoom(room)">
+          <div class="home__room-main">
+            <span class="home__room-name">{{ room.eventName }}</span>
+            <el-tag size="small" :type="room.status === 'OPEN' ? 'success' : 'info'">
+              {{ room.statusLabel || room.status }}
+            </el-tag>
+          </div>
+          <div class="home__room-meta">
+            <span>{{ room.roomNo }}</span>
+            <span>到期 {{ room.expireAt || '—' }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="home__tips">
       <h3>使用说明</h3>
       <ul>
@@ -59,10 +82,13 @@ import { useRouter } from 'vue-router'
 import { MapLocation, Search, ArrowRight, Aim } from '@element-plus/icons-vue'
 import useUserStore from '@/store/modules/user'
 import { listLayer } from '@/api/gis/layer'
+import { listMyRoom } from '@/api/emg/room'
 
 const router = useRouter()
 const userStore = useUserStore()
 const layerCount = ref(0)
+/** 我参与的协同房间（取不到则不显示入口，不阻断首页） */
+const rooms = ref([])
 
 const displayName = computed(() => userStore.nickName || userStore.name || '用户')
 
@@ -81,12 +107,29 @@ function go(path) {
   router.push(path)
 }
 
+/**
+ * 进入协同标绘工作台。
+ *
+ * @param {object} room 房间摘要
+ */
+function enterRoom(room) {
+  if (!room || !room.roomNo) return
+  router.push('/emg/room/' + encodeURIComponent(room.roomNo))
+}
+
 onMounted(async () => {
   try {
     const res = await listLayer({})
     layerCount.value = (res.data || []).length
   } catch (e) {
     layerCount.value = 0
+  }
+  try {
+    const res = await listMyRoom({ pageNum: 1, pageSize: 6, status: 'OPEN' })
+    rooms.value = res.data?.rows || res.data || []
+  } catch (e) {
+    // 门户角色可能没有 emg:room:list：隐藏入口即可
+    rooms.value = []
   }
 })
 </script>
@@ -170,6 +213,53 @@ onMounted(async () => {
   @media (max-width: 1080px) {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.home__rooms {
+  margin: 4px 0 18px;
+
+  h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+}
+
+.home__room-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.home__room {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--el-border-color-lighter);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 6px 18px rgba(15, 34, 64, 0.1);
+  }
+}
+
+.home__room-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.home__room-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home__room-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--portal-text-secondary);
 }
 
 .home__card {
