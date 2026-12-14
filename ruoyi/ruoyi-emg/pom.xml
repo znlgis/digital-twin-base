@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>ruoyi</artifactId>
+        <groupId>com.ruoyi</groupId>
+        <version>3.9.2</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>ruoyi-emg</artifactId>
+    <packaging>jar</packaging>
+
+    <description>
+        应急协同标绘推演业务系统（emg）。
+        依赖收敛：只允许依赖 ruoyi-gis-spi 与 ruoyi-framework，禁止依赖 ruoyi-gis 实现模块。
+        装配开关：emg.enabled=true 时加载，纯平台部署不加载任何业务类。
+    </description>
+
+    <dependencies>
+        <!-- 平台契约层：业务唯一可见的平台能力入口 -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-gis-spi</artifactId>
+        </dependency>
+
+        <!-- 框架层：认证、数据源、异常处理、AOP -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-framework</artifactId>
+        </dependency>
+
+        <!--
+            WebSocket 端点（/ws/emg/room/{roomNo}，详设 §3.3）。
+
+            为什么需要显式声明：ruoyi-framework 只带 spring-boot-starter-web，
+            容器侧虽有 tomcat-embed-websocket，但 Spring 的 WebSocketHandler /
+            HandshakeInterceptor / TextWebSocketHandler 在 spring-websocket 里，
+            不声明就拿不到这些 API，只能退化成 JSR-356 注解端点（依赖容器扫描，B0 里不可测）。
+
+            与「只允许依赖 ruoyi-gis-spi 与 ruoyi-framework」的关系：
+            该约束限定的是**项目内业务/平台模块**的依赖方向（禁止依赖 ruoyi-gis 等平台实现），
+            本依赖是第三方框架扩展，版本由根 pom 的 spring-boot-dependencies 统一管理，
+            不引入任何 com.ruoyi.gis.* 实现类，DependencyConvergenceTest 与 BoundaryTest 均不受影响。
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
+        <!-- 单元测试 -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.3.0</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

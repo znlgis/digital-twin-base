@@ -98,6 +98,12 @@ token:
   # 令牌有效期（默认30分钟）
   expireTime: 30
 
+# 业务模块开关（应急协同标绘推演）
+# 默认关闭：纯平台部署不加载任何 com.ruoyi.emg 下的 Spring 组件（V1.3 §4.9.3）
+# 平台与业务同跑改为 --emg.enabled=true；业务独立部署用 --spring.profiles.active=biz
+emg:
+  enabled: ${EMG_ENABLED:false}
+
 # GIS 业务配置
 gis:
   # 运行时角色：app 只提供 HTTP 接口；worker 只拉取并执行任务（详细设计 §3.1）

@@ -33,6 +33,12 @@
             <artifactId>ruoyi-common</artifactId>
         </dependency>
 
+        <!-- 平台契约层：本模块是实现方（@Service 暴露 SPI） -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-gis-spi</artifactId>
+        </dependency>
+
         <!-- 框架层（异常处理、数据源、AOP） -->
         <dependency>
             <groupId>com.ruoyi</groupId>
