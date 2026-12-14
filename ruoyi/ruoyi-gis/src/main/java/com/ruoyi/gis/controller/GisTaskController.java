@@ -5,6 +5,7 @@ import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.gis.domain.GisTask;
+import com.ruoyi.gis.service.GisTaskLogService;
 import com.ruoyi.gis.service.GisTaskService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,9 +23,28 @@ import org.springframework.web.bind.annotation.*;
 public class GisTaskController extends BaseController {
 
     private final GisTaskService taskService;
+    private final GisTaskLogService taskLogService;
 
-    public GisTaskController(GisTaskService taskService) {
+    public GisTaskController(GisTaskService taskService, GisTaskLogService taskLogService) {
         this.taskService = taskService;
+        this.taskLogService = taskLogService;
+    }
+
+    /**
+     * 任务日志尾部（API-403）。
+     *
+     * <p>按 taskId 返回最后 N 行（时间正序）。前端任务中心「日志」抽屉按此渲染；
+     * 失败排查时先看这个，再去容器 stdout 找全量。</p>
+     *
+     * @param taskId 任务 ID
+     * @param limit  尾部行数，缺省 200，上限 2000
+     * @return 日志行
+     */
+    @PreAuthorize("@ss.hasPermi('gis:task:query')")
+    @GetMapping("/{taskId}/log")
+    public AjaxResult log(@PathVariable Long taskId,
+                          @RequestParam(required = false) Integer limit) {
+        return success(taskLogService.tail(taskId, limit));
     }
 
     /**

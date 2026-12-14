@@ -4,6 +4,8 @@ import com.ruoyi.gis.domain.GisDataAsset;
 import com.ruoyi.gis.domain.GisUploadChunk;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * 上传与资产 Mapper（PostgreSQL）。
  *
@@ -44,6 +46,38 @@ public interface GisUploadMapper {
      * @return 资产
      */
     GisDataAsset selectAssetById(@Param("assetId") Long assetId);
+
+    /**
+     * 分页查询资产（API-205）。
+     *
+     * @param assetName 名称模糊，可空
+     * @param assetType 类型，可空
+     * @param offset    偏移
+     * @param limit     条数
+     * @return 资产列表
+     */
+    List<GisDataAsset> selectAssetPage(@Param("assetName") String assetName,
+                                       @Param("assetType") String assetType,
+                                       @Param("offset") int offset,
+                                       @Param("limit") int limit);
+
+    /**
+     * 统计资产数（API-205 分页总数）。
+     *
+     * @param assetName 名称模糊，可空
+     * @param assetType 类型，可空
+     * @return 总数
+     */
+    long countAsset(@Param("assetName") String assetName,
+                    @Param("assetType") String assetType);
+
+    /**
+     * 逻辑删除资产（API-207）。
+     *
+     * @param assetId 资产 ID
+     * @return 影响行数
+     */
+    int deleteAssetById(@Param("assetId") Long assetId);
 
     /**
      * 按 uploadId 查询分片会话。

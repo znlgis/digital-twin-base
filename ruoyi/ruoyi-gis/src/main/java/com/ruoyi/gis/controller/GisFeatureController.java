@@ -126,6 +126,42 @@ public class GisFeatureController extends BaseController {
     }
 
     /**
+     * 更新单条要素（API-504）。
+     *
+     * <p>与 API-501 批量保存的区别：这里是**单条定点更新**，语义是「改这一个」，
+     * 前端属性表单保存走这条；批量接口用于标绘批量落库。
+     * 走同一条 {@code batchSave} 管道（op=UPDATE），不另写一套 SQL。</p>
+     *
+     * @param body 请求体（layerId + featureUuid + geometry/properties）
+     * @return 保存结果
+     */
+    @PreAuthorize("@ss.hasPermi('gis:feature:edit')")
+    @Log(title = "GIS要素", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult update(@RequestBody Map<String, Object> body) {
+        Long layerId = toLong(body.get("layerId"));
+        if (layerId == null) {
+            return AjaxResult.error(1004, "layerId 不能为空");
+        }
+        Object uuid = body.get("featureUuid");
+        if (uuid == null || String.valueOf(uuid).isBlank()) {
+            return AjaxResult.error(1004, "featureUuid 不能为空");
+        }
+        GisFeatureVo vo = new GisFeatureVo();
+        vo.setOp("UPDATE");
+        vo.setFeatureUuid(String.valueOf(uuid));
+        Object geom = body.get("geometry");
+        if (geom instanceof Map<?, ?> m) {
+            vo.setGeometry(new java.util.LinkedHashMap<>((Map<String, Object>) m));
+        }
+        Object props = body.get("properties");
+        if (props instanceof Map<?, ?> m) {
+            vo.setProperties(new java.util.LinkedHashMap<>((Map<String, Object>) m));
+        }
+        return success(featureService.batchSave(layerId, List.of(vo)));
+    }
+
+    /**
      * 删除要素（API-505）。
      *
      * @param layerId     图层 ID

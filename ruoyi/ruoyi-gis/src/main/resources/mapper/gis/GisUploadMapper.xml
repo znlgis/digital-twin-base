@@ -103,4 +103,37 @@
         where upload_id = #{uploadId}
     </update>
 
+
+    <!-- API-205 分页：按名称/类型过滤，交付时间倒序 -->
+    <select id="selectAssetPage" resultMap="AssetResult">
+        select asset_id, asset_name, asset_type, storage_path, file_size, file_md5,
+               origin_srid, meta_json, upload_by, upload_time, status, del_flag
+        from gis_data_asset
+        where del_flag = '0'
+        <if test="assetName != null and assetName != ''">
+            and asset_name ilike '%' || #{assetName} || '%'
+        </if>
+        <if test="assetType != null and assetType != ''">
+            and asset_type = #{assetType}
+        </if>
+        order by upload_time desc, asset_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countAsset" resultType="java.lang.Long">
+        select count(*) from gis_data_asset
+        where del_flag = '0'
+        <if test="assetName != null and assetName != ''">
+            and asset_name ilike '%' || #{assetName} || '%'
+        </if>
+        <if test="assetType != null and assetType != ''">
+            and asset_type = #{assetType}
+        </if>
+    </select>
+
+    <!-- API-207 逻辑删除：不删物理文件，回收由清理任务按引用计数做 -->
+    <update id="deleteAssetById">
+        update gis_data_asset set del_flag = '2', status = '1' where asset_id = #{assetId}
+    </update>
+
 </mapper>

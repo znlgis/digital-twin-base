@@ -1,6 +1,8 @@
 package com.ruoyi.gis.task;
 
 import com.ruoyi.gis.common.GisErrorCode;
+import com.ruoyi.gis.domain.GisTaskLog;
+import com.ruoyi.gis.mapper.GisTaskLogMapper;
 import com.ruoyi.gis.mapper.GisTaskMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +40,7 @@ public class TaskContext {
     private final String paramsJson;
     private final Path workDir;
     private final GisTaskMapper taskMapper;
+    private final GisTaskLogMapper taskLogMapper;
     private final Instant startAt = Instant.now();
 
     /** 上次上报的进度值，用于节流 */
@@ -46,12 +49,43 @@ public class TaskContext {
     private int progress;
 
     public TaskContext(Long taskId, TaskType taskType, String paramsJson,
-                       Path workDir, GisTaskMapper taskMapper) {
+                       Path workDir, GisTaskMapper taskMapper, GisTaskLogMapper taskLogMapper) {
         this.taskId = taskId;
         this.taskType = taskType;
         this.paramsJson = paramsJson;
         this.workDir = workDir;
         this.taskMapper = taskMapper;
+        this.taskLogMapper = taskLogMapper;
+    }
+
+    /**
+     * 追加一行任务日志（供 API-403 日志尾部读取）。
+     *
+     * <p><b>为什么不只打 SLF4J</b>：SLF4J 写到容器 stdout，用户在前端看不到；
+     * API-403 要按 taskId 返回日志尾部，必须有落库的行。</p>
+     *
+     * <p><b>为什么吞异常</b>：日志写失败不能中断任务本身——这条与进度上报同一原则，
+     * 任务跑完比任务日志完整更重要（日志缺失可人工排查，任务中断不可挽回）。</p>
+     *
+     * @param level   级别：INFO / WARN / ERROR
+     * @param step    阶段名
+     * @param content 内容
+     */
+    public void log(String level, String step, String content) {
+        log.info("[task {}] {} {} {}", taskId, level, step, content);
+        if (taskLogMapper == null) {
+            return;
+        }
+        try {
+            GisTaskLog row = new GisTaskLog();
+            row.setTaskId(taskId);
+            row.setLogLevel(level == null ? "INFO" : level);
+            row.setStep(step);
+            row.setContent(content);
+            taskLogMapper.insertLog(row);
+        } catch (RuntimeException e) {
+            log.warn("任务 {} 日志落库失败：{}", taskId, e.getMessage());
+        }
     }
 
     /**

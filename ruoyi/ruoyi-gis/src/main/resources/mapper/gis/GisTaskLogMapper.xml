@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.gis.mapper.GisTaskLogMapper">
+
+    <resultMap id="LogResult" type="com.ruoyi.gis.domain.GisTaskLog">
+        <id     property="logId"    column="log_id"/>
+        <result property="taskId"   column="task_id"/>
+        <result property="logTime"  column="log_time"/>
+        <result property="logLevel" column="log_level"/>
+        <result property="step"     column="step"/>
+        <result property="content"  column="content"/>
+    </resultMap>
+
+    <insert id="insertLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into gis_task_log (task_id, log_level, step, content, log_time)
+        values (#{taskId}, coalesce(#{logLevel}, 'INFO'), #{step}, #{content}, now())
+    </insert>
+
+    <!--
+      尾部查询：先倒序取 limit 条（走 (task_id, log_id) 索引），再在内存翻回正序。
+      直接正序 limit 拿的是最老的 N 行——「看日志」的人永远看不到刚出的错。
+    -->
+    <select id="selectTail" resultMap="LogResult">
+        select log_id, task_id, log_time, log_level, step, content
+        from (
+            select log_id, task_id, log_time, log_level, step, content
+            from gis_task_log
+            where task_id = #{taskId}
+            order by log_id desc
+            limit #{limit}
+        ) t
+        order by t.log_id asc
+    </select>
+
+</mapper>

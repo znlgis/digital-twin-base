@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.gis.mapper.GisLayerPublishMapper">
+
+    <resultMap id="PublishResult" type="com.ruoyi.gis.domain.GisLayerPublish">
+        <id     property="publishId"     column="publish_id"/>
+        <result property="layerId"       column="layer_id"/>
+        <result property="serviceType"   column="service_type"/>
+        <result property="serviceUrl"    column="service_url"/>
+        <result property="srid"          column="srid"/>
+        <result property="version"       column="version"/>
+        <result property="publishStatus" column="publish_status"/>
+        <result property="publishTime"   column="publish_time"/>
+        <result property="offlineTime"   column="offline_time"/>
+        <result property="createBy"      column="create_by"/>
+        <result property="createTime"    column="create_time"/>
+    </resultMap>
+
+    <select id="selectByLayerId" resultMap="PublishResult">
+        select publish_id, layer_id, service_type, service_url, srid, version,
+               publish_status, publish_time, offline_time, create_by, create_time
+        from gis_layer_publish
+        where layer_id = #{layerId}
+        order by publish_time desc, publish_id desc
+    </select>
+
+    <insert id="insertPublish" useGeneratedKeys="true" keyProperty="publishId">
+        insert into gis_layer_publish
+            (layer_id, service_type, service_url, srid, version, publish_status,
+             publish_time, create_by, create_time)
+        values (#{layerId}, #{serviceType}, #{serviceUrl}, coalesce(#{srid}, 3857), #{version},
+                coalesce(#{publishStatus}, '1'), now(), #{createBy}, now())
+    </insert>
+
+    <update id="offlineActive">
+        update gis_layer_publish
+        set offline_time = now(), publish_status = '2'
+        where layer_id = #{layerId} and offline_time is null
+    </update>
+
+</mapper>

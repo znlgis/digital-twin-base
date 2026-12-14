@@ -308,6 +308,32 @@ public class GisFeatureService {
     }
 
     /**
+     * 统计图层要素数。
+     *
+     * <p>供 SPI-02 {@code count} 与要素分页总数使用；走与分页相同的表名白名单校验，
+     * 不接受未登记的物理表名（§9.5）。</p>
+     *
+     * @param layerId 图层 ID
+     * @return 未删除的要素数
+     */
+    @DataSource(DataSourceType.SLAVE)
+    public Long count(Long layerId) {
+        GisLayer layer = requireLayer(layerId);
+        String table = layer.getTableName();
+        registrationService.assertIdentifier(table);
+        String sql = "select count(*) from " + table + " where del_flag = '0'";
+        try (Connection conn = openSlave();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getLong(1);
+        } catch (SQLException e) {
+            throw new GisBizException(GisErrorCode.SPATIAL_QUERY_FAILED,
+                    "要素计数失败：" + rootMessage(e));
+        }
+    }
+
+    /**
      * 按 UUID 查询要素（API-503）。
      *
      * @param layerId     图层 ID

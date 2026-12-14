@@ -6,6 +6,7 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.gis.domain.GisLayer;
 import com.ruoyi.gis.domain.GisLayerCatalog;
+import com.ruoyi.gis.service.GisLayerPublishService;
 import com.ruoyi.gis.service.GisLayerService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,9 +23,11 @@ import org.springframework.web.bind.annotation.*;
 public class GisLayerController extends BaseController {
 
     private final GisLayerService layerService;
+    private final GisLayerPublishService layerPublishService;
 
-    public GisLayerController(GisLayerService layerService) {
+    public GisLayerController(GisLayerService layerService, GisLayerPublishService layerPublishService) {
         this.layerService = layerService;
+        this.layerPublishService = layerPublishService;
     }
 
     /* ---------------------------------------------------------- 目录 */
@@ -285,5 +288,33 @@ public class GisLayerController extends BaseController {
     @PutMapping("/layer/{layerId}/status")
     public AjaxResult updateStatus(@PathVariable Long layerId, @RequestParam String status) {
         return toAjax(layerService.updateLayerStatus(layerId, status));
+    }
+
+    /**
+     * 发布图层（API-110）。
+     *
+     * <p>只提交异步任务，不同步切瓦片；返回 taskId 由前端轮询。
+     * 发布记录由任务处理器写入，见 {@code GisLayerPublishService} 类注释。</p>
+     *
+     * @param layerId 图层 ID
+     * @return taskId 与服务类型
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:publish')")
+    @Log(title = "图层发布", businessType = BusinessType.UPDATE)
+    @PostMapping("/layer/{layerId}/publish")
+    public AjaxResult publish(@PathVariable Long layerId) {
+        return success(layerPublishService.publish(layerId, getUsername()));
+    }
+
+    /**
+     * 发布记录列表（API-111）。
+     *
+     * @param layerId 图层 ID
+     * @return 记录列表（时间倒序，offlineTime 为空表示当前有效）
+     */
+    @PreAuthorize("@ss.hasPermi('gis:layer:query')")
+    @GetMapping("/layer/{layerId}/publish")
+    public AjaxResult publishRecords(@PathVariable Long layerId) {
+        return success(layerPublishService.records(layerId));
     }
 }

@@ -90,20 +90,20 @@ class EndpointAuthorizationMatrixTest {
 
     /* ---------------------------------------------------------------- 基线 */
 
-    /** 基线：控制器数量（+1 = GisBasemapController，底图配置） */
-    private static final int BASELINE_CONTROLLERS = 13;
+    /** 基线：控制器数量（+2 = GisAssetController 资产/导出下载、GisImportController 上图与三维转换） */
+    private static final int BASELINE_CONTROLLERS = 15;
 
-    /** 基线：HTTP 端点总数（+5 底图 + 2 排序） */
-    private static final int BASELINE_ENDPOINTS = 72;
+    /** 基线：HTTP 端点总数（+7 资产与导出下载 + 9 上图与三维转换入口） */
+    private static final int BASELINE_ENDPOINTS = 89;
 
-    /** 基线：写接口数（POST/PUT/DELETE/PATCH）（+3 底图 + 2 排序） */
-    private static final int BASELINE_WRITE_ENDPOINTS = 44;
+    /** 基线：写接口数（POST/PUT/DELETE/PATCH）（+4 资产/下载之外的上图转换 9 条与发布 1 条等） */
+    private static final int BASELINE_WRITE_ENDPOINTS = 56;
 
     /** 基线：受 {@code @PreAuthorize} 保护的端点数（新增端点全部受保护） */
-    private static final int BASELINE_PROTECTED_ENDPOINTS = 64;
+    private static final int BASELINE_PROTECTED_ENDPOINTS = 81;
 
-    /** 基线：受保护写接口数（+3 底图 + 2 排序） */
-    private static final int BASELINE_PROTECTED_WRITE_ENDPOINTS = 41;
+    /** 基线：受保护写接口数（新增写接口全部受 @PreAuthorize 保护） */
+    private static final int BASELINE_PROTECTED_WRITE_ENDPOINTS = 53;
 
     /** 基线：OpenApiController 的 HMAC 开放端点数 */
     private static final int BASELINE_OPEN_ENDPOINTS = 7;
@@ -111,12 +111,12 @@ class EndpointAuthorizationMatrixTest {
     /** 基线：{@code @Anonymous} 匿名端点数 */
     private static final int BASELINE_ANONYMOUS_ENDPOINTS = 1;
 
-    /** 基线：去重后的权限串数量（+3 底图增删改；排序复用 layer/catalog 的 edit 权限） */
-    private static final int BASELINE_PERMISSIONS = 44;
+    /** 基线：去重后的权限串数量（+5：asset:list/query/remove、layer:publish 等） */
+    private static final int BASELINE_PERMISSIONS = 49;
 
     /** 基线：按 Class#method 升序拼接后的 SHA-256 指纹 */
     private static final String BASELINE_FINGERPRINT =
-            "7c16fd27b43de74b06e4d54ad3067f488f5c61565c640796cece30f8a6843725";
+            "32f4f93272022cdc2c09974e54b33baa90396e79d1016555f41bd2a9e28b5735";
 
     /* ------------------------------------------------------------ 装配状态 */
 

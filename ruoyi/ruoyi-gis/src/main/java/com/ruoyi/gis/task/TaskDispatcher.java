@@ -4,6 +4,7 @@ import com.ruoyi.common.enums.DataSourceType;
 import com.ruoyi.framework.datasource.DynamicDataSourceContextHolder;
 import com.ruoyi.gis.common.GisErrorCode;
 import com.ruoyi.gis.domain.GisTask;
+import com.ruoyi.gis.mapper.GisTaskLogMapper;
 import com.ruoyi.gis.mapper.GisTaskMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +58,8 @@ public class TaskDispatcher {
     private static final int PICK_BATCH = 8;
 
     private final GisTaskMapper taskMapper;
+    /** 任务日志 Mapper（API-403 日志尾部） */
+    private final GisTaskLogMapper taskLogMapper;
     /** 类型 → 处理器 */
     private final Map<TaskType, TaskHandler> handlers;
     /** 类型 → 并发信号量 */
@@ -67,8 +70,10 @@ public class TaskDispatcher {
     /** 任务工作目录根（相对 /data 下的 tasks） */
     private final Path workRoot = Paths.get(System.getProperty("gis.data.root", "/data"), "tasks");
 
-    public TaskDispatcher(GisTaskMapper taskMapper, List<TaskHandler> handlerList) {
+    public TaskDispatcher(GisTaskMapper taskMapper, GisTaskLogMapper taskLogMapper,
+                          List<TaskHandler> handlerList) {
         this.taskMapper = taskMapper;
+        this.taskLogMapper = taskLogMapper;
         this.handlers = handlerList.stream()
                 .collect(Collectors.toMap(TaskHandler::supportType, Function.identity(), (a, b) -> a));
         this.permits = new ConcurrentHashMap<>();
@@ -165,7 +170,7 @@ public class TaskDispatcher {
             return;
         }
         Path workDir = workRoot.resolve(String.valueOf(taskId));
-        TaskContext context = new TaskContext(taskId, type, task.getParamsJson(), workDir, taskMapper);
+        TaskContext context = new TaskContext(taskId, type, task.getParamsJson(), workDir, taskMapper, taskLogMapper);
         try {
             handler.handle(context);
             taskMapper.markSuccess(taskId);
