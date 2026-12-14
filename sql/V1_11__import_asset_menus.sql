@@ -48,10 +48,18 @@ WHERE m.path = 'asset' AND m.component = 'gis/asset/index'
 -- 若历史环境缺少任务中心页面，本脚本不负责补（V1_3 已建）。
 
 -- ---------------------------------------------------------------- 5) 授给门户只读角色
--- 门户「地图用户」角色只需要能看资产列表与上图结果，不给删除。
-UPDATE sys_role_menu rm
-JOIN sys_menu m ON m.menu_id = rm.menu_id
-JOIN sys_role r ON r.role_id = rm.role_id
-SET rm.perm_scope = '1'
-WHERE r.role_key = 'portal_map_user' AND m.perms = 'gis:asset:list';
-
+-- 门户「地图用户」（role_key = gis_viewer）只需要能看资产列表与上图结果，不给删除。
+--
+-- 用 INSERT 而不是 UPDATE：sys_role_menu 只有 (role_id, menu_id) 两列，
+-- 没有 permission scope 之类的字段可改——授权关系就是"有没有这一行"。
+-- 第一版脚本写成 UPDATE ... SET perm_scope，在真实库上直接报
+-- 1054 Unknown column 'rm.perm_scope'，属于联调阶段发现的迁移缺陷。
+INSERT INTO sys_role_menu (role_id, menu_id)
+SELECT r.role_id, m.menu_id
+FROM sys_role r
+JOIN sys_menu m ON m.perms = 'gis:asset:list'
+WHERE r.role_key = 'gis_viewer'
+  AND NOT EXISTS (
+    SELECT 1 FROM sys_role_menu rm
+    WHERE rm.role_id = r.role_id AND rm.menu_id = m.menu_id
+  );
