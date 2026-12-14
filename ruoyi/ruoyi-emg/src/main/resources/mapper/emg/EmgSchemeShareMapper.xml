@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 方案共享映射（emg.emg_scheme_share）：E706/E707。 -->
+<mapper namespace="com.ruoyi.emg.mapper.EmgSchemeShareMapper">
+
+    <resultMap id="EmgSchemeShareResult" type="com.ruoyi.emg.domain.entity.EmgSchemeShare">
+        <id     property="shareId"    column="share_id"/>
+        <result property="schemeId"   column="scheme_id"/>
+        <result property="versionId"  column="version_id"/>
+        <result property="targetType" column="target_type"/>
+        <result property="targetId"   column="target_id"/>
+        <result property="perm"       column="perm"/>
+        <result property="sharedBy"   column="shared_by"/>
+        <result property="shareTime"  column="share_time"/>
+        <result property="expireAt"   column="expire_at"/>
+        <result property="revoked"    column="revoked"/>
+        <result property="revokeTime" column="revoke_time"/>
+    </resultMap>
+
+    <sql id="shareColumns">
+        share_id, scheme_id, version_id, target_type, target_id, perm, shared_by, share_time,
+        expire_at, revoked, revoke_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="shareId" keyColumn="share_id">
+        INSERT INTO emg.emg_scheme_share (scheme_id, version_id, target_type, target_id, perm,
+                                          shared_by, share_time, expire_at, revoked)
+        VALUES (#{schemeId}, #{versionId}, #{targetType}, #{targetId}, #{perm}, #{sharedBy},
+                now(), #{expireAt}, false)
+    </insert>
+
+    <select id="selectById" resultMap="EmgSchemeShareResult">
+        SELECT <include refid="shareColumns"/> FROM emg.emg_scheme_share WHERE share_id = #{shareId}
+    </select>
+
+    <select id="selectByScheme" resultMap="EmgSchemeShareResult">
+        SELECT <include refid="shareColumns"/> FROM emg.emg_scheme_share
+        WHERE scheme_id = #{schemeId}
+        ORDER BY share_time DESC, share_id DESC
+    </select>
+
+    <select id="selectActive" resultMap="EmgSchemeShareResult">
+        SELECT <include refid="shareColumns"/> FROM emg.emg_scheme_share
+        WHERE scheme_id = #{schemeId} AND version_id = #{versionId}
+          AND target_type = #{targetType} AND target_id = #{targetId} AND revoked = false
+        LIMIT 1
+    </select>
+
+    <select id="countActiveByScheme" resultType="long">
+        SELECT count(*) FROM emg.emg_scheme_share
+        WHERE scheme_id = #{schemeId} AND revoked = false
+          AND (expire_at IS NULL OR expire_at &gt; now())
+    </select>
+
+    <update id="revoke">
+        UPDATE emg.emg_scheme_share SET revoked = true, revoke_time = #{revokeTime}
+        WHERE share_id = #{shareId} AND revoked = false
+    </update>
+
+    <update id="refresh">
+        UPDATE emg.emg_scheme_share
+        SET share_time = #{shareTime}, expire_at = #{expireAt}, shared_by = #{sharedBy}
+        WHERE share_id = #{shareId} AND revoked = false
+    </update>
+</mapper>

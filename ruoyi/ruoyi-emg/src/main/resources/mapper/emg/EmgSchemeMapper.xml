@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  方案映射（emg.emg_scheme）：E701、E705、E708、E709、E711。
+
+  检索 SQL 的条件块由服务层先校验「至少一个条件」再调用：本 XML 的
+  selectPage/countPage 在没有任何过滤条件时会被限制为「仅看本人或共享可见」，
+  这样即使服务层校验被绕过，也不会执行无条件全表扫描（§6.8 硬要求）。
+-->
+<mapper namespace="com.ruoyi.emg.mapper.EmgSchemeMapper">
+
+    <resultMap id="EmgSchemeResult" type="com.ruoyi.emg.domain.entity.EmgScheme">
+        <id     property="schemeId"          column="scheme_id"/>
+        <result property="schemeNo"          column="scheme_no"/>
+        <result property="schemeName"        column="scheme_name"/>
+        <result property="eventType"         column="event_type"/>
+        <result property="eventRef"          column="event_ref"/>
+        <result property="regionCode"        column="region_code"/>
+        <result property="description"       column="description"/>
+        <result property="roomId"            column="room_id"/>
+        <result property="status"            column="status"/>
+        <result property="currentVersion"    column="current_version"/>
+        <result property="publisherId"       column="publisher_id"/>
+        <result property="publishTime"       column="publish_time"/>
+        <result property="createdBy"         column="created_by"/>
+        <result property="createTime"        column="create_time"/>
+        <result property="updateTime"        column="update_time"/>
+        <result property="deleted"           column="deleted"/>
+        <result property="materializeStatus" column="materialize_status"/>
+        <result property="materializeLayerId" column="materialize_layer_id"/>
+        <result property="materializeTime"   column="materialize_time"/>
+        <result property="materializeNote"   column="materialize_note"/>
+    </resultMap>
+
+    <sql id="schemeColumns">
+        scheme_id, scheme_no, scheme_name, event_type, event_ref, region_code, description, room_id,
+        status, current_version, publisher_id, publish_time, created_by, create_time, update_time,
+        deleted, materialize_status, materialize_layer_id, materialize_time, materialize_note
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="schemeId" keyColumn="scheme_id">
+        INSERT INTO emg.emg_scheme (scheme_no, scheme_name, event_type, event_ref, region_code,
+                                    description, room_id, status, current_version, created_by, create_time)
+        VALUES (#{schemeNo}, #{schemeName}, #{eventType}, #{eventRef}, #{regionCode}, #{description},
+                #{roomId}, #{status}, #{currentVersion}, #{createdBy}, now())
+    </insert>
+
+    <select id="selectById" resultMap="EmgSchemeResult">
+        SELECT <include refid="schemeColumns"/> FROM emg.emg_scheme
+        WHERE scheme_id = #{schemeId} AND deleted = false
+    </select>
+
+    <select id="selectByRoomAndName" resultMap="EmgSchemeResult">
+        SELECT <include refid="schemeColumns"/> FROM emg.emg_scheme
+        WHERE room_id = #{roomId} AND scheme_name = #{schemeName} AND created_by = #{createdBy}
+          AND deleted = false
+        ORDER BY scheme_id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectLatestByRoom" resultMap="EmgSchemeResult">
+        SELECT <include refid="schemeColumns"/> FROM emg.emg_scheme
+        WHERE room_id = #{roomId} AND deleted = false
+        ORDER BY scheme_id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectMaxSchemeNoByPrefix" resultType="string">
+        SELECT max(scheme_no) FROM emg.emg_scheme WHERE scheme_no LIKE #{prefix} || '%'
+    </select>
+
+    <update id="updateSelective">
+        UPDATE emg.emg_scheme
+        <set>
+            <if test="schemeName != null">scheme_name = #{schemeName},</if>
+            <if test="eventType != null">event_type = #{eventType},</if>
+            <if test="eventRef != null">event_ref = #{eventRef},</if>
+            <if test="regionCode != null">region_code = #{regionCode},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="currentVersion != null">current_version = #{currentVersion},</if>
+            update_time = now()
+        </set>
+        WHERE scheme_id = #{schemeId} AND deleted = false
+    </update>
+
+    <update id="updatePublish">
+        UPDATE emg.emg_scheme
+        SET publisher_id = #{publisherId}, publish_time = #{publishTime}, status = #{status},
+            update_time = now()
+        WHERE scheme_id = #{schemeId} AND deleted = false
+    </update>
+
+    <update id="updateStatus">
+        UPDATE emg.emg_scheme SET status = #{status}, update_time = #{updateTime}
+        WHERE scheme_id = #{schemeId} AND deleted = false
+    </update>
+
+    <update id="updateMaterialize">
+        UPDATE emg.emg_scheme
+        SET materialize_status = #{status}, materialize_layer_id = #{layerId},
+            materialize_note = #{note}, materialize_time = #{updateTime}, update_time = now()
+        WHERE scheme_id = #{schemeId} AND deleted = false
+    </update>
+
+    <update id="markDeleted">
+        UPDATE emg.emg_scheme SET deleted = true, update_time = #{updateTime}
+        WHERE scheme_id = #{schemeId} AND deleted = false
+    </update>
+
+    <!--
+      可见性：创建人本人、被共享给本人/本次部门的方案、以及来源房间的成员（房间成员天然可看）。
+      共享有效 = revoked=false 且未到期；到期即视同不存在（业务方案 §5.6）。
+      mineOnly 为真时只保留创建人条件，用于「显式声明仅看本人」的检索。
+    -->
+    <sql id="visibilityPredicate">
+        AND (
+            s.created_by = #{viewerId}
+            <if test="!mineOnly">
+                OR EXISTS (SELECT 1 FROM emg.emg_scheme_share sh
+                           WHERE sh.scheme_id = s.scheme_id AND sh.revoked = false
+                             AND (sh.expire_at IS NULL OR sh.expire_at &gt; now())
+                             AND ((sh.target_type = 'USER' AND sh.target_id = #{viewerId})
+                               <if test="viewerDeptId != null">
+                                  OR (sh.target_type = 'DEPT' AND sh.target_id = #{viewerDeptId})
+                               </if>))
+                OR EXISTS (SELECT 1 FROM emg.emg_room_member m
+                           WHERE m.room_id = s.room_id AND m.user_id = #{viewerId} AND m.status = 'ACTIVE')
+            </if>
+        )
+    </sql>
+
+    <!--
+      名称最小长度 2 字由服务层校验（业务方案 §6.8「名称检索走前置模糊匹配并限制最小长度 2 字」），
+      这里写前缀匹配而不是 '%...%'：前者能走 idx_emg_scheme_name，后者必然全表扫描。
+    -->
+    <sql id="conditionPredicate">
+        <if test="schemeName != null and schemeName != ''">
+            AND s.scheme_name LIKE #{schemeName} || '%'
+        </if>
+        <if test="eventType != null and eventType != ''">AND s.event_type = #{eventType}</if>
+        <if test="regionCode != null and regionCode != ''">
+            AND s.region_code LIKE #{regionCode} || '%'
+        </if>
+        <if test="statuses != null and statuses.size() > 0">
+            AND s.status IN
+            <foreach collection="statuses" item="st" open="(" separator="," close=")">#{st}</foreach>
+        </if>
+        <if test="beginTime != null">AND s.create_time &gt;= #{beginTime}</if>
+        <if test="endTime != null">AND s.create_time &lt;= #{endTime}</if>
+        <if test="createdBy != null">AND s.created_by = #{createdBy}</if>
+    </sql>
+
+    <select id="selectPage" resultMap="EmgSchemeResult">
+        SELECT <include refid="schemeColumns"/>
+        FROM emg.emg_scheme s
+        WHERE s.deleted = false
+        <include refid="visibilityPredicate"/>
+        <include refid="conditionPredicate"/>
+        ORDER BY s.create_time DESC, s.scheme_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT count(*)
+        FROM emg.emg_scheme s
+        WHERE s.deleted = false
+        <include refid="visibilityPredicate"/>
+        <include refid="conditionPredicate"/>
+    </select>
+</mapper>

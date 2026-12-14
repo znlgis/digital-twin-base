@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 方案版本映射（emg.emg_scheme_version）：E702/E703/E704/E705/E712。 -->
+<mapper namespace="com.ruoyi.emg.mapper.EmgSchemeVersionMapper">
+
+    <resultMap id="EmgSchemeVersionResult" type="com.ruoyi.emg.domain.entity.EmgSchemeVersion">
+        <id     property="versionId"      column="version_id"/>
+        <result property="schemeId"       column="scheme_id"/>
+        <result property="versionNo"      column="version_no"/>
+        <result property="snapshotPath"   column="snapshot_path"/>
+        <result property="snapshotSize"   column="snapshot_size"/>
+        <result property="checksum"       column="checksum"/>
+        <result property="snapshotData"   column="snapshot_data"/>
+        <result property="snapshotSeq"    column="snapshot_seq"/>
+        <result property="plotCount"      column="plot_count"/>
+        <result property="actionCount"    column="action_count"/>
+        <result property="changeNote"     column="change_note"/>
+        <result property="createdBy"      column="created_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="isPublished"    column="is_published"/>
+        <result property="snapshotStatus" column="snapshot_status"/>
+    </resultMap>
+
+    <!-- 列表不取 snapshot_data：一页 20 个版本各带 MB 级正文会把响应放大一个数量级。 -->
+    <sql id="versionSummaryColumns">
+        version_id, scheme_id, version_no, snapshot_path, snapshot_size, checksum, snapshot_seq,
+        plot_count, action_count, change_note, created_by, create_time, is_published, snapshot_status
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="versionId" keyColumn="version_id">
+        INSERT INTO emg.emg_scheme_version (scheme_id, version_no, snapshot_path, snapshot_size, checksum,
+                                            snapshot_data, snapshot_seq, plot_count, action_count,
+                                            change_note, created_by, create_time, is_published, snapshot_status)
+        VALUES (#{schemeId}, #{versionNo}, #{snapshotPath}, #{snapshotSize}, #{checksum},
+                CAST(#{snapshotData} AS jsonb), #{snapshotSeq}, #{plotCount}, #{actionCount},
+                #{changeNote}, #{createdBy}, now(), #{isPublished}, #{snapshotStatus})
+    </insert>
+
+    <select id="selectById" resultMap="EmgSchemeVersionResult">
+        SELECT <include refid="versionSummaryColumns"/>, snapshot_data::text AS snapshot_data
+        FROM emg.emg_scheme_version WHERE version_id = #{versionId}
+    </select>
+
+    <select id="selectBySchemeAndNo" resultMap="EmgSchemeVersionResult">
+        SELECT <include refid="versionSummaryColumns"/>, snapshot_data::text AS snapshot_data
+        FROM emg.emg_scheme_version
+        WHERE scheme_id = #{schemeId} AND version_no = #{versionNo}
+    </select>
+
+    <select id="selectListByScheme" resultMap="EmgSchemeVersionResult">
+        SELECT <include refid="versionSummaryColumns"/>
+        FROM emg.emg_scheme_version
+        WHERE scheme_id = #{schemeId}
+        ORDER BY version_no DESC
+    </select>
+
+    <select id="selectMaxVersionNo" resultType="int">
+        SELECT coalesce(max(version_no), 0) FROM emg.emg_scheme_version WHERE scheme_id = #{schemeId}
+    </select>
+
+    <!--
+      首帧快照：优先取 snapshot_seq 不晚于 fromSeq 的最近版本；
+      snapshot_seq 为空的历史版本（早期归档）用版本号兜底——否则一个没有 seq 的版本
+      会让从中间开始的回放永远拿到空图底图（EmgReplayBaseProvider 的 fromSeq 语义）。
+    -->
+    <select id="selectSnapshotForReplay" resultMap="EmgSchemeVersionResult">
+        SELECT <include refid="versionSummaryColumns"/>, snapshot_data::text AS snapshot_data
+        FROM emg.emg_scheme_version
+        WHERE scheme_id = #{schemeId} AND snapshot_status IS NOT NULL
+          AND (snapshot_seq IS NULL OR snapshot_seq &lt;= #{fromSeq})
+        ORDER BY (snapshot_seq IS NULL) ASC, snapshot_seq DESC, version_no DESC
+        LIMIT 1
+    </select>
+
+    <update id="updateSnapshotFile">
+        UPDATE emg.emg_scheme_version
+        SET snapshot_path = coalesce(#{snapshotPath}, snapshot_path),
+            snapshot_size = coalesce(#{snapshotSize}, snapshot_size),
+            snapshot_status = #{snapshotStatus}
+        WHERE version_id = #{versionId}
+    </update>
+
+    <update id="markPublished">
+        UPDATE emg.emg_scheme_version SET is_published = true
+        WHERE scheme_id = #{schemeId} AND version_no = #{versionNo}
+    </update>
+
+    <select id="countByScheme" resultType="long">
+        SELECT count(*) FROM emg.emg_scheme_version WHERE scheme_id = #{schemeId}
+    </select>
+</mapper>

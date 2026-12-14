@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  图标映射（emg.emg_icon）。
+
+  svg_text 是 text 大字段，列表与检索一律不取（v_emg_icon_summary 同口径）；
+  只有 E508 文件流与 E310 卡片内联渲染需要源码，单行查询时再取。
+-->
+<mapper namespace="com.ruoyi.emg.mapper.EmgIconMapper">
+
+    <resultMap id="EmgIconResult" type="com.ruoyi.emg.domain.entity.EmgIcon">
+        <id     property="iconId"     column="icon_id"/>
+        <result property="categoryId" column="category_id"/>
+        <result property="iconName"   column="icon_name"/>
+        <result property="iconCode"   column="icon_code"/>
+        <result property="assetId"    column="asset_id"/>
+        <result property="svgText"    column="svg_text"/>
+        <result property="mimeType"   column="mime_type"/>
+        <result property="width"      column="width"/>
+        <result property="height"     column="height"/>
+        <result property="keywords"   column="keywords"/>
+        <result property="scope"      column="scope"/>
+        <result property="status"     column="status"/>
+        <result property="ownerId"    column="owner_id"/>
+        <result property="useCount"   column="use_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="deleted"    column="deleted"/>
+    </resultMap>
+
+    <sql id="iconColumns">
+        icon_id, category_id, icon_name, icon_code, asset_id, mime_type, width, height, keywords,
+        scope, status, owner_id, use_count, create_time, update_time, deleted
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="iconId" keyColumn="icon_id">
+        INSERT INTO emg.emg_icon (category_id, icon_name, icon_code, asset_id, svg_text, mime_type,
+                                  width, height, keywords, scope, status, owner_id, use_count, create_time)
+        VALUES (#{categoryId}, #{iconName}, #{iconCode}, #{assetId}, #{svgText}, #{mimeType},
+                #{width}, #{height}, #{keywords}, #{scope}, #{status}, #{ownerId}, 0, now())
+    </insert>
+
+    <update id="updateSelective">
+        UPDATE emg.emg_icon
+        <set>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="iconName != null">icon_name = #{iconName},</if>
+            <if test="iconCode != null">icon_code = #{iconCode},</if>
+            <if test="keywords != null">keywords = #{keywords},</if>
+            <if test="width != null">width = #{width},</if>
+            <if test="height != null">height = #{height},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = now()
+        </set>
+        WHERE icon_id = #{iconId} AND deleted = false
+    </update>
+
+    <select id="selectById" resultMap="EmgIconResult">
+        SELECT <include refid="iconColumns"/>, svg_text
+        FROM emg.emg_icon
+        WHERE icon_id = #{iconId} AND deleted = false
+    </select>
+
+    <select id="selectByCode" resultMap="EmgIconResult">
+        SELECT <include refid="iconColumns"/>
+        FROM emg.emg_icon
+        WHERE icon_code = #{iconCode} AND deleted = false
+    </select>
+
+    <!--
+      可见性：系统图标全员可见；个人图标仅属主可见。
+      本表没有 dept_id 列，所以「仅上传者与其部门可见」里的部门共用不了，
+      取更严格的「仅属主」（详见 EmgIconServiceImpl 类注释）。
+    -->
+    <sql id="visiblePredicate">
+        AND (i.scope = 'SYSTEM' OR i.owner_id = #{viewerId})
+    </sql>
+
+    <select id="selectPage" resultMap="EmgIconResult">
+        SELECT <include refid="iconColumns"/>
+        FROM emg.emg_icon i
+        WHERE i.deleted = false
+        <include refid="visiblePredicate"/>
+        <if test="categoryId != null">AND i.category_id = #{categoryId}</if>
+        <if test="status != null and status != ''">AND i.status = #{status}</if>
+        <if test="keyword != null and keyword != ''">
+            AND (i.icon_name LIKE '%' || #{keyword} || '%'
+                 OR i.icon_code = #{keyword}
+                 OR i.keywords LIKE '%' || #{keyword} || '%')
+        </if>
+        ORDER BY i.use_count DESC, i.icon_id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT count(*)
+        FROM emg.emg_icon i
+        WHERE i.deleted = false
+        <include refid="visiblePredicate"/>
+        <if test="categoryId != null">AND i.category_id = #{categoryId}</if>
+        <if test="status != null and status != ''">AND i.status = #{status}</if>
+        <if test="keyword != null and keyword != ''">
+            AND (i.icon_name LIKE '%' || #{keyword} || '%'
+                 OR i.icon_code = #{keyword}
+                 OR i.keywords LIKE '%' || #{keyword} || '%')
+        </if>
+    </select>
+
+    <!-- 引用保护：不过滤 emg_plot.deleted。已删除图形的历史留痕仍带 icon_id，
+         若允许删除图标，回放时那批图形会失去图标引用（§5.8「被图形引用的图标不可删除」）。 -->
+    <select id="countReferencedByPlot" resultType="long">
+        SELECT count(*) FROM emg.emg_plot WHERE icon_id = #{iconId}
+    </select>
+
+    <select id="countSameName" resultType="long">
+        SELECT count(*) FROM emg.emg_icon
+        WHERE category_id = #{categoryId} AND icon_name = #{iconName} AND deleted = false
+        <if test="excludeId != null">AND icon_id != #{excludeId}</if>
+    </select>
+
+    <update id="increaseUseCount">
+        UPDATE emg.emg_icon SET use_count = use_count + 1 WHERE icon_id = #{iconId} AND deleted = false
+    </update>
+
+    <update id="updateStatus">
+        UPDATE emg.emg_icon SET status = #{status}, update_time = now()
+        WHERE icon_id = #{iconId} AND deleted = false
+    </update>
+
+    <update id="markDeleted">
+        UPDATE emg.emg_icon SET deleted = true, update_time = now() WHERE icon_id = #{iconId} AND deleted = false
+    </update>
+</mapper>

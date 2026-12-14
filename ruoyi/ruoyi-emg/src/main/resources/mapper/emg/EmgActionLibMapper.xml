@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 动作库映射（emg.emg_action_lib）：E401—E404。 -->
+<mapper namespace="com.ruoyi.emg.mapper.EmgActionLibMapper">
+
+    <resultMap id="EmgActionLibResult" type="com.ruoyi.emg.domain.entity.EmgActionLib">
+        <id     property="actionId"     column="action_id"/>
+        <result property="actionName"   column="action_name"/>
+        <result property="actionType"   column="action_type"/>
+        <result property="paramsDefault" column="params_default"/>
+        <result property="category"     column="category"/>
+        <result property="builtin"      column="builtin"/>
+        <result property="ownerId"      column="owner_id"/>
+        <result property="status"       column="status"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateTime"   column="update_time"/>
+    </resultMap>
+
+    <sql id="actionColumns">
+        action_id, action_name, action_type, params_default::text AS params_default, category,
+        builtin, owner_id, status, create_time, update_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="actionId" keyColumn="action_id">
+        INSERT INTO emg.emg_action_lib (action_name, action_type, params_default, category, builtin,
+                                        owner_id, status, create_time)
+        VALUES (#{actionName}, #{actionType}, CAST(#{paramsDefault} AS jsonb), #{category}, #{builtin},
+                #{ownerId}, #{status}, now())
+    </insert>
+
+    <update id="updateSelective">
+        UPDATE emg.emg_action_lib
+        <set>
+            <if test="actionName != null">action_name = #{actionName},</if>
+            <if test="actionType != null">action_type = #{actionType},</if>
+            <if test="paramsDefault != null">params_default = CAST(#{paramsDefault} AS jsonb),</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = now()
+        </set>
+        WHERE action_id = #{actionId}
+    </update>
+
+    <select id="selectById" resultMap="EmgActionLibResult">
+        SELECT <include refid="actionColumns"/> FROM emg.emg_action_lib WHERE action_id = #{actionId}
+    </select>
+
+    <select id="selectPage" resultMap="EmgActionLibResult">
+        SELECT <include refid="actionColumns"/>
+        FROM emg.emg_action_lib
+        <where>
+            <if test="actionType != null and actionType != ''">AND action_type = #{actionType}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (action_name LIKE '%' || #{keyword} || '%' OR category LIKE '%' || #{keyword} || '%')
+            </if>
+        </where>
+        ORDER BY builtin DESC, action_id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT count(*) FROM emg.emg_action_lib
+        <where>
+            <if test="actionType != null and actionType != ''">AND action_type = #{actionType}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (action_name LIKE '%' || #{keyword} || '%' OR category LIKE '%' || #{keyword} || '%')
+            </if>
+        </where>
+    </select>
+
+    <!-- 含 OFF 绑定：已停用的绑定同样是「被引用过」，物理删除动作会让历史留痕失去语义。 -->
+    <select id="countBound" resultType="long">
+        SELECT count(*) FROM emg.emg_plot_action WHERE action_id = #{actionId}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE emg.emg_action_lib SET status = #{status}, update_time = now() WHERE action_id = #{actionId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM emg.emg_action_lib WHERE action_id = #{actionId}
+    </delete>
+</mapper>

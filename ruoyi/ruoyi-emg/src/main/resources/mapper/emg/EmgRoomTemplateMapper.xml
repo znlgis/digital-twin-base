@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 事件模板映射（emg.emg_room_template）：E601—E604、E609/E610。 -->
+<mapper namespace="com.ruoyi.emg.mapper.EmgRoomTemplateMapper">
+
+    <resultMap id="EmgRoomTemplateResult" type="com.ruoyi.emg.domain.entity.EmgRoomTemplate">
+        <id     property="templateId"     column="template_id"/>
+        <result property="templateName"   column="template_name"/>
+        <result property="eventType"      column="event_type"/>
+        <result property="iconCategoryId" column="icon_category_id"/>
+        <result property="layerSchema"    column="layer_schema"/>
+        <result property="colorScheme"    column="color_scheme"/>
+        <result property="isDefault"      column="is_default"/>
+        <result property="status"         column="status"/>
+        <result property="scope"          column="scope"/>
+        <result property="ownerId"        column="owner_id"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateTime"     column="update_time"/>
+    </resultMap>
+
+    <sql id="tplColumns">
+        template_id, template_name, event_type, icon_category_id, layer_schema::text AS layer_schema,
+        color_scheme::text AS color_scheme, is_default, status, scope, owner_id, create_time, update_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="templateId" keyColumn="template_id">
+        INSERT INTO emg.emg_room_template (template_name, event_type, icon_category_id, layer_schema,
+                                           color_scheme, is_default, status, scope, owner_id, create_time)
+        VALUES (#{templateName}, #{eventType}, #{iconCategoryId}, CAST(#{layerSchema} AS jsonb),
+                CAST(#{colorScheme} AS jsonb), #{isDefault}, #{status}, #{scope}, #{ownerId}, now())
+    </insert>
+
+    <update id="updateSelective">
+        UPDATE emg.emg_room_template
+        <set>
+            <if test="templateName != null">template_name = #{templateName},</if>
+            <if test="eventType != null">event_type = #{eventType},</if>
+            <if test="iconCategoryId != null">icon_category_id = #{iconCategoryId},</if>
+            <if test="layerSchema != null">layer_schema = CAST(#{layerSchema} AS jsonb),</if>
+            <if test="colorScheme != null">color_scheme = CAST(#{colorScheme} AS jsonb),</if>
+            <if test="isDefault != null">is_default = #{isDefault},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = now()
+        </set>
+        WHERE template_id = #{templateId}
+    </update>
+
+    <select id="selectById" resultMap="EmgRoomTemplateResult">
+        SELECT <include refid="tplColumns"/> FROM emg.emg_room_template WHERE template_id = #{templateId}
+    </select>
+
+    <select id="selectDefaultByEventType" resultMap="EmgRoomTemplateResult">
+        SELECT <include refid="tplColumns"/>
+        FROM emg.emg_room_template
+        WHERE event_type = #{eventType} AND is_default = true AND status = 'ON'
+        LIMIT 1
+    </select>
+
+    <sql id="visiblePredicate">
+        AND (t.scope = 'SYSTEM' OR t.owner_id = #{viewerId})
+    </sql>
+
+    <select id="selectPage" resultMap="EmgRoomTemplateResult">
+        SELECT <include refid="tplColumns"/>
+        FROM emg.emg_room_template t
+        WHERE 1 = 1
+        <include refid="visiblePredicate"/>
+        <if test="eventType != null and eventType != ''">AND t.event_type = #{eventType}</if>
+        <if test="keyword != null and keyword != ''">AND t.template_name LIKE '%' || #{keyword} || '%'</if>
+        ORDER BY t.is_default DESC, t.event_type, t.template_id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT count(*) FROM emg.emg_room_template t
+        WHERE 1 = 1
+        <include refid="visiblePredicate"/>
+        <if test="eventType != null and eventType != ''">AND t.event_type = #{eventType}</if>
+        <if test="keyword != null and keyword != ''">AND t.template_name LIKE '%' || #{keyword} || '%'</if>
+    </select>
+
+    <update id="clearDefault">
+        UPDATE emg.emg_room_template
+        SET is_default = false, update_time = now()
+        WHERE event_type = #{eventType} AND is_default = true
+        <if test="excludeId != null">AND template_id != #{excludeId}</if>
+    </update>
+
+    <select id="countReferencedByRoom" resultType="long">
+        SELECT count(*) FROM emg.emg_room WHERE template_id = #{templateId} AND deleted = false
+    </select>
+
+    <update id="updateStatus">
+        UPDATE emg.emg_room_template SET status = #{status}, update_time = now()
+        WHERE template_id = #{templateId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM emg.emg_room_template WHERE template_id = #{templateId}
+    </delete>
+</mapper>

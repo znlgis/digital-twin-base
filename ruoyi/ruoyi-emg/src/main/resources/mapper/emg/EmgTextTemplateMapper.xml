@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 文本模板映射（emg.emg_text_template）：E605/E606。 -->
+<mapper namespace="com.ruoyi.emg.mapper.EmgTextTemplateMapper">
+
+    <resultMap id="EmgTextTemplateResult" type="com.ruoyi.emg.domain.entity.EmgTextTemplate">
+        <id     property="textTplId"    column="text_tpl_id"/>
+        <result property="tplName"      column="tpl_name"/>
+        <result property="textType"     column="text_type"/>
+        <result property="fontFamily"   column="font_family"/>
+        <result property="fontSize"     column="font_size"/>
+        <result property="fontColor"    column="font_color"/>
+        <result property="borderStyle"  column="border_style"/>
+        <result property="bgColor"      column="bg_color"/>
+        <result property="bgAlpha"      column="bg_alpha"/>
+        <result property="align"        column="align"/>
+        <result property="scope"        column="scope"/>
+        <result property="ownerId"      column="owner_id"/>
+        <result property="status"       column="status"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateTime"   column="update_time"/>
+    </resultMap>
+
+    <sql id="tplColumns">
+        text_tpl_id, tpl_name, text_type, font_family, font_size, font_color, border_style,
+        bg_color, bg_alpha, align, scope, owner_id, status, create_time, update_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="textTplId" keyColumn="text_tpl_id">
+        INSERT INTO emg.emg_text_template (tpl_name, text_type, font_family, font_size, font_color,
+                                           border_style, bg_color, bg_alpha, align, scope, owner_id,
+                                           status, create_time)
+        VALUES (#{tplName}, #{textType}, #{fontFamily}, #{fontSize}, #{fontColor}, #{borderStyle},
+                #{bgColor}, #{bgAlpha}, #{align}, #{scope}, #{ownerId}, #{status}, now())
+    </insert>
+
+    <update id="updateSelective">
+        UPDATE emg.emg_text_template
+        <set>
+            <if test="tplName != null">tpl_name = #{tplName},</if>
+            <if test="textType != null">text_type = #{textType},</if>
+            <if test="fontFamily != null">font_family = #{fontFamily},</if>
+            <if test="fontSize != null">font_size = #{fontSize},</if>
+            <if test="fontColor != null">font_color = #{fontColor},</if>
+            <if test="borderStyle != null">border_style = #{borderStyle},</if>
+            <if test="bgColor != null">bg_color = #{bgColor},</if>
+            <if test="bgAlpha != null">bg_alpha = #{bgAlpha},</if>
+            <if test="align != null">align = #{align},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = now()
+        </set>
+        WHERE text_tpl_id = #{textTplId}
+    </update>
+
+    <select id="selectById" resultMap="EmgTextTemplateResult">
+        SELECT <include refid="tplColumns"/> FROM emg.emg_text_template WHERE text_tpl_id = #{textTplId}
+    </select>
+
+    <sql id="visiblePredicate">
+        AND (t.scope = 'SYSTEM' OR t.owner_id = #{viewerId})
+    </sql>
+
+    <select id="selectPage" resultMap="EmgTextTemplateResult">
+        SELECT <include refid="tplColumns"/>
+        FROM emg.emg_text_template t
+        WHERE 1 = 1
+        <include refid="visiblePredicate"/>
+        <if test="textType != null and textType != ''">AND t.text_type = #{textType}</if>
+        <if test="keyword != null and keyword != ''">AND t.tpl_name LIKE '%' || #{keyword} || '%'</if>
+        ORDER BY t.scope, t.text_type, t.text_tpl_id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT count(*) FROM emg.emg_text_template t
+        WHERE 1 = 1
+        <include refid="visiblePredicate"/>
+        <if test="textType != null and textType != ''">AND t.text_type = #{textType}</if>
+        <if test="keyword != null and keyword != ''">AND t.tpl_name LIKE '%' || #{keyword} || '%'</if>
+    </select>
+
+    <select id="countReferencedByPlot" resultType="long">
+        SELECT count(*) FROM emg.emg_plot WHERE text_id = #{textTplId}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE emg.emg_text_template SET status = #{status}, update_time = now()
+        WHERE text_tpl_id = #{textTplId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM emg.emg_text_template WHERE text_tpl_id = #{textTplId}
+    </delete>
+</mapper>
