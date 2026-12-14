@@ -1,0 +1,27 @@
+{
+  "id": "emg-plot-timeline",
+  "name": "留痕时间轴",
+  "version": "1.0.0",
+  "description": "时间轴、回放、定位高亮（F7-03/F7-10）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "style": "dist/style.css",
+  "hostApi": 1,
+  "slots": [
+    "panel"
+  ],
+  "api": [
+    "E802",
+    "E804"
+  ],
+  "permissions": [
+    "emg:log:list",
+    "emg:log:replay"
+  ],
+  "entry": "dist/index.js",
+  "engines": [
+    "maplibre",
+    "cesium"
+  ]
+}

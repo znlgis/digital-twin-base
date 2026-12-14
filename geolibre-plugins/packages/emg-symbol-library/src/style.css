@@ -1,0 +1,9 @@
+.glp-symbol-library { display: flex; flex-direction: column; gap: 6px; padding: 8px; font-size: 12px; }
+.glp-symbol-library__cats { display: flex; gap: 4px; flex-wrap: wrap; }
+.glp-symbol-library__cat { padding: 3px 8px; border-radius: 999px; background: #eef2f6; cursor: pointer; }
+.glp-symbol-library__cat.glp-is-active { background: #1b6eff; color: #fff; }
+.glp-symbol-library__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; max-height: 320px; overflow-y: auto; }
+.glp-symbol-library__cell { border: 1px solid #ebeef5; border-radius: 4px; padding: 4px; text-align: center; cursor: grab; }
+.glp-symbol-library__cell img { width: 40px; height: 40px; object-fit: contain; display: block; margin: 0 auto; }
+.glp-symbol-library__name { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glp-symbol-library__hint { color: #909399; }

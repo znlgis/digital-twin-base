@@ -1,0 +1,15 @@
+{
+  "name": "emg-symbol-library",
+  "private": true,
+  "version": "1.0.0",
+  "description": "图标库浏览、搜索、拖放（F7-11/F7-15）",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "8.0.0",
+    "typescript": "5.9.3"
+  }
+}

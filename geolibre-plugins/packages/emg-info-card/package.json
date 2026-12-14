@@ -1,0 +1,15 @@
+{
+  "name": "emg-info-card",
+  "private": true,
+  "version": "1.0.0",
+  "description": "信息卡片渲染与字段跳转（F7-14）",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "8.0.0",
+    "typescript": "5.9.3"
+  }
+}

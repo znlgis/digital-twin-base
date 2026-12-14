@@ -1,0 +1,27 @@
+{
+  "id": "emg-symbol-library",
+  "name": "图标库",
+  "version": "1.0.0",
+  "description": "图标库浏览、搜索、拖放（F7-11/F7-15）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "style": "dist/style.css",
+  "hostApi": 1,
+  "slots": [
+    "panel"
+  ],
+  "api": [
+    "E501",
+    "E502",
+    "E506"
+  ],
+  "permissions": [
+    "emg:icon:list"
+  ],
+  "entry": "dist/index.js",
+  "engines": [
+    "maplibre",
+    "cesium"
+  ]
+}

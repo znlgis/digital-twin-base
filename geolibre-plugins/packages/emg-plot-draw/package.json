@@ -1,0 +1,15 @@
+{
+  "name": "emg-plot-draw",
+  "private": true,
+  "version": "1.0.0",
+  "description": "图标、文本、动作绘制（F7-15/F7-16）",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "8.0.0",
+    "typescript": "5.9.3"
+  }
+}

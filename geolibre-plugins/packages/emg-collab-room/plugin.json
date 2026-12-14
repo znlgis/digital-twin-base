@@ -1,0 +1,29 @@
+{
+  "id": "emg-collab-room",
+  "name": "协同房间",
+  "version": "1.0.0",
+  "description": "在线成员、邀请、申请加入（F7-01/F7-02）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "style": "dist/style.css",
+  "hostApi": 1,
+  "slots": [
+    "panel",
+    "toolbar"
+  ],
+  "api": [
+    "E201",
+    "E206",
+    "E105"
+  ],
+  "permissions": [
+    "emg:member:list",
+    "emg:room:query"
+  ],
+  "entry": "dist/index.js",
+  "engines": [
+    "maplibre",
+    "cesium"
+  ]
+}

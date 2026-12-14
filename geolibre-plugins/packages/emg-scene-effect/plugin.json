@@ -1,0 +1,27 @@
+{
+  "id": "emg-scene-effect",
+  "name": "场景特效",
+  "version": "1.0.0",
+  "description": "闪烁、放大、旋转、路径特效（F7-16）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "style": "dist/style.css",
+  "hostApi": 1,
+  "slots": [
+    "panel"
+  ],
+  "api": [
+    "E405",
+    "E406"
+  ],
+  "permissions": [
+    "emg:action:add",
+    "emg:action:remove"
+  ],
+  "entry": "dist/index.js",
+  "engines": [
+    "maplibre",
+    "cesium"
+  ]
+}

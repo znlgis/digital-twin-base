@@ -1,0 +1,7 @@
+.glp-plot-draw { display: flex; flex-direction: column; gap: 8px; padding: 8px; font-size: 12px; }
+.glp-plot-draw__hint { color: #909399; }
+.glp-plot-draw__row { display: flex; gap: 6px; flex-wrap: wrap; }
+.glp-plot-draw__btn { padding: 4px 10px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; cursor: pointer; }
+.glp-plot-draw__btn.glp-is-active { background: #1b6eff; border-color: #1b6eff; color: #fff; }
+.glp-plot-draw__btn--primary { background: #1b6eff; border-color: #1b6eff; color: #fff; }
+.glp-plot-draw__error { color: #f56c6c; }

@@ -1,0 +1,30 @@
+{
+  "id": "emg-plot-draw",
+  "name": "标绘绘制",
+  "version": "1.0.0",
+  "description": "图标、文本、动作绘制（F7-15/F7-16）",
+  "author": "项目实施组",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "style": "dist/style.css",
+  "hostApi": 1,
+  "slots": [
+    "toolbar",
+    "panel"
+  ],
+  "api": [
+    "E302",
+    "E303",
+    "E405"
+  ],
+  "permissions": [
+    "emg:plot:add",
+    "emg:plot:edit",
+    "emg:action:add"
+  ],
+  "entry": "dist/index.js",
+  "engines": [
+    "maplibre",
+    "cesium"
+  ]
+}

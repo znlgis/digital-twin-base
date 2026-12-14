@@ -1,0 +1,5 @@
+.glp-scene-effect { display: flex; flex-direction: column; gap: 6px; padding: 8px; font-size: 12px; }
+.glp-scene-effect__row { display: flex; align-items: center; gap: 8px; }
+.glp-scene-effect__muted { color: #909399; }
+.glp-scene-effect__btn { padding: 4px 10px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; cursor: pointer; }
+.glp-scene-effect__btn--danger { border-color: #f56c6c; color: #f56c6c; }

@@ -1,0 +1,15 @@
+{
+  "name": "emg-scene-effect",
+  "private": true,
+  "version": "1.0.0",
+  "description": "闪烁、放大、旋转、路径特效（F7-16）",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "8.0.0",
+    "typescript": "5.9.3"
+  }
+}
