@@ -43,7 +43,7 @@ const code = (r) => (r.body && typeof r.body === "object" ? r.body.code : undefi
 const rowsOf = (d) => (Array.isArray(d) ? d : ((d && d.rows) || []));
 
 async function loginAs(username, password, holder) {
-  const r = await call("POST", "/login", { username, password });
+  const r = await call("POST", "/api/login", { username, password });
   holder.token = (r.body && r.body.token) || "";
   return !!holder.token;
 }
