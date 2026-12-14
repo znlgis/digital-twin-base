@@ -128,7 +128,7 @@ public class TransformService {
      * @param target 目标坐标系
      * @return 转换后的新几何
      */
-    Geometry transformGeometry(Geometry geom, int source, int target) {
+    public Geometry transformGeometry(Geometry geom, int source, int target) {
         if (source == target) {
             Geometry copy = geom.copy();
             copy.setSRID(target);
