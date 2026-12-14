@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @DataSource(DataSourceType.SLAVE)
-@RequestMapping("/api/emg/template")
+@RequestMapping("/emg/template")
 public class EmgTemplateController extends BaseController {
 
     private final EmgTemplateService templateService;

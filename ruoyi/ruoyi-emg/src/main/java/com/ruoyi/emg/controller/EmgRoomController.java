@@ -49,7 +49,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @DataSource(DataSourceType.SLAVE)
-@RequestMapping("/api/emg/room")
+@RequestMapping("/emg/room")
 public class EmgRoomController extends BaseController {
 
     private final EmgRoomService roomService;

@@ -50,7 +50,7 @@ import java.util.Map;
  */
 @RestController
 @DataSource(DataSourceType.SLAVE)
-@RequestMapping("/api/emg/icon")
+@RequestMapping("/emg/icon")
 public class EmgIconController extends BaseController {
 
     private final EmgIconService iconService;

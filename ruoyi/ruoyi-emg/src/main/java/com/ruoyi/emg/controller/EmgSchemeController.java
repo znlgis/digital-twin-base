@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @DataSource(DataSourceType.SLAVE)
-@RequestMapping("/api/emg/scheme")
+@RequestMapping("/emg/scheme")
 public class EmgSchemeController extends BaseController {
 
     private final EmgSchemeService schemeService;

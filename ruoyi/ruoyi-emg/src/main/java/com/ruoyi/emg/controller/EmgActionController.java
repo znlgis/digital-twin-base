@@ -37,7 +37,7 @@ import java.util.UUID;
  */
 @RestController
 @DataSource(DataSourceType.SLAVE)
-@RequestMapping("/api/emg")
+@RequestMapping("/emg")
 public class EmgActionController extends BaseController {
 
     private final EmgActionService actionService;

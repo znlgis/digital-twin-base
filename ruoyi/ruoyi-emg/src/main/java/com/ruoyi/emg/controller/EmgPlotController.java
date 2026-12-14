@@ -51,7 +51,7 @@ import java.util.UUID;
  */
 @RestController
 @DataSource(DataSourceType.SLAVE)
-@RequestMapping("/api/emg/plot")
+@RequestMapping("/emg/plot")
 public class EmgPlotController extends BaseController {
 
     private final EmgPlotService plotService;

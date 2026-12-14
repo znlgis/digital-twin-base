@@ -31,7 +31,7 @@ import java.time.OffsetDateTime;
  */
 @RestController
 @DataSource(DataSourceType.SLAVE)
-@RequestMapping("/api/emg/log")
+@RequestMapping("/emg/log")
 public class EmgPlotLogController extends BaseController {
 
     private final EmgPlotLogService logService;
