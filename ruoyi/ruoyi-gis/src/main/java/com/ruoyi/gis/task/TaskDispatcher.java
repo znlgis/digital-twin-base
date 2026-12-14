@@ -186,9 +186,39 @@ public class TaskDispatcher {
             taskMapper.markFailed(taskId, e.getErrorCode().getCode(), e.resolveMessage());
             log.warn("任务 {}（{}）业务失败：{}", taskId, type, e.resolveMessage());
         } catch (Exception e) {
-            taskMapper.markFailed(taskId, GisErrorCode.TASK_EXECUTE_FAILED.getCode(),
+            markFailedSafely(taskId, GisErrorCode.TASK_EXECUTE_FAILED.getCode(),
                     e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             log.error("任务 {}（{}）执行异常", taskId, type, e);
+        } catch (Throwable t) {
+            // 【为什么必须单独抓 Throwable】Error（OutOfMemoryError、NoClassDefFoundError、
+            // StackOverflowError 等）不是 Exception 的子类，上面的 catch 抓不到。
+            // 后果是执行线程直接死亡、任务永远停在 RUNNING：既没有 markFailed，
+            // 也没有任何日志——排查时看到的就是「进度卡在某个百分比、什么线索都没有」。
+            // 联调时 BIM 转换就踩了这个坑：progress 已写到 30，
+            // 之后 gis-task-worker 线程消失、日志空白、任务永远 RUNNING。
+            markFailedSafely(taskId, GisErrorCode.INTERNAL_ERROR.getCode(),
+                    t.getClass().getName() + "：" + (t.getMessage() == null ? "" : t.getMessage()));
+            log.error("任务 {}（{}）执行发生 Error（任务已置 FAILED）", taskId, type, t);
+        }
+    }
+
+    /**
+     * 安全地落失败态：markFailed 自身失败时也要留下日志。
+     *
+     * <p><b>为什么单独抽出来</b>：终态回写写在 catch 块里，一旦它自己抛异常，
+     * 后面的 {@code log.error} 就不会执行——表现为"任务卡住但日志全无"，
+     * 这是最难排查的一类失败（联调时 BIM 任务正是如此）。
+     * 把回写包成"失败也只记日志"，保证异常现场一定能留下痕迹。</p>
+     *
+     * @param taskId    任务 ID
+     * @param errorCode 错误码
+     * @param message   失败原因
+     */
+    private void markFailedSafely(Long taskId, int errorCode, String message) {
+        try {
+            taskMapper.markFailed(taskId, errorCode, message);
+        } catch (RuntimeException e) {
+            log.error("任务 {} 失败态回写失败（任务可能停留在 RUNNING）：{}", taskId, e.getMessage(), e);
         }
     }
 
