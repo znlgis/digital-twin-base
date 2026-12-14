@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "area": "build",
+      "group": "node:offline-guard",
+      "id": "build-001-registry-local",
+      "file": "geolibre-image/deployment/dev.json",
+      "find": "\"registryUrl\": \"/plugin-registry.json\"",
+      "replace": "\"registryUrl\": \"https://plugins.geolibre.app/plugin-registry.json\"",
+      "verify": "node scripts/checks/offline-guard.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:offline-guard",
+      "id": "build-002-dockerfile-clean-html",
+      "file": "geolibre-image/Dockerfile.offline",
+      "find": "RUN rm -rf /usr/share/nginx/html && mkdir -p /usr/share/nginx/html",
+      "replace": "RUN mkdir -p /usr/share/nginx/html",
+      "verify": "node scripts/checks/offline-guard.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:offline-guard",
+      "id": "build-003-dockerfile-copy-dist",
+      "file": "geolibre-image/Dockerfile.offline",
+      "find": "COPY dist-offline/ /usr/share/nginx/html/",
+      "replace": "COPY dist-online/ /usr/share/nginx/html/",
+      "verify": "node scripts/checks/offline-guard.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:offline-guard",
+      "id": "build-004-tileset-root",
+      "file": "deploy/3dtiles/demo_osgb/tileset.json",
+      "find": "  \"root\": {",
+      "replace": "  \"rootNode\": {",
+      "verify": "node scripts/checks/offline-guard.mjs"
+    },
+    {
+      "id": "build-018-offline-patch-default-removed",
+      "area": "build",
+      "group": "node:offline-guard",
+      "legacy": "P5（本机源码树存在时强分支只看已打补丁源码，只能迁移为「补丁条目被删」这一等价回退）",
+      "file": "scripts/patch-geolibre-offline.mjs",
+      "find": "  {\n    id: 'default-basemap',\n    file: 'packages/core/src/types/constants.ts',\n    // 语义判定：只要默认值已经是本地 /basemap/ 路径就算已应用，\n    // 不比对注释文本（注释可随维护调整，不应让幂等检查误报）。\n    appliedWhen: (src) => /export const DEFAULT_BASEMAP = \"\\/basemap\\//.test(src),\n    from: 'export const DEFAULT_BASEMAP = \"https://tiles.openfreemap.org/styles/liberty\";',\n    to: `/**\n * 默认底图：改为部署侧提供的本地 MapLibre 样式（/basemap/style.json）。\n *\n * 【本项目定制】上游默认值 https://tiles.openfreemap.org/styles/liberty 在内网不可达，\n * 且会在插件 setBasemap 生效前先发出 50+ 个外网请求（style/字体/sprite/瓦片），\n * 离线验收「外网请求 = 0」时全部计违规。底图数据由 pg_tileserv 提供，换数据不用改这里。\n */\nexport const DEFAULT_BASEMAP = \"/basemap/style.json\";`,\n  },",
+      "replace": "  { id: 'offline-patch-removed' },",
+      "verify": "node scripts/checks/offline-guard.mjs"
+    },
+    {
+      "id": "build-019-offline-patch-cesium-removed",
+      "area": "build",
+      "group": "node:offline-guard",
+      "legacy": "P14（同上：值级变异在本机强分支下不可见，迁移为「Cesium 影像补丁条目被删」）",
+      "file": "scripts/patch-geolibre-offline.mjs",
+      "find": "  {\n    id: 'cesium-basemap',\n    file: 'packages/core/src/project-constants.json',\n    appliedWhen: (src) => /\"cesiumBasemap\":\\s*\"natural-earth\"/.test(src),\n    from: '\"cesiumBasemap\": \"bing-aerial\"',\n    to: '\"cesiumBasemap\": \"natural-earth\"',\n    note: 'natural-earth 是 Cesium 内置离线纹理；bing/Esri 都需要外网',\n  },",
+      "replace": "  { id: 'offline-patch-removed' },",
+      "verify": "node scripts/checks/offline-guard.mjs"
+    }
+  ]
+}

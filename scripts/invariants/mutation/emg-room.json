@@ -1,0 +1,436 @@
+{
+  "cases": [
+    {
+      "id": "emg-001-room-status-pending-expired",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgRoomStatus.java",
+      "find": "case PENDING -> target == OPEN || target == EXPIRED;",
+      "replace": "case PENDING -> target == OPEN;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomStatusTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-002-room-status-writable",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgRoomStatus.java",
+      "find": "return this == OPEN;",
+      "replace": "return this != CLOSED;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomStatusTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-003-room-status-joinable",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgRoomStatus.java",
+      "find": "return this == PENDING || this == OPEN;",
+      "replace": "return this == OPEN;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomStatusTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-004-room-status-parse-normalize",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgRoomStatus.java",
+      "find": "String normalized = code.trim().toUpperCase(java.util.Locale.ROOT);",
+      "replace": "String normalized = code;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomStatusTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-006-member-perm-atleast",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgMemberPerm.java",
+      "find": "return required == null || this.rank >= required.rank;",
+      "replace": "return required == null || this.rank > required.rank;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberPermTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-007-member-perm-parse-normalize",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgMemberPerm.java",
+      "find": "String normalized = code.trim().toUpperCase(java.util.Locale.ROOT);",
+      "replace": "String normalized = code;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberPermTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-008-errorcode-http-6018",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/exception/EmgErrorCode.java",
+      "find": "case 6001, 6018 -> 400;",
+      "replace": "case 6001 -> 400;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgErrorCodeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-009-errorcode-business-range",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/exception/EmgErrorCode.java",
+      "find": "return code >= 6001 && code <= 6032;",
+      "replace": "return code >= 6001 && code < 6032;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgErrorCodeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-010-errorcode-transport-range",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/exception/EmgErrorCode.java",
+      "find": "return code >= 6101 && code <= 6110;",
+      "replace": "return code >= 6101 && code < 6110;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgErrorCodeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-012-errorcode-room-closed-text",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/exception/EmgErrorCode.java",
+      "find": "ROOM_CLOSED(6002, \"房间已关闭\", \"房间已关闭，仅可查看\"),",
+      "replace": "ROOM_CLOSED(6002, \"房间已关闭\", \"房间已关闭\"),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgErrorCodeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-013-password-encoder-floor",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgRoomPasswordEncoder.java",
+      "find": "if (iterations < 1000) {",
+      "replace": "if (iterations < 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomPasswordEncoderTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-014-password-encoder-random-salt",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgRoomPasswordEncoder.java",
+      "find": "random.nextBytes(salt);",
+      "replace": "java.util.Arrays.fill(salt, (byte) 0);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomPasswordEncoderTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-015-password-encoder-upgrade",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgRoomPasswordEncoder.java",
+      "find": "return Integer.parseInt(salt.substring(0, sep)) < iterations;",
+      "replace": "return Integer.parseInt(salt.substring(0, sep)) > iterations;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomPasswordEncoderTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-016-password-guard-threshold",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgPasswordAttemptGuard.java",
+      "find": "if (failures >= failLimit) {",
+      "replace": "if (failures > failLimit) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPasswordAttemptGuardTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-017-password-guard-unlock",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgPasswordAttemptGuard.java",
+      "find": "if (clock.instant().isBefore(state.lockedUntil)) {",
+      "replace": "if (state.lockedUntil != null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPasswordAttemptGuardTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-018-password-guard-config",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgPasswordAttemptGuard.java",
+      "find": "if (failLimit < 1) {",
+      "replace": "if (failLimit < 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPasswordAttemptGuardTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-019-access-guard-removed",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgRoomAccessGuard.java",
+      "find": "        if (EmgMemberStatus.REMOVED.name().equals(member.getStatus())) {\n            throw new EmgBizException(EmgErrorCode.MEMBER_REMOVED);\n        }",
+      "replace": "        if (EmgMemberStatus.REMOVED.name().equals(member.getStatus())) {\n            throw new EmgBizException(EmgErrorCode.NOT_ROOM_MEMBER);\n        }",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomAccessGuardTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-020-access-guard-perm-level",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgRoomAccessGuard.java",
+      "find": "if (!actual.atLeast(required)) {",
+      "replace": "if (!actual.atLeast(EmgMemberPerm.VIEW)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomAccessGuardTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-021-access-guard-unknown-status",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/security/EmgRoomAccessGuard.java",
+      "find": "return EmgRoomStatus.fromCode(room.getStatus())\n                .orElseThrow(() -> new EmgBizException(EmgErrorCode.ROOM_CLOSED,\n                        \"房间状态异常：\" + room.getStatus()));",
+      "replace": "return EmgRoomStatus.fromCode(room.getStatus()).orElse(EmgRoomStatus.OPEN);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomAccessGuardTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-022-room-detail-status-label",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "room.getStatus(), status.getLabel(), room.getExpireAt(), room.getOwnerId(),",
+      "replace": "room.getStatus(), status.name(), room.getExpireAt(), room.getOwnerId(),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-023-room-create-pending",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "room.setStatus(EmgRoomStatus.PENDING.name());",
+      "replace": "room.setStatus(EmgRoomStatus.OPEN.name());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-024-room-create-owner-perm",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "owner.setPerm(EmgMemberPerm.EDIT.name());",
+      "replace": "owner.setPerm(EmgMemberPerm.VIEW.name());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-025-room-create-password-hash",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "room.setPasswordHash(hash.hash());",
+      "replace": "room.setPasswordHash(dto.password());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-026-room-create-expire-bound",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "if (expireHours < 1 || expireHours > maxHours) {",
+      "replace": "if (expireHours < 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-027-room-join-full",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "if (current >= room.getMaxMembers()) {",
+      "replace": "if (current > room.getMaxMembers()) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-028-room-join-existing-perm",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "return new EmgRoomJoinVo(room.getRoomNo(), existing.getPerm(),",
+      "replace": "return new EmgRoomJoinVo(room.getRoomNo(), EmgMemberPerm.VIEW.name(),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-029-room-close-status",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "roomMapper.updateStatus(room.getRoomId(), EmgRoomStatus.CLOSED.name(), OffsetDateTime.now());",
+      "replace": "roomMapper.updateStatus(room.getRoomId(), EmgRoomStatus.OPEN.name(), OffsetDateTime.now());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-030-room-close-reason",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "sessionRegistry.closeRoom(room.getRoomNo(), \"房主已关闭房间\");",
+      "replace": "sessionRegistry.closeRoom(room.getRoomNo(), \"房间已关闭\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-031-room-delete-mark",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "roomMapper.markDeleted(room.getRoomId(), OffsetDateTime.now());",
+      "replace": "roomMapper.updateStatus(room.getRoomId(), EmgRoomStatus.CLOSED.name(), OffsetDateTime.now());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-032-room-page-size",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "if (pageNum < 1 || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {",
+      "replace": "if (pageNum < 1 || pageSize < 1 || pageSize > MAX_PAGE_SIZE + 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-033-room-update-max-members",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "if (dto.maxMembers() < current) {",
+      "replace": "if (dto.maxMembers() > current) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-034-room-join-promote-open",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgRoomServiceImpl.java",
+      "find": "roomMapper.updateStatus(room.getRoomId(), EmgRoomStatus.OPEN.name(), OffsetDateTime.now());",
+      "replace": "room.setStatus(EmgRoomStatus.OPEN.name());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-035-member-list-online",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgMemberServiceImpl.java",
+      "find": "boolean online = presenceRegistry.isOnline(roomNo, member.getUserId());",
+      "replace": "boolean online = false;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-036-member-list-perm-label",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgMemberServiceImpl.java",
+      "find": "member.getDeptId(), member.getDeptName(), perm.name(), perm.getLabel(),",
+      "replace": "member.getDeptId(), member.getDeptName(), perm.name(), perm.name(),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-037-member-add-full",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgMemberServiceImpl.java",
+      "find": "if (activeCount + created >= room.getMaxMembers()) {",
+      "replace": "if (activeCount + created > room.getMaxMembers()) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-038-member-changeperm-owner",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgMemberServiceImpl.java",
+      "find": "EmgErrorCode.PERMISSION_DENIED, \"不可调整房主权限\"",
+      "replace": "EmgErrorCode.GRANT_NOT_FOUND, \"不可调整房主权限\"",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-039-member-kick-close-user",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgMemberServiceImpl.java",
+      "find": "sessionRegistry.closeUser(room.getRoomNo(), targetUserId, reason == null ? \"removed\" : reason);",
+      "replace": "sessionRegistry.closeUser(room.getRoomNo(), -1L, reason == null ? \"removed\" : reason);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-040-member-detach-presence",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgMemberServiceImpl.java",
+      "find": "presenceRegistry.offline(room.getRoomNo(), targetUserId);",
+      "replace": "presenceRegistry.online(room.getRoomNo(), targetUserId);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-041-member-detach-status",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/impl/EmgMemberServiceImpl.java",
+      "find": "memberMapper.updateStatus(room.getRoomId(), targetUserId, status);",
+      "replace": "memberMapper.updateStatus(room.getRoomId(), targetUserId, EmgMemberStatus.QUIT.name());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgMemberServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-042-room-no-pad",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgRoomNoGenerator.java",
+      "find": "String roomNo = prefix + String.format(\"%0\" + SEQ_WIDTH + \"d\", next);",
+      "replace": "String roomNo = prefix + next;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomNoGeneratorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-043-room-no-max-seq",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgRoomNoGenerator.java",
+      "find": "if (next > MAX_SEQ) {",
+      "replace": "if (next > MAX_SEQ + 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomNoGeneratorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-044-room-no-parse-date",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgRoomNoGenerator.java",
+      "find": "String datePart = roomNo.substring(roomNo.length() - 12, roomNo.length() - 4);",
+      "replace": "String datePart = roomNo.substring(0, 8);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomNoGeneratorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-045-room-seq-seed",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgRoomSeqService.java",
+      "find": "AtomicLong counter = localSeq.computeIfAbsent(roomNo, k -> new AtomicLong(currentMaxSeq(roomId)));",
+      "replace": "AtomicLong counter = localSeq.computeIfAbsent(roomNo, k -> new AtomicLong(0L));",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomSeqServiceTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-046-room-seq-current-max",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgRoomSeqService.java",
+      "find": "return EmgDataSourceContext.runOnSlave(() -> eventMapper.selectMaxSeq(roomId));",
+      "replace": "return 0L;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomSeqServiceTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-047-presence-cursor-order",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgPresenceRegistry.java",
+      "find": "result.sort(Comparator.comparing(EmgCursorVo::updatedAt).reversed());",
+      "replace": "result.sort(Comparator.comparing(EmgCursorVo::updatedAt));",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPresenceRegistryTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-048-presence-offline-cursor",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgPresenceRegistry.java",
+      "find": "        if (roomCursors != null) {\n            roomCursors.remove(userId);",
+      "replace": "        if (roomCursors != null) {\n            roomCursors.remove(-1L);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPresenceRegistryTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-049-datasource-restore",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/EmgDataSourceContext.java",
+      "find": "        DynamicDataSourceContextHolder.setDataSourceType(DataSourceType.SLAVE.name());\n        try {\n            return supplier.get();\n        } finally {\n            if (previous == null) {\n                DynamicDataSourceContextHolder.clearDataSourceType();\n            } else {\n                DynamicDataSourceContextHolder.setDataSourceType(previous);\n            }\n        }",
+      "replace": "        DynamicDataSourceContextHolder.setDataSourceType(DataSourceType.SLAVE.name());\n        try {\n            return supplier.get();\n        } finally {\n            DynamicDataSourceContextHolder.clearDataSourceType();\n        }",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgDataSourceContextTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-050-bizexception-message",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/exception/EmgBizException.java",
+      "find": "        if (detail != null && !detail.isBlank()) {\n            return detail;\n        }",
+      "replace": "        if (detail != null && !detail.isBlank()) {\n            return errorCode.getSuggestion();\n        }",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgExceptionHandlerTest",
+      "group": "mvn:ruoyi-emg"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "cases": [
+    {
+      "id": "gis-040-crs-gauss-formula",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CoordinateRangeStrategy.java",
+      "find": "return 4513 + (band - 25);",
+      "replace": "return 4512 + (band - 25);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "3 度带 EPSG 映射"
+    },
+    {
+      "id": "gis-041-crs-bandof-formula",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CoordinateRangeStrategy.java",
+      "find": "return 25 + (epsg - 4513);",
+      "replace": "return 25 + (epsg - 4512);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "EPSG 反查带号"
+    },
+    {
+      "id": "gis-042-crs-outside-china",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CoordinateRangeStrategy.java",
+      "find": "private static final double CN_MAX_LON = 136;",
+      "replace": "private static final double CN_MAX_LON = 200;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "国境范围判定"
+    },
+    {
+      "id": "gis-043-crs-range-srid",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CoordinateRangeStrategy.java",
+      "find": "return CrsInferenceResult.confirmed(\"COORD_RANGE\", CrsConfidence.MEDIUM, 4490,",
+      "replace": "return CrsInferenceResult.confirmed(\"COORD_RANGE\", CrsConfidence.MEDIUM, 4326,",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "范围推断取 4490"
+    },
+    {
+      "id": "gis-044-crs-mercator-range",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CoordinateRangeStrategy.java",
+      "find": "private static final double MERC_MIN_X = 1.2e7;",
+      "replace": "private static final double MERC_MIN_X = 9.9e9;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "Web 墨卡托特征区间"
+    },
+    {
+      "id": "gis-045-crs-band-lower-bound",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CoordinateRangeStrategy.java",
+      "find": "if (band < 25 || band > 66) {",
+      "replace": "if (band > 66) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "带号下界"
+    },
+    {
+      "id": "gis-046-crs-gauss-xi-range",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CoordinateRangeStrategy.java",
+      "find": "} else if (xi >= 25_000_000L && xi <= 45_999_999L) {",
+      "replace": "} else if (xi >= 9_900_000_000L && xi <= 45_999_999L) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "带号前缀格式判定"
+    },
+    {
+      "id": "gis-047-crs-cross-check",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CrsInferenceService.java",
+      "find": "if (geographicClaim != rangeGeographic) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "声明与范围交叉校验"
+    },
+    {
+      "id": "gis-048-crs-auto-applicable",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CrsInferenceResult.java",
+      "find": "return isConfirmed() && confidence != null && confidence.isTrusted();",
+      "replace": "return isConfirmed();",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "中置信度须人工确认"
+    },
+    {
+      "id": "gis-049-crs-manual-flag",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CrsInferenceResult.java",
+      "find": "return new CrsInferenceResult(null, CrsConfidence.MANUAL, 0, evidence, candidates, true);",
+      "replace": "return new CrsInferenceResult(null, CrsConfidence.MANUAL, 0, evidence, candidates, false);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "待确认标记"
+    },
+    {
+      "id": "gis-050-crs-naming-hint",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/FieldNamingStrategy.java",
+      "find": "boolean nameHints3857 = layerName.contains(\"3857\")",
+      "replace": "boolean nameHints3857 = false && layerName.contains(\"3857\")",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "命名线索策略"
+    },
+    {
+      "id": "gis-051-crs-strategy-order",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/crs/CrsInferenceService.java",
+      "find": "this.strategies.sort(Comparator.comparingInt(s -> orderOf(s)));",
+      "replace": "this.strategies.sort(Comparator.comparingInt(s -> 0));",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CrsInferenceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "四级策略顺序 PRJ 优先"
+    },
+    {
+      "id": "gis-052-transform-unknown-srid",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/impl/TransformService.java",
+      "find": "if (layer.getSrid() <= 0) {",
+      "replace": "if (layer.getSrid() < 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TransformServiceV2Test",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "DR-04 禁止默认兜底"
+    },
+    {
+      "id": "gis-053-transform-same-srid",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/impl/TransformService.java",
+      "find": "if (layer.getSrid() == targetWkid) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TransformServiceV2Test",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "同坐标系零开销"
+    },
+    {
+      "id": "gis-054-transform-4490-mediation",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/impl/TransformService.java",
+      "find": "int from = GEOGRAPHIC_SRIDS.contains(source) ? SRID_WGS84 : source;",
+      "replace": "int from = source;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TransformServiceV2Test",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "4490 经 4326 中转"
+    },
+    {
+      "id": "gis-055-transform-lonlat-lat",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/impl/TransformService.java",
+      "find": "return lng >= -180 && lng <= 180 && lat >= -90 && lat <= 90;",
+      "replace": "return lng >= -180 && lng <= 180 && lat >= -90;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TransformServiceV2Test",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "经纬度合法范围"
+    },
+    {
+      "id": "gis-056-transform-out-of-bounds",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/impl/TransformService.java",
+      "find": "if (!isValidLonLat(c.x, c.y)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TransformServiceV2Test",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "入库前越界校验"
+    }
+  ]
+}

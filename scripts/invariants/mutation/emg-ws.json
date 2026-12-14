@@ -1,0 +1,148 @@
+{
+  "cases": [
+    {
+      "id": "emg-124-envelope-defensive-copy",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/vo/EmgWsEnvelope.java",
+      "find": "                : Collections.unmodifiableMap(new LinkedHashMap<>(payload));",
+      "replace": "                : payload;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsEnvelopeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-125-envelope-empty-payload",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/vo/EmgWsEnvelope.java",
+      "find": "                ? Collections.emptyMap()",
+      "replace": "                ? null",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsEnvelopeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-126-envelope-type-guard",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/vo/EmgWsEnvelope.java",
+      "find": "        if (type == null || type.isBlank()) {",
+      "replace": "        if (type == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsEnvelopeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-127-envelope-version",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/vo/EmgWsEnvelope.java",
+      "find": "    public static final int VERSION = 1;",
+      "replace": "    public static final int VERSION = 2;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsEnvelopeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-128-envelope-from-system",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/vo/EmgWsEnvelope.java",
+      "find": "    public static final String FROM_SYSTEM = \"system\";",
+      "replace": "    public static final String FROM_SYSTEM = \"SYSTEM\";",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsEnvelopeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-129-ws-type-cursor-direction",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgWsMessageType.java",
+      "find": "    CURSOR(Direction.BIDIRECTIONAL),",
+      "replace": "    CURSOR(Direction.SERVER_TO_CLIENT),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsMessageTypeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-130-ws-type-ping-direction",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgWsMessageType.java",
+      "find": "    PING(Direction.CLIENT_TO_SERVER),",
+      "replace": "    PING(Direction.SERVER_TO_CLIENT),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsMessageTypeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-131-ws-type-parse-normalize",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgWsMessageType.java",
+      "find": "        String normalized = name.trim().toUpperCase(java.util.Locale.ROOT);",
+      "replace": "        String normalized = name.trim();",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsMessageTypeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-132-ws-type-op-move",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/domain/enums/EmgWsMessageType.java",
+      "find": "            case \"UPDATE\", \"MOVE\" -> Optional.of(PLOT_UPDATE);",
+      "replace": "            case \"UPDATE\" -> Optional.of(PLOT_UPDATE);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWsMessageTypeTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-134-handshake-closed-status",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/ws/EmgRoomHandshakeValidator.java",
+      "find": "            return EmgHandshakeResult.reject(403, EmgErrorCode.ROOM_CLOSED, \"房间已关闭\");",
+      "replace": "            return EmgHandshakeResult.reject(404, EmgErrorCode.ROOM_CLOSED, \"房间已关闭\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomHandshakeValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-136-handshake-clientid",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/ws/EmgRoomHandshakeValidator.java",
+      "find": "        if (clientId == null || clientId.isBlank()) {",
+      "replace": "        if (clientId == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomHandshakeValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-137-handshake-lastseq",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/ws/EmgRoomHandshakeValidator.java",
+      "find": "            return Math.max(0L, Long.parseLong(raw.trim()));",
+      "replace": "            return Long.parseLong(raw.trim());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomHandshakeValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-143-ws-config-path",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/ws/EmgWebSocketConfig.java",
+      "find": "    public static final String ENDPOINT_PATH = \"/ws/emg/room/{roomNo}\";",
+      "replace": "    public static final String ENDPOINT_PATH = \"/ws/emg/rooms/{roomNo}\";",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWebSocketConfigTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-144-ws-config-conditional",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/collab/ws/EmgWebSocketConfig.java",
+      "find": "@ConditionalOnProperty(name = \"emg.ws.enabled\", havingValue = \"true\", matchIfMissing = true)",
+      "replace": "@ConditionalOnProperty(name = \"emg.ws.enabled\", havingValue = \"true\", matchIfMissing = false)",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgWebSocketConfigTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-145-autoconfig-enabled",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/EmgAutoConfiguration.java",
+      "find": "@ConditionalOnProperty(name = \"emg.enabled\", havingValue = \"true\")",
+      "replace": "@ConditionalOnProperty(name = \"emg.enabled\", havingValue = \"1\")",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSwitchTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-146-autoconfig-scan",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/EmgAutoConfiguration.java",
+      "find": "@ComponentScan(basePackages = \"com.ruoyi.emg\")",
+      "replace": "@ComponentScan(basePackages = \"com.ruoyi.emg.domain\")",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSwitchTest",
+      "group": "mvn:ruoyi-emg"
+    }
+  ]
+}

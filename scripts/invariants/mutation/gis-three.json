@@ -1,0 +1,174 @@
+{
+  "cases": [
+    {
+      "id": "gis-100-ifc-floor-sort",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/IfcFloorParser.java",
+      "find": "f -> ((Number) f.getOrDefault(\"elevation\", 0.0)).doubleValue()));",
+      "replace": "f -> -((Number) f.getOrDefault(\"elevation\", 0.0)).doubleValue()));",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=IfcFloorParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "楼层按高程升序"
+    },
+    {
+      "id": "gis-101-ifc-reduced-precision",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/IfcFloorParser.java",
+      "find": "public static final int MAX_COMPONENTS_FULL = 500_000;",
+      "replace": "public static final int MAX_COMPONENTS_FULL = 1;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=IfcFloorParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "构件数降精度阈值"
+    },
+    {
+      "id": "gis-102-ifc-header-guard",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/IfcFloorParser.java",
+      "find": "if (!content.startsWith(IFC_HEADER) && !content.contains(IFC_HEADER)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=IfcFloorParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "非 IFC 文件拒绝"
+    },
+    {
+      "id": "gis-103-ifc-name-param",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/IfcFloorParser.java",
+      "find": "f.put(\"name\", params.size() > 2 ? unquote(params.get(2)) : null);",
+      "replace": "f.put(\"name\", params.size() > 1 ? unquote(params.get(1)) : null);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=IfcFloorParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "楼层名取值位置"
+    },
+    {
+      "id": "gis-104-ifc-step-decode",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/IfcFloorParser.java",
+      "find": "if (s.startsWith(\"\\\\X2\\\\\", i)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "STEP \\X2\\ 中文解码"
+    },
+    {
+      "id": "gis-105-osgb-origin-default",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/OsgbMetadataParser.java",
+      "find": "meta.setSrsOrigin(new double[]{0, 0, 0});",
+      "replace": "meta.setSrsOrigin(new double[]{0, 0, 1});",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OsgbMetadataParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "缺 SRSOrigin 默认零"
+    },
+    {
+      "id": "gis-106-osgb-walk-depth",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/OsgbMetadataParser.java",
+      "find": "try (var walk = Files.walk(root, 4)) {",
+      "replace": "try (var walk = Files.walk(root, 0)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OsgbMetadataParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "metadata 递归查找"
+    },
+    {
+      "id": "gis-107-osgb-origin-split",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/OsgbMetadataParser.java",
+      "find": "String[] parts = origin.split(\",\");",
+      "replace": "String[] parts = origin.split(\";\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OsgbMetadataParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "SRSOrigin 分隔符"
+    },
+    {
+      "id": "gis-108-osgb-origin-parts",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/OsgbMetadataParser.java",
+      "find": "for (int i = 0; i < Math.min(3, parts.length); i++) {",
+      "replace": "for (int i = 0; i < Math.min(2, parts.length); i++) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OsgbMetadataParserTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "SRSOrigin 三分量"
+    },
+    {
+      "id": "gis-109-tileset-version",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "} else if (!version.startsWith(\"1.\")) {",
+      "replace": "} else if (!version.startsWith(\"9.\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TilesetValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "3D Tiles 版本 1.x"
+    },
+    {
+      "id": "gis-110-tileset-box-arity",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "if (box.size() != 12) {",
+      "replace": "if (box.size() != 10) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TilesetValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "box 12 数字"
+    },
+    {
+      "id": "gis-111-tileset-sphere-arity",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "if (sphere.size() != 4) {",
+      "replace": "if (sphere.size() != 3) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "sphere 4 数字"
+    },
+    {
+      "id": "gis-112-tileset-region-arity",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "if (region.size() != 6) {",
+      "replace": "if (region.size() != 4) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "region 6 数字"
+    },
+    {
+      "id": "gis-113-tileset-depth",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "if (depth > 32) {",
+      "replace": "if (depth > 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TilesetValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "层级过深防循环"
+    },
+    {
+      "id": "gis-114-tileset-content-count",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "result.contentCount++;",
+      "replace": "result.contentCount += 2;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TilesetValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "content 计数"
+    },
+    {
+      "id": "gis-115-tileset-tile-count",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "result.tileCount++;",
+      "replace": "result.tileCount += 2;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=TilesetValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "tile 计数"
+    },
+    {
+      "id": "gis-116-tileset-remote-content",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/TilesetValidator.java",
+      "find": "} else if (!uri.startsWith(\"http://\") && !uri.startsWith(\"https://\")) {",
+      "replace": "} else if (!uri.startsWith(\"http://\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "远程 content 不做本地校验"
+    }
+  ]
+}

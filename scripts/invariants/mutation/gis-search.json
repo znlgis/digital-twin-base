@@ -1,0 +1,116 @@
+{
+  "cases": [
+    {
+      "id": "gis-060-search-identifier-uppercase",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SearchService.java",
+      "find": "java.util.regex.Pattern.compile(\"^[a-z_][a-z0-9_]{0,62}$\")",
+      "replace": "java.util.regex.Pattern.compile(\"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$\")",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=SearchValidationTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "表名白名单"
+    },
+    {
+      "id": "gis-061-search-identifier-null",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SearchService.java",
+      "find": "if (identifier == null || !IDENTIFIER.matcher(identifier).matches()) {",
+      "replace": "if (!IDENTIFIER.matcher(identifier).matches()) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=SearchValidationTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "空标识符拒绝"
+    },
+    {
+      "id": "gis-062-search-geojson-branch",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SpatialSearchService.java",
+      "find": "if (trimmed.startsWith(\"{\")) {",
+      "replace": "if (trimmed.startsWith(\"[\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=SearchValidationTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "GeoJSON 几何入参"
+    },
+    {
+      "id": "gis-063-search-empty-geometry",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SpatialSearchService.java",
+      "find": "if (g == null || g.isEmpty()) {",
+      "replace": "if (g == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=SearchValidationTest",
+      "group": "mvn:ruoyi-gis",
+      "allowMultiple": true,
+      "legacy": "空几何拒绝"
+    },
+    {
+      "id": "gis-064-search-blank-keyword",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SearchService.java",
+      "find": "if (keyword == null || keyword.isBlank()) {",
+      "replace": "if (keyword == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "allowMultiple": true,
+      "legacy": "关键字空白拒绝"
+    },
+    {
+      "id": "gis-065-search-place-type",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SearchService.java",
+      "find": "if (!\"road\".equals(type) && !\"place\".equals(type)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "type 枚举校验"
+    },
+    {
+      "id": "gis-066-search-adcode-blank",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SearchService.java",
+      "find": "if (adcode == null || adcode.isBlank()) {",
+      "replace": "if (adcode == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "adcode 空白拒绝"
+    },
+    {
+      "id": "gis-067-search-buffer-upper",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SpatialSearchService.java",
+      "find": "if (radius > 50000) {",
+      "replace": "if (radius > 500000) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "缓冲半径上限"
+    },
+    {
+      "id": "gis-068-search-buffer-lower",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SpatialSearchService.java",
+      "find": "if (radius == null || radius <= 0) {",
+      "replace": "if (radius == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "缓冲半径必须为正"
+    },
+    {
+      "id": "gis-069-search-overlay-primary",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SpatialSearchService.java",
+      "find": "if (primaryLayerId == null) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "叠加主图层必填"
+    },
+    {
+      "id": "gis-070-search-overlay-related",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/search/SpatialSearchService.java",
+      "find": "if (relatedLayerIds == null || relatedLayerIds.isEmpty()) {",
+      "replace": "if (relatedLayerIds == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "叠加关联图层必填"
+    }
+  ]
+}

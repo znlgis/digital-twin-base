@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "id": "gis-190-permission-admin",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/permission/LayerPermissionEvaluator.java",
+      "find": "if (isAdmin) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=LayerPermissionEvaluatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "管理员直通 MANAGE"
+    },
+    {
+      "id": "gis-191-permission-public",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/permission/LayerPermissionEvaluator.java",
+      "find": "if (\"1\".equals(layer.getIsPublic())) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=LayerPermissionEvaluatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "公开图层 READ"
+    },
+    {
+      "id": "gis-192-permission-rank-manage",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/permission/LayerPermissionEvaluator.java",
+      "find": "case MANAGE: return 3;",
+      "replace": "case MANAGE: return 2;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=LayerPermissionEvaluatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "权限级别 rank"
+    },
+    {
+      "id": "gis-193-permission-meets",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/permission/LayerPermissionEvaluator.java",
+      "find": "return rank(actual) >= rank(required);",
+      "replace": "return rank(actual) > rank(required);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=LayerPermissionEvaluatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "权限级别比较"
+    },
+    {
+      "id": "gis-194-permission-assert",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/permission/LayerPermissionEvaluator.java",
+      "find": "if (!meets(actual, required)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=LayerPermissionEvaluatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "权限不足抛 3004"
+    },
+    {
+      "id": "gis-195-permission-explicit-grant",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/permission/LayerPermissionEvaluator.java",
+      "find": "if (granted != null) {",
+      "replace": "if (granted == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=LayerPermissionEvaluatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "显式授权优先"
+    },
+    {
+      "id": "gis-196-authz-layer-remove",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/controller/GisLayerController.java",
+      "find": "@PreAuthorize(\"@ss.hasPermi('gis:layer:remove')\")",
+      "replace": "/* @PreAuthorize 被摘除 */",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=EndpointAuthorizationMatrixTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "P7 图层删除接口授权"
+    }
+  ]
+}

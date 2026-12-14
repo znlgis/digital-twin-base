@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "id": "legacy-01-dbf-encoding",
+      "area": "gis",
+      "legacy": "#1 SHP 编码检测",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/EncodingDetector.java",
+      "find": "public Detection detectByDbf(Path shpPath) {",
+      "replace": "public Detection detectByDbf(java.nio.file.Path shpPath) { if (shpPath != null) return new Detection(java.nio.charset.StandardCharsets.UTF_8, \"MUTATED\", false, \"mutated\");",
+      "verify": "mvn -B -q -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RegressionDataDefectsTest",
+      "group": "mvn:ruoyi-gis"
+    },
+    {
+      "id": "legacy-03-geojson-normalize",
+      "area": "gis",
+      "legacy": "#3 GeoJSON 属性归一化",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/CadParseService.java",
+      "find": "void normalizeGeoJsonProperties(Path geoJson) {",
+      "replace": "void normalizeGeoJsonProperties(Path geoJson) { if (geoJson != null) return;",
+      "verify": "mvn -B -q -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RegressionDataDefectsTest",
+      "group": "mvn:ruoyi-gis"
+    },
+    {
+      "id": "legacy-04-normalize-fill",
+      "area": "gis",
+      "legacy": "#4 归一化填充值",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/CadParseService.java",
+      "find": "props.put(key, \"\");",
+      "replace": "props.put(key, null);",
+      "verify": "mvn -B -q -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RegressionDataDefectsTest",
+      "group": "mvn:ruoyi-gis"
+    },
+    {
+      "id": "legacy-12-biz-exception",
+      "area": "gis",
+      "legacy": "#12 业务错误码映射",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/config/GisExceptionHandler.java",
+      "find": "@ExceptionHandler(GisBizException.class)",
+      "replace": "@ExceptionHandler(IllegalStateException.class)",
+      "verify": "mvn -B -q -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RegressionApiLibraryDefectsTest",
+      "group": "mvn:ruoyi-gis"
+    },
+    {
+      "id": "legacy-19-ifc-elevation",
+      "area": "gis",
+      "legacy": "#19 IFC 高程解析",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/three/IfcFloorParser.java",
+      "find": "f.put(\"elevation\", lastNumeric(params));",
+      "replace": "f.put(\"elevation\", params.size() > 6 ? parseSafe(params.get(6)) : 0.0);",
+      "verify": "mvn -B -q -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RegressionApiLibraryDefectsTest",
+      "group": "mvn:ruoyi-gis"
+    }
+  ]
+}

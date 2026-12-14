@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "id": "gis-200-errorcode-of",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/common/GisErrorCode.java",
+      "find": "return INTERNAL_ERROR;",
+      "replace": "return null;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "错误码兜底"
+    },
+    {
+      "id": "gis-201-bizexception-resolve",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/common/GisBizException.java",
+      "find": "return detail == null || detail.isBlank() ? errorCode.getMessage() : detail;",
+      "replace": "return detail;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "业务异常提示解析"
+    },
+    {
+      "id": "gis-202-exhandler-code",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/config/GisExceptionHandler.java",
+      "find": "body.put(\"code\", code.getCode());",
+      "replace": "body.put(\"code\", 500);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "业务码透传"
+    },
+    {
+      "id": "gis-203-exhandler-status",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/config/GisExceptionHandler.java",
+      "find": "return ResponseEntity.status(status == null ? HttpStatus.BAD_REQUEST : status).body(body);",
+      "replace": "return ResponseEntity.status(HttpStatus.OK).body(body);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "HTTP 状态透传"
+    },
+    {
+      "id": "gis-204-jsonb-type",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/config/JsonbTypeHandler.java",
+      "find": "obj.setType(JSONB);",
+      "replace": "obj.setType(\"json\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "jsonb 类型绑定"
+    },
+    {
+      "id": "gis-205-uuid-setobject",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/config/UuidTypeHandler.java",
+      "find": "ps.setObject(i, parameter);",
+      "replace": "ps.setString(i, parameter.toString());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "uuid 参数绑定"
+    },
+    {
+      "id": "gis-206-spi-batch-limit",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/FeatureSpiImpl.java",
+      "find": "if (cmd.getFeatures().size() > MAX_BATCH) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "批量上限 1000"
+    },
+    {
+      "id": "gis-207-spi-page-limit",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/FeatureSpiImpl.java",
+      "find": "if (pageSize > 500) {",
+      "replace": "if (pageSize > 1000) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "分页上限 500"
+    },
+    {
+      "id": "gis-208-spi-task-errorcode",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/TaskSpiImpl.java",
+      "find": "task.getErrorCode() == null ? null : String.valueOf(task.getErrorCode())",
+      "replace": "(String) null",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "任务 errorCode 透传"
+    },
+    {
+      "id": "gis-209-spi-error-map",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/SpiExceptionMapper.java",
+      "find": "return SpiErrorCode.LAYER_NOT_FOUND;",
+      "replace": "return SpiErrorCode.INTERNAL_ERROR;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "契约层错误码映射"
+    },
+    {
+      "id": "gis-210-spi-setvisible",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/LayerSpiImpl.java",
+      "find": "return SpiExceptionMapper.call(() -> layerService.updateLayerStatus(layerId, visible ? \"0\" : \"1\") > 0);",
+      "replace": "return SpiExceptionMapper.call(() -> layerService.updateLayerStatus(layerId, visible ? \"1\" : \"0\") > 0);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "可见性映射状态"
+    },
+    {
+      "id": "gis-211-mapcommand-version",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/MapCommandSpiImpl.java",
+      "find": "private static final Integer ENVELOPE_VERSION = 1;",
+      "replace": "private static final Integer ENVELOPE_VERSION = 2;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "指令信封版本"
+    },
+    {
+      "id": "gis-212-mapcommand-duration",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/MapCommandSpiImpl.java",
+      "find": "payload.put(\"durationMs\", cmd.getDurationMs() == null ? 3000 : cmd.getDurationMs());",
+      "replace": "payload.put(\"durationMs\", cmd.getDurationMs() == null ? 5000 : cmd.getDurationMs());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "高亮默认时长"
+    },
+    {
+      "id": "gis-213-permission-spi-public",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spi/impl/PermissionSpiImpl.java",
+      "find": "boolean isPublic = \"1\".equals(layer.getIsPublic()) && \"0\".equals(layer.getStatus());",
+      "replace": "boolean isPublic = \"1\".equals(layer.getIsPublic());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisPlatformInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "停用图层不放行"
+    }
+  ]
+}

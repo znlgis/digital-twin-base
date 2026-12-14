@@ -1,0 +1,206 @@
+{
+  "cases": [
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-001-selection-subset",
+      "legacy": "P1 / INV-1",
+      "file": "portal/src/composables/useLayerSelection.js",
+      "find": "      if (isBlocked(layers.value.find((l) => l.id === id))) return",
+      "replace": "      // mutated: 去掉可选性校验",
+      "verify": "cd portal && npx vitest run tests/unit/propertyLayerTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-002-setvisible-loaded-guard",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "    if (!item || !item.loaded) return",
+      "replace": "    if (!item) return",
+      "verify": "cd portal && npx vitest run tests/unit/useLayerStack.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-003-rebuild-skip-unloaded",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "    const addable = layers.value.filter((item) => item.loaded && item.serviceUrl)",
+      "replace": "    const addable = layers.value.filter((item) => item.serviceUrl)",
+      "verify": "cd portal && npx vitest run tests/unit/invariants/layerStackInvariants.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-004-mvt-template-source",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "  const isTemplate = /\\{z\\}/i.test(url)",
+      "replace": "  const isTemplate = false",
+      "verify": "cd portal && npx vitest run tests/unit/invariants/layerStackInvariants.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-005-rebuild-reverse-beforeid",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "    for (let i = addable.length - 1; i >= 0; i--) {",
+      "replace": "    for (let i = 0; i < addable.length; i++) {",
+      "verify": "cd portal && npx vitest run tests/unit/useLayerStack.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-006-normalize-layercode",
+      "legacy": "P13",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "    layerCode: layer.layerCode || '',",
+      "replace": "    layerCode: '',",
+      "verify": "cd portal && npx vitest run tests/unit/useLayerStack.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-007-normalize-catalogid",
+      "legacy": "P2",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "    catalogId: layer.catalogId == null ? null : Number(layer.catalogId),",
+      "replace": "    catalogId: null,",
+      "verify": "cd portal && npx vitest run tests/unit/useLayerStack.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-008-normalize-name-code-fallback",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "    name: layer.layerName || layer.layerCode || ('图层' + layer.layerId),",
+      "replace": "    name: layer.layerName || ('图层' + layer.layerId),",
+      "verify": "cd portal && npx vitest run tests/unit/invariants/layerStackInvariants.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-009-error-404-classify",
+      "file": "portal/src/composables/useLayerStack.js",
+      "find": "      item.error = /404|empty|no data/i.test(message) ? '当前视图无数据（未按 3857 发布）' : message",
+      "replace": "      item.error = message",
+      "verify": "cd portal && npx vitest run tests/unit/useLayerStack.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-010-collectleaf-blocked",
+      "legacy": "P3",
+      "file": "portal/src/composables/useCatalogTree.js",
+      "find": "      if (!(isBlocked && isBlocked(n))) out.push(n.id)",
+      "replace": "      out.push(n.id)",
+      "verify": "cd portal && npx vitest run tests/unit/propertyLayerTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-011-empty-catalog-filter",
+      "file": "portal/src/composables/useCatalogTree.js",
+      "find": "      .filter((n) => n.children.length > 0)",
+      "replace": "      .filter(() => true)",
+      "verify": "cd portal && npx vitest run tests/unit/useCatalogTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-012-orphan-uncategorized",
+      "file": "portal/src/composables/useCatalogTree.js",
+      "find": "  if (orphans.length) {",
+      "replace": "  if (false) {",
+      "verify": "cd portal && npx vitest run tests/unit/useCatalogTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-013-treecheck-blocked-denominator",
+      "file": "portal/src/composables/useCatalogTree.js",
+      "find": "  const ids = collectLeafIds(node, isBlocked)",
+      "replace": "  const ids = collectLeafIds(node)",
+      "verify": "cd portal && npx vitest run tests/unit/useCatalogTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-014-children-before-layers",
+      "file": "portal/src/composables/useCatalogTree.js",
+      "find": "        const children = [...build(c.children), ...(byCatalog.get(c.catalogId) || [])]",
+      "replace": "        const children = [...(byCatalog.get(c.catalogId) || []), ...build(c.children)]",
+      "verify": "cd portal && npx vitest run tests/unit/useCatalogTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-015-basemap-default-label",
+      "file": "portal/src/composables/useCatalogTree.js",
+      "find": "    { id: 'basemap', label: basemapLabel + '（默认显示）', isBasemap: true, leaf: true },",
+      "replace": "    { id: 'basemap', label: basemapLabel, isBasemap: true, leaf: true },",
+      "verify": "cd portal && npx vitest run tests/unit/useCatalogTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-016-grouping-key-catalog",
+      "file": "portal/src/composables/useCatalogTree.js",
+      "find": "    const key = l.catalogId ?? 0",
+      "replace": "    const key = 0",
+      "verify": "cd portal && npx vitest run tests/unit/useCatalogTree.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-017-absolute-url-no-encode",
+      "file": "portal/src/utils/geoEmbed.js",
+      "find": "  const base = String(origin || '').replace(/\\/+$/, '')\n  return base + (value.startsWith('/') ? value : '/' + value)",
+      "replace": "  return new URL(value, origin || undefined).toString()",
+      "verify": "cd portal && npx vitest run tests/unit/geoEmbed.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-018-auth-cookie-fallback",
+      "file": "portal/src/utils/auth.js",
+      "find": "  return Cookies.get(TokenKey) || window.localStorage.getItem(TokenKey) || undefined",
+      "replace": "  return Cookies.get(TokenKey) || undefined",
+      "verify": "cd portal && npx vitest run tests/unit/auth.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-019-auth-double-write",
+      "file": "portal/src/utils/auth.js",
+      "find": "    window.localStorage.setItem(TokenKey, token)",
+      "replace": "    void 0",
+      "verify": "cd portal && npx vitest run tests/unit/auth.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-020-auth-clear-both",
+      "file": "portal/src/utils/auth.js",
+      "find": "    window.localStorage.removeItem(TokenKey)",
+      "replace": "    void 0",
+      "verify": "cd portal && npx vitest run tests/unit/auth.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-021-pick-service-url",
+      "file": "portal/src/utils/layerCatalog.js",
+      "find": "  const hit = list.find((u) => typeof u === 'string' && u.trim())",
+      "replace": "  const hit = list[0]",
+      "verify": "cd portal && npx vitest run tests/unit/layerCatalog.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:portal",
+      "id": "front-022-search-overflow",
+      "file": "portal/src/utils/searchResult.js",
+      "find": "    overflow: code === SEARCH_OVERFLOW_CODE,",
+      "replace": "    overflow: code === 500,",
+      "verify": "cd portal && npx vitest run tests/unit/searchResult.spec.js"
+    }
+  ]
+}

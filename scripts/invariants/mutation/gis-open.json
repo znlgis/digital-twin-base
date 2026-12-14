@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "id": "gis-140-open-canonical-sort",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/open/OpenApiSignatureService.java",
+      "find": "new java.util.TreeMap<>();",
+      "replace": "new java.util.LinkedHashMap<>();",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OpenApiSignatureServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "canonical query 排序"
+    },
+    {
+      "id": "gis-141-open-wildcard-scope",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/open/OpenApiSignatureService.java",
+      "find": "if (allowedScopes.trim().equals(\"*\")) {",
+      "replace": "if (allowedScopes.trim().equals(\"#\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OpenApiSignatureServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "* 全授权"
+    },
+    {
+      "id": "gis-142-open-constant-time",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/open/OpenApiSignatureService.java",
+      "find": "return r == 0;",
+      "replace": "return true;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OpenApiSignatureServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "常量时间比较"
+    },
+    {
+      "id": "gis-143-open-timestamp-ttl",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/open/OpenApiSignatureService.java",
+      "find": "if (diffSeconds > ttlSeconds) {",
+      "replace": "if (diffSeconds > 400) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OpenApiSignatureServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "时间戳有效期"
+    },
+    {
+      "id": "gis-144-open-nonce-replay",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/open/OpenApiSignatureService.java",
+      "find": "if (nonceCache.putIfAbsent(nonce, now + ttlSeconds * 1000) != null) {",
+      "replace": "if (nonceCache.putIfAbsent(nonce, now + ttlSeconds * 1000) == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OpenApiSignatureServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "nonce 防重放"
+    },
+    {
+      "id": "gis-145-open-body-md5",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/open/OpenApiSignatureService.java",
+      "find": "String bodyMd5 = md5Hex(body == null ? \"\" : body);",
+      "replace": "String bodyMd5 = \"\";",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OpenApiSignatureServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "签名覆盖 body"
+    },
+    {
+      "id": "gis-146-open-sha256",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/open/OpenApiSignatureService.java",
+      "find": "MessageDigest.getInstance(\"SHA-256\")",
+      "replace": "MessageDigest.getInstance(\"SHA-1\")",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=OpenApiSignatureServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "SHA-256 计算"
+    }
+  ]
+}

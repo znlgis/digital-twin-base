@@ -1,0 +1,134 @@
+{
+  "cases": [
+    {
+      "id": "gis-001-encoding-cpg-priority",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/EncodingDetector.java",
+      "find": "if (Files.exists(cpg)) {",
+      "replace": "if (Files.exists(cpg) && false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=EncodingDetectorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "#1 .cpg 显式声明优先级"
+    },
+    {
+      "id": "gis-002-encoding-ldid-heuristic",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/EncodingDetector.java",
+      "find": "Charset guessed = heuristic(sample);",
+      "replace": "Charset guessed = UTF8;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=EncodingDetectorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "DR-03 LDID=0x03 启发式判定"
+    },
+    {
+      "id": "gis-003-encoding-heuristic-verdict",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/EncodingDetector.java",
+      "find": "return utf8Hit * 2 > gbkHit ? UTF8 : GBK;",
+      "replace": "return utf8Hit * 2 > gbkHit ? GBK : UTF8;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=EncodingDetectorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "UTF-8 证据权重"
+    },
+    {
+      "id": "gis-004-stager-cpg-content",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/ShpEncodingStager.java",
+      "find": "Files.writeString(dir.resolve(baseName + \".cpg\"), target.name(), StandardCharsets.UTF_8);",
+      "replace": "Files.writeString(dir.resolve(baseName + \".cpg\"), \"UTF-8\", StandardCharsets.UTF_8);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=EncodingDetectorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "编码注入器写入判定结果"
+    },
+    {
+      "id": "gis-005-stager-skip-when-agree",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/ShpEncodingStager.java",
+      "find": "if (target.equals(oguWouldPick) && !needPrj) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=EncodingDetectorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "编码一致时零开销"
+    },
+    {
+      "id": "gis-006-format-case-insensitive",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/FormatDetector.java",
+      "find": "String lower = path.toLowerCase(Locale.ROOT);",
+      "replace": "String lower = path;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "扩展名大小写"
+    },
+    {
+      "id": "gis-007-format-postgis-prefix",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/FormatDetector.java",
+      "find": "if (lower.startsWith(\"jdbc:postgresql:\") || lower.startsWith(\"postgis:\")) {",
+      "replace": "if (lower.startsWith(\"jdbc:mysql:\") || lower.startsWith(\"postgis:\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "PostGIS 连接串识别"
+    },
+    {
+      "id": "gis-008-format-geopackage",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/FormatDetector.java",
+      "find": "case \"gpkg\":",
+      "replace": "case \"gpkgx\":",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "GeoPackage 识别"
+    },
+    {
+      "id": "gis-009-uuid-keep-source-id",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/FeatureUuidNormalizer.java",
+      "find": "feature.put(SOURCE_ID, original);",
+      "replace": "feature.put(\"source_old\", original);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "原始 ID 留痕"
+    },
+    {
+      "id": "gis-010-uuid-keep-existing",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/FeatureUuidNormalizer.java",
+      "find": "if (isUuid(original)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "重复导入主键稳定"
+    },
+    {
+      "id": "gis-011-envelope-empty",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/model/Envelope.java",
+      "find": "return minX == 0 && minY == 0 && maxX == 0 && maxY == 0;",
+      "replace": "return true;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "空范围判定"
+    },
+    {
+      "id": "gis-012-envelope-union-min",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/model/Envelope.java",
+      "find": "Math.min(minX, other.minX),",
+      "replace": "Math.max(minX, other.minX),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "最小外接矩形"
+    },
+    {
+      "id": "gis-013-filter-empty",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/model/AttributeFilter.java",
+      "find": "return conditions == null || conditions.isEmpty();",
+      "replace": "return true;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "空条件判定"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "cases": [
+    {
+      "id": "gis-150-task-terminal",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskStatus.java",
+      "find": "return this == SUCCESS || this == FAILED || this == CANCELED;",
+      "replace": "return this == SUCCESS;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "终态集合"
+    },
+    {
+      "id": "gis-151-task-retryable",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskStatus.java",
+      "find": "return this == FAILED || this == CANCELED;",
+      "replace": "return this == FAILED;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "可重试集合"
+    },
+    {
+      "id": "gis-152-task-terminal-static",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskStatus.java",
+      "find": "return status != null && TERMINAL.contains(status);",
+      "replace": "return status != null;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "静态终态判定"
+    },
+    {
+      "id": "gis-153-task-type-limits",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskType.java",
+      "find": "MVT_PUBLISH(2, 30, 512),",
+      "replace": "MVT_PUBLISH(3, 30, 512),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "任务类型配额"
+    },
+    {
+      "id": "gis-154-task-progress-throttle",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskContext.java",
+      "find": "if (this.progress - lastReported < PROGRESS_STEP && this.progress < 100) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "进度上报节流"
+    },
+    {
+      "id": "gis-155-task-progress-clamp",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskContext.java",
+      "find": "this.progress = Math.max(0, Math.min(100, percent));",
+      "replace": "this.progress = Math.max(0, percent);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "进度百分比钳制"
+    },
+    {
+      "id": "gis-156-task-cancel-flag",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskContext.java",
+      "find": "if (\"1\".equals(cancelFlag)) {",
+      "replace": "if (\"0\".equals(cancelFlag)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "allowMultiple": true,
+      "legacy": "取消标记检查"
+    },
+    {
+      "id": "gis-157-task-checkpoint-timeout",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/TaskContext.java",
+      "find": "if (elapsedMinutes > taskType.getTimeoutMinutes()) {",
+      "replace": "if (elapsedMinutes > taskType.getTimeoutMinutes() + 600L) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "检查点超时"
+    },
+    {
+      "id": "gis-158-worker-role-condition",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/task/WorkerRoleCondition.java",
+      "find": "return \"worker\".equalsIgnoreCase(role);",
+      "replace": "return \"app\".equalsIgnoreCase(role);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "worker 角色开关"
+    }
+  ]
+}

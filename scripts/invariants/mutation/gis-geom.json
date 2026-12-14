@@ -1,0 +1,134 @@
+{
+  "cases": [
+    {
+      "id": "gis-020-geom-empty-guard",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (geom == null || geom.isEmpty()) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "规则1 空几何阻断"
+    },
+    {
+      "id": "gis-021-geom-multi-type",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "return actual.replace(\"MULTI\", \"\").equals(declared.replace(\"MULTI\", \"\"));",
+      "replace": "return false;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "多重几何互通"
+    },
+    {
+      "id": "gis-022-geom-type-check",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "&& !typeMatches(geom, declaredType)) {",
+      "replace": "&& false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "规则7 类型不符阻断"
+    },
+    {
+      "id": "gis-023-geom-zero-length",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "private static final double ZERO_LENGTH_THRESHOLD = 0.001;",
+      "replace": "private static final double ZERO_LENGTH_THRESHOLD = 0.0;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "规则6 零长度线删除"
+    },
+    {
+      "id": "gis-024-geom-duplicate-point",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (ring[i].equals2D(ring[i - 1])) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "规则5 重复点删除"
+    },
+    {
+      "id": "gis-025-geom-self-intersect",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (current instanceof Polygon && !current.isValid()) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "规则3 buffer(0) 修复"
+    },
+    {
+      "id": "gis-026-geom-precision-scale",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "private static final int COORD_PRECISION = 8;",
+      "replace": "private static final int COORD_PRECISION = 9;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "规则8 精度归一"
+    },
+    {
+      "id": "gis-027-geom-blocking-count",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (\"BLOCKING\".equals(i.getLevel())) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "阻断计数口径"
+    },
+    {
+      "id": "gis-028-geom-passed",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "public boolean isPassed() { return blockingCount == 0; }",
+      "replace": "public boolean isPassed() { return true; }",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "校验通过判定"
+    },
+    {
+      "id": "gis-029-geom-precision-predicate",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (decimalPlaces(c.x) > COORD_PRECISION || decimalPlaces(c.y) > COORD_PRECISION) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GeometryValidatorTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "超精度识别"
+    },
+    {
+      "id": "gis-030-geom-nan-coordinate",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (Double.isNaN(c.x) || Double.isNaN(c.y)) return true;",
+      "replace": "if (false) return true;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "NaN 坐标按越界处理"
+    },
+    {
+      "id": "gis-031-geom-lower-latitude",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (c.x < MIN_LON || c.x > MAX_LON || c.y < MIN_LAT || c.y > MAX_LAT) {",
+      "replace": "if (c.x < MIN_LON || c.x > MAX_LON || c.y > MAX_LAT) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "越界下界"
+    },
+    {
+      "id": "gis-032-geom-batch-writeback",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/spatial/geom/GeometryValidator.java",
+      "find": "if (fixed != geometries.get(i)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSpatialInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "批量结果回写"
+    }
+  ]
+}

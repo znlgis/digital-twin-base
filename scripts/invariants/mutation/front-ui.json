@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "area": "front",
+      "group": "vitest:ruoyi-ui",
+      "id": "front-023-sortorder-continuous",
+      "file": "ruoyi-ui/src/views/gis/layer/sortUtils.js",
+      "find": "    sortOrders.push(i)",
+      "replace": "    sortOrders.push(list[i].sortOrder)",
+      "verify": "cd ruoyi-ui && npx vitest run tests/sortUtils.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:ruoyi-ui",
+      "id": "front-024-moveitem-immutability",
+      "file": "ruoyi-ui/src/views/gis/layer/sortUtils.js",
+      "find": "  const arr = [...list]",
+      "replace": "  const arr = list",
+      "verify": "cd ruoyi-ui && npx vitest run tests/sortUtils.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:ruoyi-ui",
+      "id": "front-025-moveitem-bounds",
+      "file": "ruoyi-ui/src/views/gis/layer/sortUtils.js",
+      "find": "  if (from < 0 || from >= list.length || to < 0 || to >= list.length) return null",
+      "replace": "  if (false) return null",
+      "verify": "cd ruoyi-ui && npx vitest run tests/sortUtils.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:ruoyi-ui",
+      "id": "front-026-collectsiblings-root-layer",
+      "file": "ruoyi-ui/src/views/gis/layer/sortUtils.js",
+      "find": "  if (!parentId) return nodes || []",
+      "replace": "  if (!parentId) return []",
+      "verify": "cd ruoyi-ui && npx vitest run tests/sortUtils.spec.js"
+    },
+    {
+      "area": "front",
+      "group": "vitest:ruoyi-ui",
+      "id": "front-027-api-layer-sort-path",
+      "file": "ruoyi-ui/src/api/gis/layer.js",
+      "find": "  return request({ url: '/gis/layer/sort', method: 'put', data })",
+      "replace": "  return request({ url: '/gis/layer/sorts', method: 'put', data })",
+      "verify": "cd ruoyi-ui && npx vitest run tests/api-layer.spec.js"
+    }
+  ]
+}

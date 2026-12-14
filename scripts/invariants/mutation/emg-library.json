@@ -1,0 +1,139 @@
+{
+  "cases": [
+    {
+      "id": "emg-089-icon-delete-referenced",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgIconServiceImpl.java",
+      "find": "if (referenced > 0) {",
+      "replace": "if (referenced > 3) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgIconServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-090-icon-personal-scope",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgIconServiceImpl.java",
+      "find": "if (\"PERSONAL\".equals(icon.getScope()) && !java.util.Objects.equals(icon.getOwnerId(), userId)) {",
+      "replace": "if (\"PERSONAL\".equals(icon.getScope()) && java.util.Objects.equals(icon.getOwnerId(), userId)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgIconServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-091-icon-png-edge",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgIconContentGuard.java",
+      "find": "if (width > MAX_PNG_EDGE || height > MAX_PNG_EDGE) {",
+      "replace": "if (width > MAX_PNG_EDGE && height > MAX_PNG_EDGE) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgIconServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-092-icon-svg-script-token",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgIconContentGuard.java",
+      "find": "        String[] forbidden = {\"<script\", \"<foreignobject\", \"<iframe\", \"<!entity\", \"<!doctype\",",
+      "replace": "        String[] forbidden = {\"<script-x\", \"<foreignobject\", \"<iframe\", \"<!entity\", \"<!doctype\",",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgIconServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-093-icon-svg-event-attr-space",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgIconContentGuard.java",
+      "find": "boolean boundary = c == ' ' || c == '\\n' || c == '\\r' || c == '\\t' || c == '\"' || c == '\\'';",
+      "replace": "boolean boundary = c == '\\n' || c == '\\r' || c == '\\t' || c == '\"' || c == '\\'';",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgIconServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-094-icon-png-magic",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgIconContentGuard.java",
+      "find": "private static final byte[] PNG_MAGIC = new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};",
+      "replace": "private static final byte[] PNG_MAGIC = new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0B};",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgIconServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-095-action-bind-limit",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgActionServiceImpl.java",
+      "find": "if (active >= MAX_ACTIONS_PER_PLOT) {",
+      "replace": "if (active > MAX_ACTIONS_PER_PLOT) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgActionServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-096-action-builtin-remove",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgActionServiceImpl.java",
+      "find": "        if (Boolean.TRUE.equals(action.getBuiltin())) {\n            throw new EmgBizException(EmgErrorCode.ACTION_REFERENCED, \"内置动作不可删除，请改为停用\");",
+      "replace": "        if (Boolean.TRUE.equals(action.getBuiltin())) {\n            throw new EmgBizException(EmgErrorCode.PERMISSION_DENIED, \"内置动作不可删除，请改为停用\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgActionServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-097-action-bind-exists",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgActionServiceImpl.java",
+      "find": "                throw new EmgBizException(EmgErrorCode.ACTION_BIND_EXISTS, \"动作已绑定，是否覆盖\");",
+      "replace": "                throw new EmgBizException(EmgErrorCode.VALUE_OUT_OF_RANGE, \"动作已绑定，是否覆盖\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgActionServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-098-action-duration-min",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgActionParamsValidator.java",
+      "find": "if (durationMs < type.getMinDurationMs() || durationMs > type.getMaxDurationMs()) {",
+      "replace": "if (durationMs > type.getMaxDurationMs()) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgActionServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-099-action-frequency-max",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgActionParamsValidator.java",
+      "find": "requireNumber(params, \"frequency\", 0.5, 10, \"闪烁频率\");",
+      "replace": "requireNumber(params, \"frequency\", 0.5, 100, \"闪烁频率\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgActionServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-100-template-apply-skipped",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgTemplateServiceImpl.java",
+      "find": "        int skipped = plots.size() - created.size();",
+      "replace": "        int skipped = created.size();",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgTemplateServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-101-template-delete-system",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgTemplateServiceImpl.java",
+      "find": "throw new EmgBizException(EmgErrorCode.PERMISSION_DENIED, \"系统预置模板不可删除，请改为停用\");",
+      "replace": "throw new EmgBizException(EmgErrorCode.SCHEME_STATE_ILLEGAL, \"系统预置模板不可删除，请改为停用\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgTemplateServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-102-template-delete-referenced",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgTemplateServiceImpl.java",
+      "find": "throw new EmgBizException(EmgErrorCode.SNAPSHOT_OR_TEMPLATE_FAILED,",
+      "replace": "throw new EmgBizException(EmgErrorCode.TEMPLATE_NOT_FOUND,",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgTemplateServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-103-template-personal-default",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/library/EmgTemplateServiceImpl.java",
+      "find": "        if (isDefault) {\r\n            throw new EmgBizException(EmgErrorCode.TEMPLATE_FIELD_INVALID,\r\n                    \"个人模板不能设为默认模板（默认模板由系统预置提供）\");\r\n        }\r\n        created.setIsDefault(Boolean.FALSE);",
+      "replace": "        if (isDefault) {\r\n            throw new EmgBizException(EmgErrorCode.PERMISSION_DENIED,\r\n                    \"个人模板不能设为默认模板（默认模板由系统预置提供）\");\r\n        }\r\n        created.setIsDefault(Boolean.FALSE);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgTemplateServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    }
+  ]
+}

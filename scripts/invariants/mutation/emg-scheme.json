@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "id": "emg-108-scheme-archive-first-version",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeServiceImpl.java",
+      "find": "int versionNo = scheme == null ? 1",
+      "replace": "int versionNo = scheme == null ? 0",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-109-scheme-archive-status",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeServiceImpl.java",
+      "find": "            created.setStatus(EmgSchemeStatus.DRAFT.name());",
+      "replace": "            created.setStatus(EmgSchemeStatus.PUBLISHED.name());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-110-scheme-snapshot-status",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeServiceImpl.java",
+      "find": "        version.setSnapshotStatus(EmgSnapshotStatus.PENDING.name());",
+      "replace": "        version.setSnapshotStatus(EmgSnapshotStatus.READY.name());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-112-scheme-publish-no-version",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeServiceImpl.java",
+      "find": "        if (versionCount <= 0) {",
+      "replace": "        if (versionCount < 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-114-scheme-revoke-status",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeServiceImpl.java",
+      "find": "                    EmgSchemeStatus.PUBLISHED.name(), OffsetDateTime.now()));",
+      "replace": "                    EmgSchemeStatus.SHARED.name(), OffsetDateTime.now()));",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-116-scheme-page-condition",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeServiceImpl.java",
+      "find": "        if (query == null || !query.hasAnyCondition()) {",
+      "replace": "        if (query == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-117-scheme-materializer-layer-reuse",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeMaterializer.java",
+      "find": "        Long layerId = requestedLayerId != null ? requestedLayerId : scheme.getMaterializeLayerId();",
+      "replace": "        Long layerId = requestedLayerId;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeMaterializerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-118-scheme-materializer-partial-fail",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeMaterializer.java",
+      "find": "                if (failed > 0) {",
+      "replace": "                if (failed > 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeMaterializerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-120-scheme-replay-mode-snapshot",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeReplayBaseProvider.java",
+      "find": "    private static final String MODE_SNAPSHOT = \"SNAPSHOT\";",
+      "replace": "    private static final String MODE_SNAPSHOT = \"EMPTY\";",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeReplayBaseProviderTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-121-scheme-replay-snapshot-seq",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/scheme/EmgSchemeReplayBaseProvider.java",
+      "find": "            base.put(\"snapshotSeq\", version.getSnapshotSeq() == null ? 0L : version.getSnapshotSeq());",
+      "replace": "            base.put(\"snapshotSeq\", fromSeq);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSchemeReplayBaseProviderTest",
+      "group": "mvn:ruoyi-emg"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "cases": [
+    {
+      "id": "gis-120-upload-path-split",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "int slash = name.lastIndexOf('/');",
+      "replace": "int slash = name.indexOf('/');",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "文件名去路径"
+    },
+    {
+      "id": "gis-121-upload-dotdot",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (name.isEmpty() || name.equals(\".\") || name.equals(\"..\")) {",
+      "replace": "if (name.isEmpty() || name.equals(\".\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "非法文件名拒绝"
+    },
+    {
+      "id": "gis-122-upload-ext-case",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "return dot < 0 ? \"\" : name.substring(dot + 1).toLowerCase(Locale.ROOT);",
+      "replace": "return dot < 0 ? \"\" : name.substring(dot + 1).toUpperCase(Locale.ROOT);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "扩展名小写归一"
+    },
+    {
+      "id": "gis-123-upload-zip-magic",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (head.length < 4 || head[0] != 'P' || head[1] != 'K') {",
+      "replace": "if (head.length < 4) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "ZIP 魔数校验"
+    },
+    {
+      "id": "gis-124-upload-tiff-magic",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (!le && !be) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "TIFF 魔数校验"
+    },
+    {
+      "id": "gis-125-upload-ifc-magic",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (!s.startsWith(\"ISO-10303-21\")) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "IFC 魔数校验"
+    },
+    {
+      "id": "gis-126-upload-bare-shp",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (Arrays.asList(\"shp\", \"shx\", \"dbf\", \"prj\").contains(ext)) {",
+      "replace": "if (Arrays.asList(\"shx\", \"dbf\", \"prj\").contains(ext)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "裸 SHP 拒绝"
+    },
+    {
+      "id": "gis-127-upload-tif-asset-type",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "case \"tif\":",
+      "replace": "case \"tif2\":",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "资产类型推断 ORTHO"
+    },
+    {
+      "id": "gis-128-upload-zip-asset-type",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "case \"zip\":",
+      "replace": "case \"zip2\":",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "资产类型推断 SHP"
+    },
+    {
+      "id": "gis-129-zipguard-depth",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/ZipGuard.java",
+      "find": "if (depth(name) > MAX_DEPTH) {",
+      "replace": "if (depth(name) > 99) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "解压目录层级限制"
+    },
+    {
+      "id": "gis-130-zipguard-absolute",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/ZipGuard.java",
+      "find": "if (name.startsWith(\"/\") ||",
+      "replace": "if (false ||",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "绝对路径条目拒绝"
+    },
+    {
+      "id": "gis-131-zipguard-traversal",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/ZipGuard.java",
+      "find": "if (name.contains(\"..\")) {",
+      "replace": "if (name.contains(\"%2e\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=UploadServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "路径穿越条目拒绝"
+    },
+    {
+      "id": "gis-132-upload-chunk-min",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (cs < 64 * 1024) {",
+      "replace": "if (cs < 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "分片大小下限"
+    },
+    {
+      "id": "gis-133-upload-chunk-zero-size",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (fileSize <= 0) {",
+      "replace": "if (fileSize < 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "零字节上传拒绝"
+    },
+    {
+      "id": "gis-134-upload-merge-missing",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (chunk.getChunkBitmap().contains(\"0\")) {",
+      "replace": "if (chunk.getChunkBitmap().contains(\"2\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "缺片合并拒绝"
+    },
+    {
+      "id": "gis-135-upload-ext-whitelist",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/upload/UploadService.java",
+      "find": "if (!DEFAULT_ALLOWED.contains(ext)) {",
+      "replace": "if (!DEFAULT_ALLOWED.contains(ext) && false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisSearchUploadInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "allowMultiple": true,
+      "legacy": "上传扩展名白名单"
+    }
+  ]
+}

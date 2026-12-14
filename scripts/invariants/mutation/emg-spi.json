@@ -1,0 +1,121 @@
+{
+  "cases": [
+    {
+      "id": "emg-147-spi-write-no-retry",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiInvoker.java",
+      "find": "        int attempts = (readOnly ? policy.getRetries() : 0) + 1;",
+      "replace": "        int attempts = policy.getRetries() + 1;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiInvokerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-148-spi-param-not-platform-failure",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiInvoker.java",
+      "find": "                    breaker.success(spiId);\n                    throw e;",
+      "replace": "                    breaker.failure(spiId);\n                    throw e;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiInvokerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-149-spi-map-crs",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiInvoker.java",
+      "find": "            case CRS_UNRECOGNIZED -> EmgErrorCode.TRANSPORT_PARAM_INVALID;",
+      "replace": "            case CRS_UNRECOGNIZED -> EmgErrorCode.PLATFORM_UNAVAILABLE;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiInvokerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-150-spi-map-permission",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiInvoker.java",
+      "find": "            case PERMISSION_DENIED -> EmgErrorCode.PLOT_EDIT_DENIED;",
+      "replace": "            case PERMISSION_DENIED -> EmgErrorCode.PLOT_VIEW_DENIED;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiInvokerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-151-spi-map-layer-not-found",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiInvoker.java",
+      "find": "            case LAYER_NOT_FOUND -> EmgErrorCode.DATA_NOT_VISIBLE;",
+      "replace": "            case LAYER_NOT_FOUND -> EmgErrorCode.ICON_NOT_FOUND;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiInvokerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-152-spi-timeout-code",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiInvoker.java",
+      "find": "            throw new EmgBizException(EmgErrorCode.PLATFORM_UNAVAILABLE,\n                    \"平台能力 \" + policy.getSpiId() + \" 调用超时（\" + policy.getTimeoutMs() + \"ms）\", e);",
+      "replace": "            throw new EmgBizException(EmgErrorCode.CHANNEL_RESET,\n                    \"平台能力 \" + policy.getSpiId() + \" 调用超时（\" + policy.getTimeoutMs() + \"ms）\", e);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiInvokerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-153-breaker-min-samples",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiCircuitBreaker.java",
+      "find": "    private static final int MIN_SAMPLES = 20;",
+      "replace": "    private static final int MIN_SAMPLES = 10;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiCircuitBreakerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-154-breaker-rate-threshold",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiCircuitBreaker.java",
+      "find": "        if (failures * 100L / total > FAILURE_RATE_PERCENT) {",
+      "replace": "        if (failures * 100L / total >= FAILURE_RATE_PERCENT) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiCircuitBreakerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-155-breaker-open-duration",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiCircuitBreaker.java",
+      "find": "    private static final long OPEN_DURATION_MS = 15_000L;",
+      "replace": "    private static final long OPEN_DURATION_MS = 30_000L;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiCircuitBreakerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-156-breaker-probe-single",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpiCircuitBreaker.java",
+      "find": "            if (state.probeInFlight) {\n                return false;\n            }",
+      "replace": "            if (state.probeInFlight) {\n                return true;\n            }",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiCircuitBreakerTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-157-feature-batch-limit",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgFeatureSpiAdapter.java",
+      "find": "        if (cmd.getFeatures().size() > MAX_BATCH) {",
+      "replace": "        if (cmd.getFeatures().size() > MAX_BATCH + 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiAdapterDegradationTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-158-spatial-page-num",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/service/spi/EmgSpatialQuerySpiAdapter.java",
+      "find": "        int pageNum = query == null || query.getPageNum() == null ? 1 : query.getPageNum();",
+      "replace": "        int pageNum = 1;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiAdapterDegradationTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-159-compensation-queue-cap",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/log/EmgCompensationRecorder.java",
+      "find": "    private static final int MAX_PENDING = 500;",
+      "replace": "    private static final int MAX_PENDING = 0;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgSpiAdapterDegradationTest",
+      "group": "mvn:ruoyi-emg"
+    }
+  ]
+}

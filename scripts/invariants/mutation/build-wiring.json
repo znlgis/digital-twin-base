@@ -1,0 +1,150 @@
+{
+  "cases": [
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-005-tileset-check-layerid",
+      "legacy": "P8",
+      "file": "portal/src/views/map/index.vue",
+      "find": "checkTileset(item.layerCode)",
+      "replace": "checkTileset(item.layerId)",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-006-3dtiles-path-layerid",
+      "file": "portal/src/views/map/index.vue",
+      "find": "/3dtiles/' + encodeURIComponent(item.layerCode || item.layerId)",
+      "replace": "/3dtiles/' + encodeURIComponent(item.layerId)",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-007-plugin-setbasemap",
+      "legacy": "P9",
+      "file": "geolibre-plugins/packages/geolibre-layer-catalog/src/index.ts",
+      "find": "app.setBasemap(window.location.origin",
+      "replace": "app.setBasemapDisabled(window.location.origin",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-008-kill-sw-swjs",
+      "legacy": "P10",
+      "file": "geolibre-image/Dockerfile.offline",
+      "find": "COPY kill-sw.js /usr/share/nginx/html/sw.js",
+      "replace": "COPY kill-sw.js /usr/share/nginx/html/kill-sw-backup.js",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-009-stage-manifest-missing",
+      "legacy": "P11",
+      "file": "scripts/stage-geolibre-dist.py",
+      "find": "'geolibre-symbols'",
+      "replace": "'geolibre-symbols-removed'",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-010-stage-business-leak",
+      "file": "scripts/stage-geolibre-dist.py",
+      "find": "NAMES = ['geolibre-3d-tools',",
+      "replace": "NAMES = ['emg-plot-draw', 'geolibre-3d-tools',",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-011-embed-origins",
+      "legacy": "P12",
+      "file": "geolibre-image/deployment/dev.json",
+      "find": "\"http://127.0.0.1:3000\"",
+      "replace": "\"http://127.0.0.1:9999\"",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-012-image-tag",
+      "file": "geolibre-image/VERSION",
+      "find": "\nIMAGE_TAG=geolibre:3.13.0-cn.",
+      "replace": "\nIMAGE_TAG=geolibre:latest-cn.",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:frontend-contract",
+      "id": "build-013-emg-plugin-id",
+      "file": "geolibre-plugins/packages/emg-info-card/plugin.json",
+      "find": "\"id\": \"emg-info-card\"",
+      "replace": "\"id\": \"emg-info\"",
+      "verify": "node scripts/checks/frontend-contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:contract-check",
+      "id": "build-014-mock-available",
+      "legacy": "P4",
+      "file": "portal/e2e/mocks/api-mock.js",
+      "find": "return ok({ available: true, tileCount: 1, contentCount: 1, errors: [], warnings: [] })",
+      "replace": "return ok({ ok: true })",
+      "verify": "node scripts/checks/contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:contract-check",
+      "id": "build-015-mock-layer-services",
+      "file": "portal/e2e/mocks/api-mock.js",
+      "find": "return ok(LAYER_SERVICES[services[1]] || [])",
+      "replace": "return ok({ urls: LAYER_SERVICES[services[1]] || [] })",
+      "verify": "node scripts/checks/contract-check.mjs",
+      "legacy": "mock 服务地址由数组漂移为 {urls:[...]} 对象（旧子串守卫会放绿，行为级守卫捕获）"
+    },
+    {
+      "area": "build",
+      "group": "node:contract-check",
+      "id": "build-016-mock-layertype-drift",
+      "file": "portal/e2e/mocks/api-mock.js",
+      "find": "layerType:",
+      "replace": "layer_type:",
+      "allowMultiple": true,
+      "verify": "node scripts/checks/contract-check.mjs"
+    },
+    {
+      "area": "build",
+      "group": "node:contract-check",
+      "id": "build-017-mock-children-drift",
+      "file": "portal/e2e/mocks/api-mock.js",
+      "find": "children:",
+      "replace": "nodes:",
+      "allowMultiple": true,
+      "verify": "node scripts/checks/contract-check.mjs"
+    },
+    {
+      "id": "build-020-nginx-cesium-location-only",
+      "area": "build",
+      "group": "node:offline-guard",
+      "legacy": "守卫回归：只从生效 location 的匹配列表删掉 cesium（注释里仍有 cesium），旧子串检查会放绿；结构化解析必须红",
+      "file": "deploy/nginx/conf.d/routes.conf",
+      "find": "(assets|cesium|basemaps-assets|",
+      "replace": "(assets|basemaps-assets|",
+      "verify": "node scripts/checks/offline-guard.mjs"
+    },
+    {
+      "id": "build-021-mock-children-masked-by-comment",
+      "area": "build",
+      "group": "node:contract-check",
+      "legacy": "守卫回归：真实目录数据 children→nodes，同时注释里保留 children: []（旧子串检查会放绿）；行为级检查必须红",
+      "file": "portal/e2e/mocks/api-mock.js",
+      "find": "export const CATALOGS = [\n  { catalogId: 1, catalogName: '基础地理', children: [] },",
+      "replace": "// children: []（注释里还留着旧字段名，旧子串守卫会放绿）\nexport const CATALOGS = [\n  { catalogId: 1, catalogName: '基础地理', nodes: [] },",
+      "verify": "node scripts/checks/contract-check.mjs"
+    }
+  ]
+}

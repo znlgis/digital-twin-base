@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "id": "gis-080-affine-singular",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/AffineSolver.java",
+      "find": "if (Math.abs(det) < SINGULAR_EPSILON) {",
+      "replace": "if (Math.abs(det) < 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CadTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "共线控制点 2002"
+    },
+    {
+      "id": "gis-081-affine-min-points",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/AffineSolver.java",
+      "find": "if (pairs == null || pairs.size() < MIN_POINTS) {",
+      "replace": "if (pairs == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CadTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "控制点下限 3 对"
+    },
+    {
+      "id": "gis-082-affine-max-points",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/AffineSolver.java",
+      "find": "if (pairs.size() > MAX_POINTS) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "控制点上限 10 对"
+    },
+    {
+      "id": "gis-083-similarity-point-count",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/AffineSolver.java",
+      "find": "if (pairs == null || pairs.size() != 2) {",
+      "replace": "if (pairs == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "两点配准参数校验"
+    },
+    {
+      "id": "gis-084-similarity-coincident",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/AffineSolver.java",
+      "find": "if (srcLen < 1e-9) {",
+      "replace": "if (srcLen < 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "源控制点重合拒绝"
+    },
+    {
+      "id": "gis-085-dxf-declared-936",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/CadDxfPreprocessor.java",
+      "find": "if (declared != null && declared.toUpperCase().contains(\"936\")) {",
+      "replace": "if (declared != null && declared.toUpperCase().contains(\"9999\")) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CadTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "已声明代码页不改写"
+    },
+    {
+      "id": "gis-086-dxf-heuristic",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/CadDxfPreprocessor.java",
+      "find": "Charset guessed = new EncodingDetector().heuristic(sampleOf(raw));",
+      "replace": "Charset guessed = StandardCharsets.UTF_8;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=CadTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "DXF 编码启发式"
+    },
+    {
+      "id": "gis-087-dxf-empty-file",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/cad/CadDxfPreprocessor.java",
+      "find": "if (raw.length == 0) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisCadThreeInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "空 DXF 拒绝"
+    },
+    {
+      "id": "gis-088-raster-extent",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/raster/RasterParseService.java",
+      "find": "r.setExtent(new double[]{ul[0], lr[1], lr[0], ul[1]});",
+      "replace": "r.setExtent(new double[]{ul[0], ul[1], lr[0], lr[1]});",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RasterParseTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "影像范围组装"
+    },
+    {
+      "id": "gis-089-raster-needs-gcp",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/raster/RasterParseService.java",
+      "find": "r.setNeedsGcp(!hasGeoRef);",
+      "replace": "r.setNeedsGcp(false);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RasterParseTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "无地理参考需要 GCP"
+    },
+    {
+      "id": "gis-090-raster-format-whitelist",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/raster/RasterParseService.java",
+      "find": "if (SUPPORTED.stream().noneMatch(name::endsWith)) {",
+      "replace": "if (SUPPORTED.stream().anyMatch(name::endsWith)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=RasterParseTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "影像格式白名单"
+    }
+  ]
+}

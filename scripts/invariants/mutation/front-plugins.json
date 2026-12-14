@@ -1,0 +1,95 @@
+{
+  "cases": [
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-028-token-cookie-fallback-3d-tools",
+      "file": "geolibre-plugins/packages/geolibre-3d-tools/src/index.ts",
+      "find": "exec(document.cookie)",
+      "replace": "exec('')",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-029-token-cookie-fallback-feature-panel",
+      "file": "geolibre-plugins/packages/geolibre-feature-panel/src/index.ts",
+      "find": "exec(document.cookie)",
+      "replace": "exec('')",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-030-token-cookie-fallback-print-helper",
+      "file": "geolibre-plugins/packages/geolibre-print-helper/src/index.ts",
+      "find": "exec(document.cookie)",
+      "replace": "exec('')",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-031-token-cookie-fallback-quick-add",
+      "file": "geolibre-plugins/packages/geolibre-quick-add/src/index.ts",
+      "find": "exec(document.cookie)",
+      "replace": "exec('')",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-032-token-cookie-fallback-scene-link",
+      "file": "geolibre-plugins/packages/geolibre-scene-link/src/index.ts",
+      "find": "exec(document.cookie)",
+      "replace": "exec('')",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-033-token-cookie-fallback-symbols",
+      "legacy": "163db53 / P6",
+      "file": "geolibre-plugins/packages/geolibre-symbols/src/index.ts",
+      "find": "exec(document.cookie)",
+      "replace": "exec('')",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-034-token-storage-json-unwrap",
+      "file": "geolibre-plugins/packages/geolibre-symbols/src/index.ts",
+      "find": "    if (stored) return stored.startsWith('\"') ? JSON.parse(stored) : stored",
+      "replace": "    if (stored) return stored",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-035-token-cookie-uri-decode",
+      "file": "geolibre-plugins/packages/geolibre-symbols/src/index.ts",
+      "find": "    const value = decodeURIComponent(m[1])",
+      "replace": "    const value = m[1]",
+      "verify": "cd geolibre-plugins && npx vitest run tests/token-contract.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-036-token-cookie-json-unwrap",
+      "file": "geolibre-plugins/packages/geolibre-symbols/src/index.ts",
+      "find": "    return value.startsWith('\"') ? JSON.parse(value) : value",
+      "replace": "    return value",
+      "verify": "cd geolibre-plugins && npx vitest run tests/invariants/token-invariants.test.ts"
+    },
+    {
+      "area": "front",
+      "group": "vitest:plugins",
+      "id": "front-037-plugin-manifest-id",
+      "file": "geolibre-plugins/packages/geolibre-symbols/plugin.json",
+      "find": "\"id\": \"geolibre-symbols\"",
+      "replace": "\"id\": \"geolibre-symbols-x\"",
+      "verify": "cd geolibre-plugins && npx vitest run tests/plugin-contract.test.ts"
+    }
+  ]
+}

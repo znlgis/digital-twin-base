@@ -1,0 +1,256 @@
+{
+  "cases": [
+    {
+      "id": "gis-160-layer-tree-orphan",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "|| !index.containsKey(parentId)) {",
+      "replace": "|| false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisLayerServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "孤儿目录归根"
+    },
+    {
+      "id": "gis-161-layer-delete-catalog",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "if (count > 0) {",
+      "replace": "if (count > 100) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisLayerServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "目录下有图层禁止删除"
+    },
+    {
+      "id": "gis-162-layer-sort-length",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "|| layerIds.length != sortOrders.length) {",
+      "replace": "|| false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisLayerServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "排序数组等长校验"
+    },
+    {
+      "id": "gis-163-layer-sort-negative",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "if (order == null || order < 0) {",
+      "replace": "if (order == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisLayerServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "allowMultiple": true,
+      "legacy": "排序值非负校验"
+    },
+    {
+      "id": "gis-164-layer-default-catalog",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "layer.setCatalogId(resolveDefaultCatalogId(layer.getCreateBy()));",
+      "replace": "/* 默认目录兜底被回退 */",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisLayerServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "P15 图层兜底默认目录"
+    },
+    {
+      "id": "gis-165-layer-default-existing",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "return existing.getCatalogId();",
+      "replace": "return null;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisLayerServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "默认目录已存在直接复用"
+    },
+    {
+      "id": "gis-166-layer-duplicate-code",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "if (exists != null) {",
+      "replace": "if (exists == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisLayerServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "图层编码重复拒绝"
+    },
+    {
+      "id": "gis-167-layer-status-enum",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisLayerService.java",
+      "find": "if (!\"0\".equals(status) && !\"1\".equals(status)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "图层状态枚举"
+    },
+    {
+      "id": "gis-168-basemap-default-clears",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBasemapService.java",
+      "find": "if (\"1\".equals(basemap.getIsDefault())) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisBasemapServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "allowMultiple": true,
+      "legacy": "默认底图唯一性"
+    },
+    {
+      "id": "gis-169-basemap-type-whitelist",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBasemapService.java",
+      "find": "if (!java.util.Set.of(\"STYLE\", \"XYZ\", \"WMTS\", \"WMS\", \"TILES3D\", \"TERRAIN\").contains(type)) {",
+      "replace": "if (!java.util.Set.of(\"XYZ\", \"WMTS\", \"WMS\", \"TILES3D\", \"TERRAIN\").contains(type)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisBasemapServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "底图类型白名单"
+    },
+    {
+      "id": "gis-170-basemap-delete-default",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBasemapService.java",
+      "find": "if (\"1\".equals(existing.getIsDefault())) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisBasemapServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "默认底图不可删除"
+    },
+    {
+      "id": "gis-171-basemap-required-name",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBasemapService.java",
+      "find": "if (basemap.getBasemapName() == null || basemap.getBasemapName().isBlank()) {",
+      "replace": "if (basemap.getBasemapName() == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisBasemapServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "底图名称必填"
+    },
+    {
+      "id": "gis-172-basemap-delete-missing",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBasemapService.java",
+      "find": "if (existing == null) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisBasemapServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "不存在底图拒绝删除"
+    },
+    {
+      "id": "gis-173-template-page-limit",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisTemplateService.java",
+      "find": "if (pageSize > 200) {",
+      "replace": "if (pageSize > 500) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisP3ServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "模板分页上限"
+    },
+    {
+      "id": "gis-174-template-version-branch",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisTemplateService.java",
+      "find": "&& !template.getFieldDefs().equals(existing.getFieldDefs());",
+      "replace": "&& false;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisP3ServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "字段变更生成新版本"
+    },
+    {
+      "id": "gis-175-bookmark-private-access",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBookmarkService.java",
+      "find": "if (\"0\".equals(b.getScopeType()) && !java.util.Objects.equals(b.getOwnerId(), userId)) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisP3ServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "私有书签越权拒绝"
+    },
+    {
+      "id": "gis-176-bookmark-delete-others",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBookmarkService.java",
+      "find": "if (n == 0) {",
+      "replace": "if (n < 0) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisP3ServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "删除他人书签拒绝"
+    },
+    {
+      "id": "gis-177-bookmark-page-limit",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/GisBookmarkService.java",
+      "find": "if (pageSize > 200) {",
+      "replace": "if (pageSize > 500) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisP3ServiceTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "书签分页上限"
+    },
+    {
+      "id": "gis-178-reg-table-prefix",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/LayerRegistrationService.java",
+      "find": "String table = \"lyr_\" + d + \"_\" + n + \"_\" + date;",
+      "replace": "String table = \"layer_\" + d + \"_\" + n + \"_\" + date;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "物理表前缀 lyr_"
+    },
+    {
+      "id": "gis-179-reg-normalize-prefix",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/LayerRegistrationService.java",
+      "find": "if (!Character.isLetter(s.charAt(0))) {",
+      "replace": "if (false) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "数字开头补 f_"
+    },
+    {
+      "id": "gis-180-reg-normalize-truncate",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/LayerRegistrationService.java",
+      "find": "return s.length() > 40 ? s.substring(0, 40) : s;",
+      "replace": "return s;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "标识符长度上限"
+    },
+    {
+      "id": "gis-181-reg-sql-integer",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/LayerRegistrationService.java",
+      "find": "return \"integer\";",
+      "replace": "return \"int\";",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "INTEGER 列类型"
+    },
+    {
+      "id": "gis-182-reg-gist-index",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/LayerRegistrationService.java",
+      "find": ".append(\" USING gist (geom)\");",
+      "replace": ".append(\" USING gin (geom)\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "几何 GiST 索引"
+    },
+    {
+      "id": "gis-183-reg-comment-escape",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/LayerRegistrationService.java",
+      "find": "return raw == null ? \"\" : raw.replace(\"'\", \"''\");",
+      "replace": "return raw == null ? \"\" : raw;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "COMMENT 单引号转义"
+    },
+    {
+      "id": "gis-184-reg-identifier-guard",
+      "area": "gis",
+      "file": "ruoyi/ruoyi-gis/src/main/java/com/ruoyi/gis/service/LayerRegistrationService.java",
+      "find": "if (identifier == null || !IDENTIFIER.matcher(identifier).matches()) {",
+      "replace": "if (identifier == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Dtest=GisServiceTaskInvariantsTest",
+      "group": "mvn:ruoyi-gis",
+      "legacy": "标识符白名单"
+    }
+  ]
+}

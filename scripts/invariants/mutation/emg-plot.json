@@ -1,0 +1,337 @@
+{
+  "cases": [
+    {
+      "id": "emg-051-plot-create-duplicate",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "throw new EmgBizException(EmgErrorCode.TRANSPORT_DUPLICATE, \"图形已存在，请勿重复提交\");",
+      "replace": "throw new EmgBizException(EmgErrorCode.PARAM_INVALID, \"图形已存在，请勿重复提交\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-052-plot-limit",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "if (active >= maxPlotsPerRoom) {",
+      "replace": "if (active > maxPlotsPerRoom) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-053-plot-version-assert",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "if (plot.getVersionNo() == null || plot.getVersionNo() != version) {",
+      "replace": "if (plot.getVersionNo() == null) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-054-plot-conflict-data-key",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "data.put(\"plot\", plotSnapshot(latest));",
+      "replace": "data.put(\"latest\", plotSnapshot(latest));",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-055-plot-update-version",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "payload.put(\"versionNo\", newVersion);",
+      "replace": "payload.put(\"versionNo\", dto.versionNo());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-056-plot-lock-bypass",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "        if (Boolean.TRUE.equals(plot.getLocked())\n                && !permEvaluator.canBypassLock(plot, room.getOwnerId(), userId, member.getDeptId(), grants)) {\n            throw new EmgBizException(EmgErrorCode.PLOT_LOCKED,\n                    \"图形已被锁定，仅房主与图形 EDIT 授权者可操作\");",
+      "replace": "        if (Boolean.TRUE.equals(plot.getLocked())) {\n            throw new EmgBizException(EmgErrorCode.PLOT_LOCKED,\n                    \"图形已被锁定，仅房主与图形 EDIT 授权者可操作\");",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-057-plot-write-perm",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "accessGuard.requireOwnerOrPerm(room, me, userId, required);",
+      "replace": "accessGuard.requireOwnerOrPerm(room, me, userId, EmgMemberPerm.VIEW);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-058-plot-delete-perm",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "    public long delete(String roomNo, UUID plotId, Long userId, String operatorName) {\n        EmgRoom room = requireWritableRoom(roomNo, userId, EmgMemberPerm.EDIT);",
+      "replace": "    public long delete(String roomNo, UUID plotId, Long userId, String operatorName) {\n        EmgRoom room = requireWritableRoom(roomNo, userId, EmgMemberPerm.PLOT);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-059-plot-delete-perm-cleanup",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "            permMapper.deleteByPlotId(plotId);\n            return plotMapper.markDeleted(room.getRoomId(), plotId);",
+      "replace": "            return plotMapper.markDeleted(room.getRoomId(), plotId);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-060-plot-reorder-limit",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "if (dto.items().size() > MAX_ZINDEX_BATCH) {",
+      "replace": "if (dto.items().size() > MAX_ZINDEX_BATCH + 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-061-plot-perm-batch-limit",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "if (dto.plotIds().size() > MAX_PERM_BATCH) {",
+      "replace": "if (dto.plotIds().size() > MAX_PERM_BATCH + 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-062-plot-perm-revoke-missing",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "throw new EmgBizException(EmgErrorCode.GRANT_NOT_FOUND,\n                            \"授权记录不存在：\"",
+      "replace": "throw new EmgBizException(EmgErrorCode.PARAM_INVALID,\n                            \"授权记录不存在：\"",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-063-plot-page-cursor",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotServiceImpl.java",
+      "find": "        EmgPlotCursorVo next = hasMore && !rows.isEmpty()\n                ? new EmgPlotCursorVo(rows.get(rows.size() - 1).getZindex(),",
+      "replace": "        EmgPlotCursorVo next = hasMore && !rows.isEmpty()\n                ? new EmgPlotCursorVo(rows.get(0).getZindex(),",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-064-plot-audience-public",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotAudienceResolver.java",
+      "find": "        if (EmgPlotPermScope.fromCode(plot.getPermScope()).orElse(EmgPlotPermScope.PUBLIC)\n                == EmgPlotPermScope.PUBLIC) {\n            return null;\n        }",
+      "replace": "        if (EmgPlotPermScope.fromCode(plot.getPermScope()).orElse(EmgPlotPermScope.PUBLIC)\n                == EmgPlotPermScope.PUBLIC) {\n            return Collections.emptySet();\n        }",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-065-plot-audience-owner",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotAudienceResolver.java",
+      "find": "        if (room.getOwnerId() != null) {\n            audience.add(room.getOwnerId());\n        }",
+      "replace": "        if (room.getOwnerId() != null) {\n            audience.add(plot.getCreatedBy());\n        }",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-066-plot-geojson-srid",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotGeoJsonValidator.java",
+      "find": "if (!srid.canConvertToInt() || srid.asInt() != SRID_4490) {",
+      "replace": "if (!srid.canConvertToInt()) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotGeoJsonValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-067-plot-geojson-point",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotGeoJsonValidator.java",
+      "find": "case ICON, TEXT -> validatePoint(geoType, coordinates);",
+      "replace": "case ICON, TEXT -> validateLine(geoType, coordinates, 2);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotGeoJsonValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-068-plot-geojson-poly-min",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotGeoJsonValidator.java",
+      "find": "case POLY -> validateLine(geoType, coordinates, 3);",
+      "replace": "case POLY -> validateLine(geoType, coordinates, 2);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotGeoJsonValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-069-plot-geojson-area-epsilon",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotGeoJsonValidator.java",
+      "find": "private static final double AREA_EPSILON = 1e-12;",
+      "replace": "private static final double AREA_EPSILON = 1e12;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotGeoJsonValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-070-plot-geojson-close-epsilon",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotGeoJsonValidator.java",
+      "find": "        if (Math.abs(first.get(0).asDouble() - last.get(0).asDouble()) > CLOSE_EPSILON\n                || Math.abs(first.get(1).asDouble() - last.get(1).asDouble()) > CLOSE_EPSILON) {",
+      "replace": "        if (Math.abs(first.get(0).asDouble() - last.get(0).asDouble()) > CLOSE_EPSILON\n                && Math.abs(first.get(1).asDouble() - last.get(1).asDouble()) > CLOSE_EPSILON) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotGeoJsonValidatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-071-plot-perm-public-edit",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotPermEvaluator.java",
+      "find": "        if (scopeOf(plot) == EmgPlotPermScope.PUBLIC) {\n            return true;\n        }\n        return hasGrant(grants, viewerId, viewerDeptId, true);",
+      "replace": "        if (scopeOf(plot) == EmgPlotPermScope.PUBLIC) {\n            return false;\n        }\n        return hasGrant(grants, viewerId, viewerDeptId, true);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotPermEvaluatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-072-plot-perm-default-scope",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotPermEvaluator.java",
+      "find": "return EmgPlotPermScope.fromCode(plot.getPermScope()).orElse(EmgPlotPermScope.PUBLIC);",
+      "replace": "return EmgPlotPermScope.fromCode(plot.getPermScope()).orElse(EmgPlotPermScope.CUSTOM);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotPermEvaluatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-073-plot-perm-dept-match",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotPermEvaluator.java",
+      "find": "                    || (target == EmgPlotGrantTarget.DEPT && viewerDeptId != null\n                        && grant.getTargetId().equals(viewerDeptId));",
+      "replace": "                    || (target == EmgPlotGrantTarget.DEPT && viewerDeptId != null\n                        && grant.getTargetId().equals(viewerId));",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotPermEvaluatorTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-074-plot-import-uuid",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotImportParser.java",
+      "find": "return new EmgPlotCreateDto(plotId == null ? UUID.randomUUID() : plotId, plotType.trim(), geom, style,",
+      "replace": "return new EmgPlotCreateDto(plotId, plotType.trim(), geom, style,",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotImportParserTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-075-plot-import-feature-props",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotImportParser.java",
+      "find": "        JsonNode props = feature && node.get(\"properties\") != null && node.get(\"properties\").isObject()\n                ? node.get(\"properties\") : node;",
+      "replace": "        JsonNode props = node;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotImportParserTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-076-plotlog-optype-normalize",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "String normalized = opType.trim().toUpperCase(java.util.Locale.ROOT);",
+      "replace": "String normalized = opType.trim();",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-077-plotlog-time-range",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "if (begin != null && end != null && begin.isAfter(end)) {",
+      "replace": "if (begin != null && end != null && begin.isBefore(end)) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-078-plotlog-replay-upper",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "if (upper > currentMax || from > currentMax) {",
+      "replace": "if (upper > currentMax) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-079-plotlog-replay-hasmore",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "        boolean hasMore = rows.size() > size;\n        if (hasMore) {\n            rows = new ArrayList<>(rows.subList(0, size));\n        }\n        List<EmgWsEnvelope> events",
+      "replace": "        boolean hasMore = rows.size() >= size;\n        if (hasMore) {\n            rows = new ArrayList<>(rows.subList(0, size));\n        }\n        List<EmgWsEnvelope> events",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-080-plotlog-empty-base",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "private static final Map<String, Object> EMPTY_BASE = Map.of(\"mode\", \"EMPTY\", \"plots\", List.of());",
+      "replace": "private static final Map<String, Object> EMPTY_BASE = Map.of(\"mode\", \"SNAPSHOT\", \"plots\", List.of());",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-081-plotlog-base-catch",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "        } catch (RuntimeException e) {\n            // 底图失败不能阻断回放：退化为空图后前端仍可逐条叠加留痕（§8.5 步骤 3 的降级）",
+      "replace": "        } catch (IllegalArgumentException e) {\n            // 底图失败不能阻断回放：退化为空图后前端仍可逐条叠加留痕（§8.5 步骤 3 的降级）",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-082-plotlog-optype-label",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "            case \"MOVE\" -> \"移动\";",
+      "replace": "            case \"MOVE\" -> \"修改\";",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-083-plotlog-page-limit",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "if (pageNum < 1 || pageNum > MAX_PAGE_NUM || pageSize < 1 || pageSize > MAX_LOG_PAGE_SIZE) {",
+      "replace": "if (pageNum < 1 || pageNum > MAX_PAGE_NUM || pageSize < 1 || pageSize > MAX_LOG_PAGE_SIZE + 1) {",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-084-plotlog-offset",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/plot/EmgPlotLogServiceImpl.java",
+      "find": "int offset = (pageNum - 1) * pageSize;",
+      "replace": "int offset = pageNum * pageSize;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgPlotLogServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-085-event-from",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/log/EmgRoomEventServiceImpl.java",
+      "find": "String from = cmd.operatorId() == null ? EmgWsEnvelope.FROM_SYSTEM : String.valueOf(cmd.operatorId());",
+      "replace": "String from = EmgWsEnvelope.FROM_SYSTEM;",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomEventServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-086-event-log-eventtype",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/log/EmgRoomEventServiceImpl.java",
+      "find": "log.setEventType(cmd.wsType() == null ? null : cmd.wsType().name());",
+      "replace": "log.setEventType(null);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomEventServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    },
+    {
+      "id": "emg-087-event-pull-maxseq",
+      "area": "emg",
+      "file": "ruoyi/ruoyi-emg/src/main/java/com/ruoyi/emg/log/EmgRoomEventServiceImpl.java",
+      "find": "        return new EmgRoomEventPageVo(List.copyOf(events), nextAfterSeq, maxSeq, hasMore);",
+      "replace": "        return new EmgRoomEventPageVo(List.copyOf(events), nextAfterSeq, nextAfterSeq, hasMore);",
+      "verify": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-emg test -Dtest=EmgRoomEventServiceImplTest",
+      "group": "mvn:ruoyi-emg"
+    }
+  ]
+}
