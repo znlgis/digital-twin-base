@@ -251,9 +251,23 @@ public class OsgbConvertHandler implements TaskHandler {
      */
     private void runConverter(TaskContext context, Path dataDir, Path outDir,
                               String srs, double[] offset) {
-        Path input = dataDir.resolve("Data");
-        if (!Files.isDirectory(input)) {
-            input = dataDir;
+        // 【关键】3dtile 要的是**包含 Data/ 的父目录**，不是 Data 目录本身。
+        //
+        // 工具内部固定拼 dir.join("Data") 再遍历瓦片目录，所以：
+        //   - 传 <解包根>     → 它找 <解包根>/Data     ✅
+        //   - 传 <解包根>/Data → 它找 <解包根>/Data/Data ❌ 报 "dir ... not exist"
+        //
+        // 早先这里传的是 Data 目录（"优先用 Data" 看着挺合理），
+        // 结果工具立刻失败、不产出任何东西，C2 检查点报 2015「转换器未生成 tileset.json」。
+        // 这个错误信息很有迷惑性——看着像转换器坏了，其实是入参目录层级错了一层。
+        // 实测确认：传父目录能正常产出 tileset.json + b3dm。
+        Path input = dataDir;
+        if (!Files.isDirectory(input.resolve("Data"))) {
+            // 兜底：万一调用方已经把 Data 目录本身传进来，退回上一层
+            Path parent = dataDir.getParent();
+            if (parent != null && Files.isDirectory(parent.resolve("Data"))) {
+                input = parent;
+            }
         }
         // 3dtile 的真实参数契约（对着 fanvanzh/3dtiles 的 src/main.rs 与 --help 核对过）：
         //
