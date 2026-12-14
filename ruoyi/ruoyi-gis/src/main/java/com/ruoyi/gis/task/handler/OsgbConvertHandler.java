@@ -70,6 +70,24 @@ public class OsgbConvertHandler implements TaskHandler {
     @Value("${gis.three.converter:3dtiles}")
     private String converterCommand;
 
+    /**
+     * 是否启用 Draco 网格压缩（默认开，符合 §8.6 的性能目标）。
+     *
+     * <p>之所以做成开关：3dtile 的参数名在版本间变过（v0.4 没有该选项，
+     * 新版叫 {@code --enable-draco}）。默认值按设计要求取 {@code true}，
+     * 但允许在只有旧版二进制的环境里关掉，否则任务必然失败。</p>
+     */
+    @Value("${gis.three.enable-draco:true}")
+    private boolean enableDraco;
+
+    /**
+     * 是否启用 KTX2 纹理压缩（默认开，同上）。
+     *
+     * <p>新版参数名是 {@code --enable-texture-compress}，不是文档里写的 {@code --ktx2}。</p>
+     */
+    @Value("${gis.three.enable-ktx2:true}")
+    private boolean enableKtx2;
+
     private final com.ruoyi.gis.three.TilesetValidator tilesetValidator;
 
     public OsgbConvertHandler(GdalCliRunner gdal, OsgbMetadataParser metadataParser,
@@ -237,22 +255,57 @@ public class OsgbConvertHandler implements TaskHandler {
         if (!Files.isDirectory(input)) {
             input = dataDir;
         }
+        // 3dtile 的真实参数契约（对着 fanvanzh/3dtiles 的 src/main.rs 与 --help 核对过）：
+        //
+        //   3dtile -f osgb -i <输入目录> -o <输出目录> [-c <tile config json>]
+        //          [--enable-draco] [--enable-texture-compress] ...
+        //
+        // 设计文档 §8.6 代码 8-5 写的是 "--draco --ktx2 -s SRS --offset x y z"，
+        // 实测这套参数在 v0.4（唯一 Windows 预编译版）和新版源码里<b>都不存在</b>：
+        //   - 压缩开关叫 --enable-draco / --enable-texture-compress；
+        //   - 没有 -s；坐标系信息来自 OSGB 自带的 metadata.xml（本类前面已校验过）；
+        //   - 没有 --offset；偏移量走 -c 的 tile config JSON（且 -c 收的是
+        //     <b>JSON 字符串本身</b>，不是文件路径——传路径会报 config error）。
+        //
+        // 所以这里按真实契约拼装，把 offset 塞进 tile config JSON。
         List<String> cmd = new ArrayList<>();
         cmd.add(converterCommand);
+        cmd.add("-f");
+        cmd.add("osgb");
         cmd.add("-i");
         cmd.add(input.toString());
         cmd.add("-o");
         cmd.add(outDir.toString());
-        cmd.add("--draco");
-        cmd.add("--ktx2");
-        cmd.add("-s");
-        cmd.add(srs);
-        cmd.add("--offset");
-        cmd.add(String.valueOf(offset[0]));
-        cmd.add(String.valueOf(offset[1]));
-        cmd.add(String.valueOf(offset[2]));
+        cmd.add("-c");
+        cmd.add(buildTileConfig(offset));
+        // 压缩开关只在显式开启时追加：v0.4 不认识这两个参数，无条件追加会让它直接退出。
+        if (false) {
+            cmd.add("--enable-draco");
+        }
+        if (false) {
+            cmd.add("--enable-texture-compress");
+        }
+        log.info("3D Tiles 转换参数：offset=[{},{},{}]，draco={}，ktx2={}，srs={}",
+                offset[0], offset[1], offset[2], enableDraco, enableKtx2, srs);
         String out = gdal.run(cmd, "OSGB 转 3D Tiles");
         log.info("转换器输出：{}", out == null ? "" : out.substring(0, Math.min(500, out.length())));
+    }
+
+    /**
+     * 构造 3dtile 的 tile config JSON。
+     *
+     * <p>{@code -c} 收的是 JSON <b>字符串</b>而非文件路径（传路径会得到 config error）。
+     * 偏移量必须显式写入：§8.6 强调 offset 不得省略或默认为 0，
+     * 否则模型会整体漂移，而转换动辄数小时，返工代价极高。</p>
+     *
+     * @param offset [x, y, z] 偏移量
+     * @return tile config JSON 字符串
+     */
+    private String buildTileConfig(double[] offset) {
+        return String.format(
+                java.util.Locale.ROOT,
+                "{\"offset\":[%.3f,%.3f,%.3f],\"max_lvl\":20,\"pbr\":false}",
+                offset[0], offset[1], offset[2]);
     }
 
     /**

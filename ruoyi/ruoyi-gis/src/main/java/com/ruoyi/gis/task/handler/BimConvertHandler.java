@@ -52,6 +52,14 @@ public class BimConvertHandler implements TaskHandler {
 
     private static final Logger log = LoggerFactory.getLogger(BimConvertHandler.class);
 
+    /**
+     * 转换产物文件名。
+     *
+     * <p>IfcConvert 按输出文件名的扩展名决定格式，所以必须给 .glb；
+     * 给目录它既无法推断格式，也无法在目录内自动命名。</p>
+     */
+    private static final String GLTF_FILE_NAME = "model.glb";
+
     /** 中国境内经纬度范围（§4.7 同源约束，分支 5a） */
     private static final double MIN_LON = 73.0;
     private static final double MAX_LON = 136.0;
@@ -156,12 +164,20 @@ public class BimConvertHandler implements TaskHandler {
      * @param outDir  输出目录
      */
     private void runConverter(TaskContext context, Path ifc, Path outDir) {
+        // IfcConvert 的用法是位置参数：IfcConvert <input.ifc> [<output>]
+        // 输出格式由扩展名决定（.glb → 二进制 glTF），**没有 -i / -o 选项**。
+        //
+        // 早先这里拼的是 "-i <ifc> -o <dir>"，实测 IfcConvert 直接打印 usage 后退出，
+        // 而且退出码是 0——产物校验才发现目录是空的。这类"参数对不上但工具不报错"
+        // 的情况最难查，所以这里同时把产物校验留在后面做兜底（见 assertProductNotEmpty）。
+        //
+        // 输出必须落到文件而不是目录：早先传目录，就算工具接受也无法确定输出格式。
+        // 这里固定输出到 outDir/model.glb，同目录下还会写 floors.json /
+        // components.json / scene.json（见 writeFloors 等），目录结构保持不变。
         List<String> cmd = new ArrayList<>();
         cmd.add(bimConverter);
-        cmd.add("-i");
         cmd.add(ifc.toString());
-        cmd.add("-o");
-        cmd.add(outDir.toString());
+        cmd.add(outDir.resolve(GLTF_FILE_NAME).toString());
         try {
             gdal.run(cmd, "IFC 转 glTF");
         } catch (com.ruoyi.gis.common.GisBizException e) {
