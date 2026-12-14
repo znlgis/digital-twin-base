@@ -54,21 +54,24 @@
 
 ## 五、变异验证
 
-`scripts/mutation-verify.sh` 对每处修复做最小回退，跑对应测试，期望**变红**。
+变异登记表在 `scripts/invariants/mutation/*.json`，由 `scripts/invariants/mutation-runner.mjs` 执行：
+每条变异对一处修复做最小回退，跑对应测试，期望**变红**（未打红即判失败）。
 不能变红的测试等于没写——它只是恰好和当前代码一起通过。
 
-最近一次运行结果：
+登记什么、实跑结果是什么，以不变量套件为准，本文不抄一份会过期的列表：
 
+```bash
+node scripts/invariants/mutation-runner.mjs --list                  # 登记条数（实时读取登记表）
+node scripts/invariants/mutation-runner.mjs --area gis --jobs 1     # 按区域实跑；全量用 --jobs 1
 ```
-1) #1 SHP 编码检测        [变红] RegressionDataDefectsTest 失败
-2) #3 GeoJSON 属性归一化  [变红] RegressionDataDefectsTest 失败
-3) #4 归一化填充值        [变红] RegressionDataDefectsTest 失败
-4) #12 业务错误码映射     [变红] RegressionApiLibraryDefectsTest 失败
-5) #14 请求体读取         [变红] RegressionApiLibraryDefectsTest 失败
-6) #19 IFC 高程解析       [变红] RegressionApiLibraryDefectsTest 失败
 
-结果：变红 6 项，未变红 0 项
-```
+实跑结果落盘在 `target/invariants/mutation-report.json`（按区域分文件为 `mutation-report.<area>.json`；
+字段 `ok` / `registryTotal` / `executed` / `killed` / `results`）。**`ok=true` 且 `executed == registryTotal == killed` 才算全红**；
+只要跑了一部分区域，它就是局部结果，不能当成全量结论。
+
+**截至 2026-12-14：登记 362 条（gis 165 / emg 139 / front 37 / build 21），实跑 362/362 全部变红**
+（四个分域 report 均为 `ok=true`、`executed == killed`：gis 165/165、emg 139/139、front 37/37、build 21/21）。
+这个数字由 `node scripts/invariants/checks/docs-drift.mjs` 对照 `--list` 与分域 report 现场校验，登记表再增长时守卫会红并提示重生成。
 
 ### 5.1 变异验证抓到的一个真实问题
 
@@ -137,6 +140,6 @@
 - 交互面 11 项完整（含 8 个插件）
 - 开放接口具备生产级签名鉴权
 - 离线部署套件可直接用于内网交付
-- **21 个历史缺陷中 17 个已转化为自动化回归测试，6 项变异验证全部变红**
+- **21 个历史缺陷中 17 个已转化为自动化回归测试；变异登记表截至 2026-12-14 共 362 条（gis 165 / emg 139 / front 37 / build 21），实跑 362/362 全部变红（`scripts/invariants/mutation-runner.mjs`，结果见 `target/invariants/mutation-report.*.json`）**
 
 剩余任务均需真实数据、外部工具或客户环境，已在第六节逐项列明阻塞原因。

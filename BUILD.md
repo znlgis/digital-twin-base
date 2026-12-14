@@ -85,6 +85,42 @@ cd geolibre-plugins && pnpm build:all && cd ../geolibre-image && ./build.sh --in
 
 ---
 
+## 4.1 不变量套件（提交前必跑）
+
+构建通过只证明「编译得过」，不证明「行为还对」。可证伪的断言集中在 `scripts/invariants/`：
+
+```bash
+node scripts/invariants/run-all.mjs --fast     # 秒级静态守卫，提交前跑这个
+node scripts/invariants/run-all.mjs            # 全量：静态 + 三套前端单测 + 后端单测 + 变异验证
+```
+
+| 检查 | 钉住什么 | 改坏后的现象 |
+|---|---|---|
+| `offline-guard` | 默认底图 / Cesium 影像 / 插件 registry 必须本地 | 内网打开地图黑屏或一直转圈 |
+| `contract-check` | mock 字段与后端响应字段一致 | E2E 全绿，但测的是一个不存在的接口 |
+| `frontend-contract` | layerCode 传递、setBasemap、kill-sw、镜像 tag、embedOrigins | 三维恒不可用、内网底图不生效、旧缓存供旧页面 |
+| `sql-ownership` / `frontend-boundary` | 迁移脚本与前端页面的分层归属 | schema 串库、页面互相 import |
+| `rest-contract` | **159 个** REST 端点的路径 / 动词 / 权限串指纹 | 端点悄悄改名、漏加 `@PreAuthorize` |
+| `sql-immutable` | **18 个**已入库迁移脚本只读 | 线上跑过的脚本被改，新旧环境 schema 分叉 |
+| `skip-ledger` | 默认 `mvn test` 跳过数 = 环境台账条数 | 用 skip 假装通过 |
+| `docs-drift` | 文档数字与现场重算逐项相等 | 文档写 179 个测试、实际 485 |
+| `plugin-manifest` | 14 个插件（8 平台 + 6 业务）清单自洽 | 插件少一个、id 与目录名不一致 |
+| `test-ratchet` | 各区域已编写测试数只许涨 | 为了让构建变绿而删测试 |
+
+有意变更契约时（新增端点、新增迁移、插件增减）：对应守卫都支持 `--update` 重新冻结基线，
+**基线文件的变化必须出现在同一个 PR 里并人工审阅 diff** —— 改基线就是改契约，不是改配置。
+
+变异验证单独跑：
+
+```bash
+node scripts/invariants/mutation-runner.mjs --list                 # 看全部变异条目
+node scripts/invariants/mutation-runner.mjs --area gis --jobs 1    # 按区域跑
+```
+
+判定语义是「变异后测试必须变红」：变异无效、或变异后测试仍通过，都算失败。
+登记表与写法约定见 `scripts/invariants/README.md`。
+---
+
 ## 5. 依赖来源与锁定
 
 | 依赖 | 来源 | 锁定方式 | 落地位置 |

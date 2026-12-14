@@ -100,8 +100,8 @@
 
 | 库 | 镜像 | 承载 |
 |---|---|---|
-| 主库 | MariaDB 11 | RuoYi 的 `sys_*` 表（31 张） |
-| 从库 | PostgreSQL 16 + PostGIS 3.5 | GIS 业务表（21 张，`gis_*` / `lyr_*`） |
+| 主库 | MariaDB 11 | RuoYi 控制面表（`sys_*` / `qrtz_*` / `gen_*`，31 张） |
+| 从库 | PostgreSQL 16 + PostGIS 3.5 | GIS 业务表（`gis_*` 17 张；另有 `lyr_*` 运行时数据表，随导入数据变化） |
 
 **为什么双库而不是统一到一个**：RuoYi 的 80+ 处 mapper 用 MySQL 方言，
 强行迁到 PostgreSQL 要重写大量既有代码，收益低风险高。
@@ -140,7 +140,7 @@ digital-twin-base/
 │   └── src/{api,views,components}/{gis,emg}/
 ├── geolibre-plugins/       GeoLibre 插件（14 个，pnpm workspace）
 │   └── packages/           平台 8 个 geolibre-* + 业务 6 个 emg-*
-├── geolibre-image/         派生地图镜像（固定上游版本 + 注入平台 8 插件）
+├── geolibre-image/         派生地图镜像（固定上游版本 + 注入平台 8 个插件）
 ├── portal/                 用户门户前端（Vue 3；平台只读 + 业务协同标绘工作台）
 ├── deploy/                 platform/ 平台编排、business/ 业务独立部署（骨架）、Nginx、离线包
 ├── sql/                    迁移：平台 V1_*（public）+ emg/E1_*（emg schema）
@@ -180,17 +180,34 @@ mvn -q -f ruoyi/pom.xml install -DskipTests
 
 ## 质量与验证
 
-| 项 | 状态 |
-|---|---|
-| 后端测试 | **185 个**（0 失败，21 跳过），含接口授权矩阵 6 项 |
-| 门户单元测试 | **100 个**（含图层栈顺序/显隐、防复制粘贴守卫、令牌双写、MVT URL 模板、2017 超限） |
-| 门户 E2E | 12 个用例 × 10 连跑 = **120 通过 / 0 失败 / 0 重试**（mock 后端与 GeoLibre 协议） |
-| 离线化 | **外网请求 0 / GeoLibre 原生错误提示 0**（真实浏览器 10 轮出口审计，`scripts/egress-live-audit.mjs`）；静态守卫 8 项进 CI |
-| 授权实时审计 | `scripts/authz-live-audit.mjs`：真实部署上 65 端点、匿名全拒、硬违规 0 |
-| 插件契约测试 | 33 个 |
-| CI | GitHub Actions 四 job：后端测试 / 前端构建 / **门户构建+单测+E2E** / 插件测试与构建，推送即跑 |
-| 历史缺陷回归 | 21 个已修复缺陷中 17 个转为自动化测试，4 个环境依赖项逐条说明理由 |
-| 变异验证 | 对每处修复做最小回退，验证对应测试会变红（防"假测试"） |
+> 下表的数字由 `scripts/gen-status-doc.py` 从真实来源现场生成（surefire 报告、vitest / playwright 实跑、
+> plugin.json、源码遍历）。`node scripts/invariants/checks/docs-drift.mjs` 会独立重算同一批数字逐项比对，
+> 不一致即失败——它不读生成器，所以生成器漏扫或写死同样会被抓出来。
+
+<!-- AUTO-STATS:BEGIN 由 scripts/gen-status-doc.py 生成，勿手改 -->
+| 项 | 实测 | 来源 |
+|---|---|---|
+| 后端测试 | **538** 个（失败 0，错误 0，跳过 0） | `target/invariants/backend-tests.json`（run-all 干净全量跑落盘）（4 模块 / 73 个 XML） |
+| 接口授权矩阵 | 12 项（gis 6 / emg 6） | `EndpointAuthorizationMatrixTest` + `EmgEndpointAuthorizationMatrixTest` 的 `@Test` |
+| 门户单元测试 | **182** 个（22 个文件，失败 0） | `portal` · vitest 实跑 |
+| 插件契约测试 | **120** 个（4 个文件，失败 0） | `geolibre-plugins` · vitest 实跑 |
+| 门户 E2E | 14 个用例（4 个 spec 文件） | `portal/e2e` · `playwright test --list` |
+| 离线化静态守卫 | 8 项 | `scripts/checks/offline-guard.mjs`（进不变量套件） |
+| CI job | 5 个 | `.github/workflows/ci.yml` |
+<!-- AUTO-STATS:END -->
+
+其余条目是人工审计记录，不是自动统计：
+
+- **离线化**：真实浏览器 10 轮出口审计（`scripts/live/egress-live-audit.mjs`）的结论是外网请求 0、
+  GeoLibre 原生错误提示 0；静态约束由 `scripts/checks/offline-guard.mjs` 钉进不变量套件（条数见上表）。
+- **授权实时审计**：`scripts/live/authz-live-audit.mjs` 对真实部署逐端点验证匿名全拒与越权拒绝，硬违规 0；
+  端点清单由脚本现场打印，不在文档里写死——端点基线由两块矩阵测试冻结：`EndpointAuthorizationMatrixTest`（gis）与 `EmgEndpointAuthorizationMatrixTest`（emg）。
+  上表「接口授权矩阵」一行统计的是这两块测试的 `@Test` 方法数，不是端点个数。
+- **CI**：GitHub Actions 推送即跑（job 数见上表），覆盖后端测试、前端构建、不变量套件、
+  门户构建 + 单测 + E2E、插件测试与构建。
+- **历史缺陷回归**：21 个历史缺陷中 17 个已转为自动化回归测试，4 个环境依赖项逐条说明理由
+  （缺陷表与理由在 [docs/项目状态总览.md](docs/项目状态总览.md) 第四节）。
+- **变异验证**：对每处修复做最小回退，验证对应测试会变红（防"假测试"）。
 
 测试数字会随开发变化，**最新数字以自动生成的状态文档为准**：
 [docs/项目状态总览.md](docs/项目状态总览.md)。
@@ -200,7 +217,8 @@ mvn -q -f ruoyi/pom.xml install -DskipTests
 写测试容易，写出**会变红的测试**难。本项目用变异验证兜底：
 
 ```bash
-./scripts/mutation-verify.sh   # 回退修复，对应测试必须失败
+node scripts/invariants/mutation-runner.mjs --area gis --jobs 1   # 逐条回退修复，对应测试必须变红
+node scripts/invariants/mutation-runner.mjs --list                # 变异登记表条目
 ```
 
 它抓到过一个真实问题：某个回归测试原本是"源码里包含某字符串"的文本断言，
