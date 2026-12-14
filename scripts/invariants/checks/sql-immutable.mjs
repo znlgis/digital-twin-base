@@ -15,7 +15,7 @@
  *
  * 有意新增迁移时：node scripts/invariants/checks/sql-immutable.mjs --update
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,12 +35,27 @@ function listMigrations(dir) {
   return out.sort()
 }
 
+/**
+ * 计算指纹：先归一化换行再做哈希。
+ *
+ * 为什么必须归一化：这个守卫问的是「文件内容有没有变」，不是「本地 checkout 的
+ * 行尾是什么」。Windows 上 core.autocrlf=true 会把 LF 检出成 CRLF，
+ * 直接对磁盘字节做哈希会让同一份内容在 Windows 与 Linux 上得到不同指纹 ——
+ * CI（Linux, LF）绿、本地（Windows, CRLF）红，或者反过来。
+ * 这正是干净检出模拟里暴露的问题：18 个迁移里 17 个被判「被修改」。
+ *
+ * 归一化只影响判定口径，不改变「内容变了就要红」这一语义：
+ * 真改了 SQL 仍然会得到不同哈希。
+ *
+ * @param {string} file 迁移脚本绝对路径
+ * @returns {{path: string, sha256: string, bytes: number}} 归一化后的指纹
+ */
 function fingerprint(file) {
-  const buf = readFileSync(file)
+  const normalized = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
   return {
     path: relative(ROOT, file).replace(/\\/g, '/'),
-    sha256: createHash('sha256').update(buf).digest('hex'),
-    bytes: statSync(file).size,
+    sha256: createHash('sha256').update(normalized, 'utf8').digest('hex'),
+    bytes: Buffer.byteLength(normalized, 'utf8'),
   }
 }
 

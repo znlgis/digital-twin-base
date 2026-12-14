@@ -12,8 +12,8 @@
     },
     {
       "path": "sql/V1_11__import_asset_menus.sql",
-      "sha256": "5d5114bbbdbcd001e56ebe879aa016b1b184ce0a5e85375d635ccbc70d70e174",
-      "bytes": 4220
+      "sha256": "ae233d1bc5a38469fbfb8c0c3d08bb02834d90fe2ff7f5e172a8116c21225e82",
+      "bytes": 4155
     },
     {
       "path": "sql/V1_12__emg_menus.sql",

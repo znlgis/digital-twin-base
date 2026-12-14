@@ -591,9 +591,18 @@ function main() {
     } else {
       pass("plugin-table", "插件清单表 " + idsDoc.length + " 行与磁盘 plugin.json 一致（id/版本）")
     }
+    // 产物大小只有在 dist/ 存在时才有意义：dist/ 被 .gitignore 忽略，
+    // 干净检出（CI）里根本没有构建产物，此时 disksize 全是 0。
+    // 这种情况必须显式 SKIP 并说明原因，不能判红（判红等于要求 CI 先 build），
+    // 也不能静默通过（那等于没校验）。有产物时仍然逐项比对。
+    const missingDist = plugins.filter((p) => p.bytes === 0).map((p) => p.id)
+    if (missingDist.length) {
+      skip("plugin-table-sizes", "未构建插件产物（dist/index.js 缺失）：" + missingDist.length
+        + " 个插件无法比对产物大小；先 cd geolibre-plugins && pnpm -r build（不是通过）")
+    }
     const sizeMismatch = plugins.filter((p) => {
       const row = listed.find((r) => r.id === p.id)
-      if (!row) return false
+      if (!row || p.bytes === 0) return false
       const tenths = Math.floor((p.bytes * 10) / 1024 + 0.5)
       const expect = (tenths / 10).toFixed(1) + " KB"
       return row.size !== expect
@@ -605,7 +614,7 @@ function main() {
           const tenths = Math.floor((p.bytes * 10) / 1024 + 0.5)
           return p.id + "（文档 " + row.size + " / 磁盘 " + (tenths / 10).toFixed(1) + " KB）"
         }).join(", "))
-    } else {
+    } else if (!missingDist.length) {
       pass("plugin-table-sizes", "插件产物大小与磁盘一致（" + plugins.length + " 个）")
     }
   }
