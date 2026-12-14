@@ -46,8 +46,9 @@
           <span v-else>—</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
+          <el-button link type="primary" size="small" @click="openLog(row)">日志</el-button>
           <el-button
             v-if="row.status === 'PENDING' || row.status === 'RUNNING'"
             link type="danger" size="small" @click="onCancel(row)"
@@ -61,26 +62,39 @@
     </el-table>
 
     <el-empty v-if="!loading && !filtered.length" description="暂无任务" :image-size="80" />
+
+    <!--
+      日志抽屉（API-403）
+
+      为什么是抽屉不是跳页：排查失败任务时用户要一边看进度一边看日志，
+      跳页会丢掉列表上下文（尤其是刚点完重试要盯着进度）。
+    -->
+    <el-drawer v-model="logVisible" :title="'任务日志 #' + logTaskId" size="60%" destroy-on-close>
+      <div class="log-toolbar">
+        <el-tag size="small" type="info">显示最近 {{ logLimit }} 行（时间正序）</el-tag>
+        <el-button size="small" :loading="logLoading" @click="loadLog">刷新</el-button>
+      </div>
+      <el-empty v-if="!logLoading && !logRows.length" description="暂无日志（任务可能尚未开始）" :image-size="60" />
+      <div v-else class="log-body">
+        <div v-for="row in logRows" :key="row.logId" class="log-line" :class="'log-line--' + (row.logLevel || 'INFO').toLowerCase()">
+          <span class="log-time">{{ formatTime(row.logTime) }}</span>
+          <span class="log-level">[{{ row.logLevel || 'INFO' }}]</span>
+          <span v-if="row.step" class="log-step">{{ row.step }}</span>
+          <span class="log-content">{{ row.content }}</span>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
 <script setup name="GisTaskCenter">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getTask, cancelTask, retryTask } from '@/api/gis/task'
-import request from '@/utils/request'
+import { getTask, cancelTask, retryTask, getTaskLog } from '@/api/gis/task'
 
-/**
- * 分页查询任务（API-402）。
- *
- * @param {object} query 查询参数
- * @returns {Promise} 分页结果
- */
-function listTaskPage(query) {
-  return request({ url: '/gis/task/page', method: 'get', params: query })
-}
+import { listTaskPage } from '@/api/gis/task'
 
-/** 任务列表（由图层任务关联查询；P2 阶段补分页接口） */
+/** 任务列表 */
 const tasks = ref([])
 const loading = ref(false)
 const filter = ref('')
@@ -182,6 +196,63 @@ async function onRetry(row) {
   }
 }
 
+/* ------------------------------------------------------------ 日志抽屉 */
+
+/** 抽屉是否可见 */
+const logVisible = ref(false)
+/** 当前查看的任务 ID */
+const logTaskId = ref(null)
+/** 日志行（时间正序） */
+const logRows = ref([])
+/** 拉取中 */
+const logLoading = ref(false)
+/** 尾部行数 */
+const logLimit = ref(200)
+
+/**
+ * 打开某任务的日志抽屉并加载。
+ *
+ * @param {object} row 任务行
+ */
+async function openLog(row) {
+  logTaskId.value = row.taskId
+  logRows.value = []
+  logVisible.value = true
+  await loadLog()
+}
+
+/**
+ * 拉取日志尾部。
+ *
+ * 失败时不清空已有内容：网络抖动不该让用户丢掉刚看到的错误行。
+ */
+async function loadLog() {
+  if (!logTaskId.value) return
+  logLoading.value = true
+  try {
+    const res = await getTaskLog(logTaskId.value, logLimit.value)
+    const data = res.data || res
+    logRows.value = Array.isArray(data) ? data : []
+  } catch (e) {
+    ElMessage.error('日志加载失败：' + (e?.response?.data?.msg || e?.message || ''))
+  } finally {
+    logLoading.value = false
+  }
+}
+
+/**
+ * 格式化时间（后端返回 Date 序列化后的字符串或时间戳）。
+ *
+ * @param {string|number} v 时间值
+ * @returns {string} 展示文本
+ */
+function formatTime(v) {
+  if (!v) return '--:--:--'
+  const d = new Date(v)
+  if (Number.isNaN(d.getTime())) return String(v)
+  return d.toLocaleTimeString('zh-CN', { hour12: false })
+}
+
 onMounted(() => { void load() })
 onBeforeUnmount(() => window.clearTimeout(pollTimer))
 </script>
@@ -201,4 +272,35 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   color: #f56c6c;
   font-size: 12px;
 }
+
+.log-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.log-body {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border-radius: 4px;
+  padding: 12px;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+}
+
+.log-line {
+  white-space: pre-wrap;
+  word-break: break-all;
+
+  &--warn { color: #e6c07b; }
+  &--error { color: #ff7875; }
+}
+
+.log-time { color: #8c8c8c; margin-right: 8px; }
+.log-level { margin-right: 8px; }
+.log-step { color: #7fd1ff; margin-right: 8px; }
 </style>
