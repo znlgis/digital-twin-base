@@ -154,7 +154,7 @@ IFC（ISO-10303-21 STEP）的非 ASCII 文本不直接写 UTF-8，而是编码�
 | 新命令参数被接受 | 只报数据缺失（metadata.xml is missing），**说明参数形态正确** |
 | handler 走到 C1 检查点 | 任务 FAILED / 25% / 转换 3D Tiles（C1） |
 | handler 走到 C2 检查点 | 任务 FAILED / 75% / 转换器未生成 tileset.json |
-| 真实 OSGB 到 3D Tiles 成功路径 | **未验证**（本机无真实 OSGB 倾斜摄影数据） |
+| ~~真实 OSGB 到 3D Tiles 成功路径~~ | **已补齐**：找到官方测试瓦片并跑通，见第七节 |
 
 C2 报 2015 是正确行为：占位 .osgb 不是合法二进制，3dtile 产不出 tileset.json，
 handler 如实报「产物不完整」而不是假装成功。
@@ -203,3 +203,45 @@ message=未找到地形切片工具 ctb-tile。请安装 ctb-tile 或改用 gdal
 
 > 已把压缩开关做成配置项（gis.three.enable-draco / gis.three.enable-ktx2，默认 true），
 > 只有旧版二进制的环境可以关掉跑通，而不是必须改代码。
+---
+
+## 七、补充：找到真实三维测试数据后的复验（2026-12-14 追加）
+
+上一轮标注「真实 OSGB 数据缺失」的缺口已补齐。按格式各找了一份真实小样本，
+放在 `deploy/samples/3d/`（共 0.92 MB，来源与用法见该目录 README）。
+
+### 7.1 数据来源
+
+| 格式 | 来源 | 大小 |
+| --- | --- | --- |
+| OSGB | fanvanzh/3dtiles 官方测试数据 data/test/test.osgb | 22.7 KB |
+| IFC | buildingSMART IFC4.x 规范模型（4 个） | 2.6-3.5 KB |
+| glTF | Khronos glTF-Sample-Assets（Box / Duck） | 119 KB |
+| 3D Tiles | CesiumGS/3d-tiles-samples（龙模型 2 级 LOD） | 307 KB |
+| DEM | NASA SRTM 30m，天山一带，起伏 629 m | 436 KB |
+
+### 7.2 复验结果
+
+| 项 | 上轮结论 | 本轮实测 |
+| --- | --- | --- |
+| OSGB 到 3D Tiles 成功路径 | 未验证 | **SUCCESS / 100%**，产出 tileset.json + b3dm 16.7 KB |
+| OSGB 平台任务 | 到 C2 报 2015 | **SUCCESS**（修复缺陷 #24 后） |
+| BIM 平台任务 | 自造 IFC 跑通 | **SUCCESS**（换成官方 IFC4 模型） |
+| 3D Tiles 加载 | demo 数据 | 官方 LOD 样本 + 本项目转换产物，均通过 TilesetValidator |
+| DEM | 自制 64x64 占位 | 真实 SRTM，起伏 629 m |
+
+### 7.3 本轮新发现的缺陷 #24
+
+用真实数据跑 OSGB 任务时暴露：**handler 传给 3dtile 的是 `<解包根>/Data`，
+而工具要的是含 `Data/` 的父目录**。工具内部固定拼 `dir.join("Data")`，
+于是去找 `Data/Data`，必然失败。
+
+迷惑之处在于错误信息：C2 检查点报「转换器未生成 tileset.json」，
+看着像转换器坏了或数据有问题，实际只是入参目录层级错了一层。
+同一份数据手工敲命令能成功，正是顺着这个差异定位到的。
+
+已修复并补回归用例（#24），做了负向验证（改回旧写法测试立即变红）。
+
+> **教训**：占位数据能验证「失败路径对不对」，但验证不了「成功路径通不通」。
+> 这一轮三个真实缺陷（#20 CLI 参数、#21 IfcConvert 参数、#24 入参目录）
+> 全都是装上真工具、喂真数据之后才暴露的，用占位数据一律看不见。
