@@ -117,28 +117,35 @@
 
 ```
 digital-twin-base/
-├── ruoyi/                  vendored RuoYi + 业务模块
-│   └── ruoyi-gis/          ★ GIS 业务与空间管道（本项目主体）
-│       ├── spatial/        SHP/GeoJSON 读写、编码检测、CRS 推断、几何校验
-│       ├── cad/            DXF 预处理、GDAL CLI 封装、仿射配准
-│       ├── raster/         影像解析、GCP 校正、COG 生成
-│       ├── three/          OSGB 元数据、3D Tiles 校验、IFC 楼层解析
-│       ├── search/         7 个检索接口与导出、转图层
-│       ├── open/           开放接口 HMAC 签名、限流
-│       ├── upload/         分片上传、解压炸弹防护
-│       ├── task/           任务框架（5 状态、SKIP LOCKED、检查点）
-│       └── permission/     图层权限判定（默认拒绝）
-├── ruoyi-ui/               vendored RuoYi 前端 + GIS 业务界面
-│   └── src/{api,views,components}/gis/
-├── geolibre-plugins/       GeoLibre 插件（8 个，pnpm workspace）
-│   └── packages/           layer-catalog / quick-add / symbols / compare
-│                           feature-panel / print-helper / 3d-tools / scene-link
-├── geolibre-image/         派生地图镜像（固定上游版本 + 注入插件）
-├── portal/                 用户门户前端（Vue 3，只读 GIS 使用端，部署 /portal/）
-├── deploy/                 生产编排、Nginx、离线包与运维脚本
-├── sql/                    数据库迁移（9 个，按版本顺序执行）
-├── scripts/                状态文档生成、变异验证
-├── docs/                   设计、手册、状态文档
+├── ruoyi/                  vendored RuoYi + 平台/业务模块
+│   ├── ruoyi-gis-spi/      ★ 平台契约层（12 个 SPI 接口 + DTO + 错误码，零实现依赖）
+│   ├── ruoyi-gis/          ★ 平台实现层：GIS 业务与空间管道
+│   │   ├── spatial/        SHP/GeoJSON 读写、编码检测、CRS 推断、几何校验
+│   │   ├── cad/            DXF 预处理、GDAL CLI 封装、仿射配准
+│   │   ├── raster/         影像解析、GCP 校正、COG 生成
+│   │   ├── three/          OSGB 元数据、3D Tiles 校验、IFC 楼层解析
+│   │   ├── search/         7 个检索接口与导出、转图层
+│   │   ├── open/           开放接口 HMAC 签名、限流
+│   │   ├── upload/         分片上传、解压炸弹防护
+│   │   ├── task/           任务框架（5 状态、SKIP LOCKED、检查点）
+│   │   ├── permission/     图层权限判定（默认拒绝）
+│   │   └── spi/impl/       12 个 SPI 实现（@Service 暴露给业务）
+│   └── ruoyi-emg/          ★ 业务层：应急协同标绘推演（emg.enabled 开关，默认关闭）
+│       ├── collab/         房间、成员、WebSocket 通道与 17 类消息
+│       ├── plot/           标绘域（E301—E312、留痕与回放）
+│       ├── library/        图标库、动作库、模板（E401—E610）
+│       ├── scheme/         方案归档、版本、发布、物化（E701—E712）
+│       └── log/            留痕查询与统计
+├── ruoyi-ui/               vendored RuoYi 前端 + 平台/业务界面
+│   └── src/{api,views,components}/{gis,emg}/
+├── geolibre-plugins/       GeoLibre 插件（14 个，pnpm workspace）
+│   └── packages/           平台 8 个 geolibre-* + 业务 6 个 emg-*
+├── geolibre-image/         派生地图镜像（固定上游版本 + 注入平台 8 插件）
+├── portal/                 用户门户前端（Vue 3；平台只读 + 业务协同标绘工作台）
+├── deploy/                 platform/ 平台编排、business/ 业务独立部署（骨架）、Nginx、离线包
+├── sql/                    迁移：平台 V1_*（public）+ emg/E1_*（emg schema）
+├── scripts/                状态文档生成、变异验证、边界守卫（迁移归属 / 前端页面归属）
+├── docs/                   设计、手册、状态文档、验收报告
 └── vendor/ogu4j/           OGU4J 源码（git submodule，现场构建）
 ```
 
