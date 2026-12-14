@@ -114,17 +114,19 @@ jobs:
         working-directory: ruoyi-ui
         run: npm run test:e2e
 
-  # 离线守卫：把「零外网依赖」的几处关键约束钉死（默认底图、Cesium 影像、
-  # 插件 registry、门户不自建引擎切换、Nginx 代理 Cesium 资源、离线镜像脚本）。
-  # 纯静态检查、秒级，改回外网依赖会直接红。
+  # 不变量套件（fast 档）：一条命令跑完全部静态可证伪断言。
   #
-  # 动态出口审计（真实浏览器统计所有非本机请求）需要跑起来的 GeoLibre + 后端，
-  # CI 里没有这套服务；它在本地/演示环境用 scripts/egress-live-audit.mjs 执行，
-  # 实测 10 轮 0 外网请求 / 0 原生错误提示。
-  offline-guard:
-    name: 离线守卫
+  # 取代了此前逐个 `node scripts/xxx.mjs` 的散装调度——新增检查只改
+  # scripts/invariants/run-all.mjs 的 CHECKS 表，CI 不用跟着改，也不会漏项。
+  # 覆盖：离线 5 条约束 / mock 契约漂移 / 前端接线 8 条 / 迁移归属 / 页面归属 /
+  # REST 契约指纹（159 端点）/ 跳过数=环境台账 / 文档数字漂移 / 插件清单。
+  #
+  # 每项都是「改坏就红」的正向断言，没有一项是「看着差不多」。
+  # 动态出口审计仍需真实 GeoLibre + 后端，不在 CI：scripts/egress-live-audit.mjs。
+  invariants-fast:
+    name: 不变量套件（fast）
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -133,30 +135,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: 静态离线守卫
-        run: node scripts/offline-guard.mjs
-
-      # 前后端契约漂移：mock 与后端响应字段必须一致。
-      # 历史事故：mock 返回 {ok:true} 而契约字段是 available，
-      # 三维图层在 E2E 里恒不可用 —— 测试全绿，但测的是一个不存在的世界。
-      - name: 契约漂移检查
-        run: node scripts/contract-check.mjs
-
-      # 前端/构建接线契约：layerCode 传递、setBasemap 调用、kill-sw 覆盖、
-      # 插件清单 8 项、镜像 tag、embedOrigins。每一条都对应一次真实缺陷，
-      # 断了不会报错、只会静默失效（三维恒不可用 / 底图不生效 / 旧缓存供旧页面）。
-      - name: 前端接线契约
-        run: node scripts/frontend-contract-check.mjs
-
-      # 分层边界（V1.2 §12.11 用例 P12-34 / V1.3 §4.9.4 表 4-14）：
-      #   迁移脚本归属——sql/gis 只建 gis_/lyr_，sql/emg 只建 emg_；
-      #   前端页面归属——views/emg 与 views/gis 不得互相 import。
-      # 两条都是静态扫描、秒级；写错归属不会运行时报错，只会静默破坏 schema 与页面隔离。
-      - name: 迁移脚本归属
-        run: node scripts/check-sql-ownership.mjs
-
-      - name: 前端页面归属
-        run: node scripts/check-frontend-boundary.mjs
+      - name: 跑全部静态不变量
+        run: node scripts/invariants/run-all.mjs --fast
 
   # 门户是独立前端工程（独立 package.json / 锁文件），与管理端分开构建。
   # 构建产物 base=/portal/ 由 portal/vite.config.js 固定，部署见 deploy/nginx/conf.d/routes.conf。
