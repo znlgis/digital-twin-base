@@ -209,18 +209,77 @@ public class IfcFloorParser {
     }
 
     /**
-     * 去掉 IFC 字符串参数的单引号。
+     * 去掉 IFC 字符串参数的单引号，并解码 STEP 的字符串转义。
+     *
+     * <p><b>为什么必须解码转义</b>：IFC（ISO-10303-21）的非 ASCII 文本不是直接写 UTF-8，
+     * 而是编码成 {@code \X2\4E00\X0\}（UTF-16 十六进制）或 {@code \X\E4\X0\}
+     * （单字节）这类形式。只去引号的话，中文楼层名会原样变成
+     * {@code \X2\4E005C42\X0\}，前端楼层控件里显示的就是这串乱码。</p>
+     *
+     * <p>这个坑是联调时用 {@code ifcopenshell} 生成真实 IFC 才暴露的：
+     * 手写的测试样本直接写中文，反而不经过转义，单测一直是绿的。</p>
      *
      * @param s 参数
-     * @return 去引号后的值；非字符串返回原值
+     * @return 去引号并解码后的值；非字符串返回原值
      */
     String unquote(String s) {
         if (s == null) return null;
         String t = s.trim();
         if (t.length() >= 2 && t.startsWith("'") && t.endsWith("'")) {
-            return t.substring(1, t.length() - 1);
+            t = t.substring(1, t.length() - 1);
         }
-        return t;
+        return decodeStepString(t);
+    }
+
+    /**
+     * 解码 IFC STEP 字符串转义。
+     *
+     * <p>支持 {@code \X2\hhhh...\X0\}（UTF-16BE 十六进制序列）与
+     * {@code \X\hh\X0\}（单字节），以及 {@code ''} 转义的单引号。
+     * 其它形式（{@code \S\}、{@code \P?\}）本期不涉及中文场景，原样保留。</p>
+     *
+     * @param s 已去引号的字符串
+     * @return 解码结果
+     */
+    String decodeStepString(String s) {
+        if (s == null || s.indexOf('\\') < 0) {
+            return s;
+        }
+        StringBuilder out = new StringBuilder(s.length());
+        int i = 0;
+        while (i < s.length()) {
+            // X2 ... X0 —— UTF-16BE 十六进制
+            if (s.startsWith("\\X2\\", i)) {
+                int end = s.indexOf("\\X0\\", i + 4);
+                if (end < 0) {
+                    out.append(s, i, s.length());
+                    break;
+                }
+                String hex = s.substring(i + 4, end);
+                for (int k = 0; k + 4 <= hex.length(); k += 4) {
+                    out.append((char) Integer.parseInt(hex.substring(k, k + 4), 16));
+                }
+                i = end + 4;
+                continue;
+            }
+            // XhhX0 —— 单字节十六进制
+            if (s.startsWith("\\X\\", i)) {
+                int end = s.indexOf("\\X0\\", i + 3);
+                if (end < 0) {
+                    out.append(s, i, s.length());
+                    break;
+                }
+                String hex = s.substring(i + 3, end);
+                for (int k = 0; k + 2 <= hex.length(); k += 2) {
+                    out.append((char) Integer.parseInt(hex.substring(k, k + 2), 16));
+                }
+                i = end + 4;
+                continue;
+            }
+            out.append(s.charAt(i));
+            i++;
+        }
+        return out.toString().replace("''", "'");
     }
 
     /**
