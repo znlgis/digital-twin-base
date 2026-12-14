@@ -17,7 +17,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const failures = []
 const checks = []
 
@@ -91,14 +91,124 @@ check('门户不再自建引擎切换 / 不调用 setRenderer', () => {
   return 'portal 交给 GeoLibre 自带菜单'
 })
 
+/**
+ * 去掉 Nginx 配置里的注释（# 到行尾，尊重引号内的 #）。
+ *
+ * <p>旧实现直接在整份原文上 includes('cesium')：注释里出现 cesium、或
+ * 别的 location 里出现同名字符串都会把守卫「放绿」。结构化判定必须先剥注释。</p>
+ *
+ * @param {string} text 原始配置
+ * @returns {string} 去注释后的配置（保留换行与引号内容）
+ */
+function stripNginxComments(text) {
+  let out = ''
+  let quote = null
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) {
+      out += ch
+      if (ch === '\\' && i + 1 < text.length) { out += text[++i]; continue }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") { quote = ch; out += ch; continue }
+    if (ch === '#') {
+      while (i < text.length && text[i] !== '\n') i++
+      if (i < text.length) out += '\n'
+      continue
+    }
+    out += ch
+  }
+  return out
+}
+
+/**
+ * 解析 Nginx 配置里的 location 块（支持嵌套块与正则/前缀/精确匹配）。
+ *
+ * <p>返回每个 location 的匹配表达式与它**本级块内**生效的 proxy_pass 指令。
+ * 只在注释里出现、或写在别的块里的 proxy_pass 都不算数。</p>
+ *
+ * @param {string} conf 原始配置
+ * @returns {Array<{matcher:string, proxyPass:string[]}>} location 列表
+ */
+function parseNginxLocations(conf) {
+  const src = stripNginxComments(conf)
+  const locations = []
+  const stack = []
+  let buf = ''
+  let quote = null
+  const top = () => (stack.length ? stack[stack.length - 1] : null)
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i]
+    if (quote) {
+      buf += ch
+      if (ch === '\\' && i + 1 < src.length) { buf += src[++i]; continue }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") { quote = ch; buf += ch; continue }
+    if (ch === ';') {
+      const directive = buf.trim()
+      const ctx = top()
+      if (ctx && ctx.matcher !== null && /^proxy_pass\s+/.test(directive)) ctx.proxyPass.push(directive)
+      buf = ''
+      continue
+    }
+    if (ch === '{') {
+      const header = buf.trim()
+      buf = ''
+      if (/^location(\s|$)/.test(header)) stack.push({ matcher: header.replace(/^location\s*/, '').trim(), proxyPass: [] })
+      else stack.push({ matcher: null, proxyPass: [] })
+      continue
+    }
+    if (ch === '}') {
+      const ctx = stack.pop()
+      buf = ''
+      if (ctx && ctx.matcher !== null) locations.push({ matcher: ctx.matcher, proxyPass: ctx.proxyPass })
+      continue
+    }
+    buf += ch
+  }
+  if (stack.length) throw new Error('routes.conf 花括号不配平，无法解析 location')
+  if (quote) throw new Error('routes.conf 引号不配平，无法解析 location')
+  return locations
+}
+
+/**
+ * 判断一个 location 的匹配表达式是否覆盖某个根路径前缀下的所有 URI。
+ *
+ * @param {string} matcher location 后的匹配表达式（如 `~ ^/(assets|cesium)/`、`/cesium/`）
+ * @param {string} prefix 根路径段（如 cesium）
+ * @returns {boolean} 是否覆盖 /{prefix}/**
+ */
+function nginxLocationCovers(matcher, prefix) {
+  const sample = '/' + prefix + '/__probe__'
+  if (matcher.startsWith('=')) return false // 精确匹配只覆盖单个 URI，不等于覆盖整棵前缀
+  if (matcher.startsWith('~')) {
+    const pattern = matcher.replace(/^~\*?\s*/, '')
+    try { return new RegExp(pattern).test(sample) } catch { return false }
+  }
+  return matcher.startsWith('/') && sample.startsWith(matcher)
+}
+
 check('Nginx 代理 Cesium 根路径资源', () => {
   const conf = read('deploy/nginx/conf.d/routes.conf')
+  const locations = parseNginxLocations(conf)
+  if (!locations.length) throw new Error('routes.conf 里解析不到任何生效的 location 块')
+  const detail = []
   for (const prefix of ['cesium', 'basemaps-assets']) {
-    if (!new RegExp('\\(' + prefix).test(conf) && !conf.includes(prefix)) {
-      throw new Error('routes.conf 缺少 ' + prefix + ' 前缀代理')
+    // 必须是一个「生效的 location 块」：剥掉注释后解析出的匹配表达式真的覆盖 /{prefix}/**，
+    // 且它本级块内有指向 gis_geolibre 上游的 proxy_pass。
+    const hit = locations.find((loc) =>
+      nginxLocationCovers(loc.matcher, prefix) &&
+      loc.proxyPass.some((p) => /^proxy_pass\s+https?:\/\/gis_geolibre\b/.test(p))
+    )
+    if (!hit) {
+      throw new Error('routes.conf 没有指向 gis_geolibre 的生效 location 覆盖 /' + prefix + '/ 根路径资源（只看指令，注释不算）')
     }
+    detail.push(prefix + ' → location ' + hit.matcher)
   }
-  return 'cesium / basemaps-assets 已代理'
+  return detail.join('；')
 })
 
 check('离线镜像构建脚本存在且覆盖前端', () => {

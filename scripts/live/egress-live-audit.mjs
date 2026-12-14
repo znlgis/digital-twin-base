@@ -16,8 +16,12 @@
  *   - iframe 内出现 GeoLibre 原生错误提示（文案含「加载失败」「报告问题」）= 违规
  *
  * 用法：
- *   node scripts/egress-live-audit.mjs [--base http://127.0.0.1:3000] [--json out.json]
+ *   node scripts/live/egress-live-audit.mjs [--base http://127.0.0.1:3000] [--json out.json] [--repeat 10]
  * 环境变量 PW_CHROMIUM_PATH 可指定本地 chromium。
+ *
+ * --repeat N：连跑 N 轮，任意一轮有外网请求或原生错误提示即整体失败。
+ * 单轮通过只证明「这一次没漏」，连跑才证明「不是偶然」——原 egress-audit-10x.sh
+ * 就是干这个的，现在并进来：少一个脚本，也少一次「忘了跑」。
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -27,7 +31,7 @@ import { fileURLToPath } from 'node:url'
 // playwright-core 只装在 portal/ 下（脚本在仓库根跑，不带 node_modules）：
 // 用 createRequire 从 portal 的 node_modules 解析，避免为了一个审计脚本在根目录再装一遍依赖。
 const HERE = dirname(fileURLToPath(import.meta.url))
-const portalRequire = createRequire(join(HERE, '..', 'portal', 'package.json'))
+const portalRequire = createRequire(join(HERE, '..', '..', 'portal', 'package.json'))
 const { chromium } = portalRequire('playwright-core')
 
 const args = process.argv.slice(2)
@@ -37,6 +41,7 @@ const argOf = (name, fallback) => {
 }
 const BASE = argOf('--base', 'http://127.0.0.1:3000').replace(/\/$/, '')
 const JSON_OUT = argOf('--json', '')
+const REPEAT = Math.max(1, Number(argOf('--repeat', '1')) || 1)
 const USER = argOf('--user', 'gis_demo')
 const PASS = argOf('--password', 'admin123')
 const CHROME = process.env.PW_CHROMIUM_PATH || undefined
@@ -56,8 +61,14 @@ const isLocal = (url) => {
   }
 }
 
-const external = new Map()
-const allRequests = []
+/** 每一轮的累计容器：--repeat 时必须重置，否则上一轮的外网请求会污染下一轮判定。 */
+let external = new Map()
+let allRequests = []
+
+function resetCollectors() {
+  external = new Map()
+  allRequests = []
+}
 
 function record(request) {
   const url = request.url()
@@ -86,7 +97,8 @@ async function scanToasts(page) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-async function main() {
+async function runOnce(round) {
+  resetCollectors()
   const browser = await chromium.launch({ headless: true, executablePath: CHROME })
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } })
   ctx.on('request', record)
@@ -97,7 +109,7 @@ async function main() {
     if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 200))
   })
 
-  const report = { base: BASE, scenarios: {}, toasts: [], external: [], consoleErrors: [] }
+  const report = { base: BASE, round, scenarios: {}, toasts: [], external: [], consoleErrors: [] }
 
   // 1) 冷启动
   await page.goto(BASE + '/portal/login', { waitUntil: 'domcontentloaded', timeout: 30000 })
@@ -172,19 +184,33 @@ async function main() {
   await browser.close()
 
   if (JSON_OUT) {
-    const p = resolve(JSON_OUT)
+    // 连跑时把轮次写进文件名，保留每轮证据而不是互相覆盖
+    const p = resolve(REPEAT > 1 ? JSON_OUT.replace(/(\.json)?$/, (m) => '-run' + round + (m || '.json')) : JSON_OUT)
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, JSON.stringify(report, null, 2))
   }
-  console.log(JSON.stringify(report.totals))
+  console.log('round ' + round + ': ' + JSON.stringify(report.totals))
   if (report.external.length) {
     console.log('EXTERNAL:\n' + report.external.map((e) => '  ' + e.count + 'x ' + e.key).join('\n'))
   }
   if (report.toasts.length) {
     console.log('TOASTS:\n' + report.toasts.map((t) => '  ' + t).join('\n'))
   }
-  const ok = report.totals.externalRequests === 0 && report.totals.toasts === 0
-  process.exit(ok ? 0 : 1)
+  return report.totals.externalRequests === 0 && report.toasts.length === 0
+}
+
+async function main() {
+  let pass = 0
+  let fail = 0
+  for (let round = 1; round <= REPEAT; round++) {
+    const ok = await runOnce(round)
+    if (ok) pass++
+    else fail++
+    // 单轮有违规就不再浪费时间去跑剩下几轮：结论已定
+    if (!ok) break
+  }
+  if (REPEAT > 1) console.log('TOTAL pass=' + pass + ' fail=' + fail + '（要求 fail=0）')
+  process.exit(fail === 0 ? 0 : 1)
 }
 
 main().catch((e) => {
