@@ -30,6 +30,15 @@
         <velocity.version>2.4.1</velocity.version>
         <jwt.version>0.13.0</jwt.version>
         <springdoc.version>2.10.0</springdoc.version>
+        <!--
+          默认排除的 JUnit 标签（scripts/invariants/README.md 第二节「环境台账」）：
+          integration = 需要运行中的应用/数据库；environment = 需要原生库或外部工具。
+          被排除的用例逐条登记在 scripts/invariants/env-ledger.json，
+          守卫为 scripts/invariants/checks/skip-ledger.mjs（集合不相等或默认运行有跳过即红）。
+          -Pit  : 只排除 environment（跑集成测试，要求后端在运行）
+          -Penv : 只排除 integration（跑环境相关测试）
+        -->
+        <surefire.excludedGroups>integration,environment</surefire.excludedGroups>
     </properties>
 
     <!-- 依赖声明 -->
@@ -235,6 +244,15 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>${spring-boot.version}</version>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <!-- 默认排除需要环境的分组；-Pit / -Penv 覆盖该属性 -->
+                    <excludedGroups>${surefire.excludedGroups}</excludedGroups>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
@@ -262,5 +280,22 @@
             </snapshots>
         </pluginRepository>
     </pluginRepositories>
+
+    <profiles>
+        <!-- 集成测试：需要应用实例与 MySQL/PostGIS/Redis（默认构建不含运行环境） -->
+        <profile>
+            <id>it</id>
+            <properties>
+                <surefire.excludedGroups>environment</surefire.excludedGroups>
+            </properties>
+        </profile>
+        <!-- 环境测试：需要 GDAL JNI 原生库等外部依赖 -->
+        <profile>
+            <id>env</id>
+            <properties>
+                <surefire.excludedGroups>integration</surefire.excludedGroups>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

@@ -2,8 +2,8 @@ package com.ruoyi.gis.regression;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,11 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 搬成 mvn test 的一部分后，任何改动都能立刻发现接口级回归。
  *
  * <h3>如何运行</h3>
- * 需要应用已在运行。默认跳过，显式开启：
+ * 需要应用已在运行。本类打 {@code @Tag("integration")}，默认 {@code mvn test} 由父 pom
+ * 的 surefire {@code excludedGroups} 排除（不执行、不算跳过），显式开启：
  * <pre>
- *   mvn -f ruoyi/pom.xml -pl ruoyi-gis test -Dgis.it.enabled=true -Dgis.it.base=http://127.0.0.1:8080
+ *   mvn -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit -Dgis.it.base=http://127.0.0.1:8080
  * </pre>
- * 用属性开关是刻意的：CI 里没有运行中的应用时不该让构建失败。
+ * 开关是 Maven profile 而非系统属性：进了 {@code -Pit} 就必须真跑，后端不可达就红，
+ * 不允许用 {@code assumeTrue}/{@code @EnabledIf*} 把「没有环境」伪装成通过。
+ * 被排除的 20 条用例登记在 {@code scripts/invariants/env-ledger.json}。
  *
  * <p>注意：本类只覆盖<b>不需要签名的内部接口</b>；开放接口的 HMAC 签名
  * 已在 {@code OpenApiSignatureServiceTest} 与 {@code RegressionApiLibraryDefectsTest}
@@ -34,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @author 项目实施组
  */
-@EnabledIfSystemProperty(named = "gis.it.enabled", matches = "true")
+@Tag("integration")
 class ApiIntegrationRegressionTest {
 
     private static String base;

@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "description": "默认 mvn test 排除的测试台账（scripts/invariants/README.md 第二节）。守卫 scripts/invariants/checks/skip-ledger.mjs 断言：被排除测试集合 == 本台账集合；默认运行 surefire 汇总 skipped == 0。",
+  "updatedAt": "2026-12-14",
+  "entries": [
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#loginWorks",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#loginWorks\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无离线等价物；登录/令牌链路仅由 -Pit 实跑覆盖。实跑证据：2026-12-14 本机 -Pit 20/20 通过（后端 127.0.0.1:8080）。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#gisHealth",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#gisHealth\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无离线等价物；双库可达性（响应含 slave_ok）仅由 -Pit 实跑覆盖。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#layerList",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#layerList\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：GisLayerServiceTest 覆盖图层查询/排序服务逻辑（Mapper mock）；HTTP 分页响应仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#catalogTree",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#catalogTree\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：GisLayerServiceTest（P111 系列：目录树拼装/排序/父缺失归根/删除保护）；接口层仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#featurePage",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#featurePage\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无离线等价物；要素分页查询仅由 -Pit 实跑覆盖。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#geometryValidate",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#geometryValidate\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：GeometryValidatorTest（P306-1..10：空几何/越界/类型/重复点/零长度/自相交/精度）；接口层仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#taskPage",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#taskPage\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无离线等价物；任务分页仅由 -Pit 实跑覆盖。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#threeDLayers",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#threeDLayers\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：TilesetValidatorTest（P201-7..14 tileset 结构校验）、RegressionThreeDConvertDefectsTest（#20-#24 三维转换缺陷）；HTTP 层仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#threeDCheck",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#threeDCheck\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：TilesetValidatorTest（P201-7..14）；demo_osgb 可用性检查的 HTTP 响应仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#searchPlace",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#searchPlace\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：SearchValidationTest（P401-1..9 表名白名单/WKT/条件拼接）；地名检索 HTTP 响应仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#searchWithin",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#searchWithin\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：SearchValidationTest（P401 系列）；范围检索的 SQL 执行与响应仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#regionTree",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#regionTree\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：RegressionDataDefectsTest#defect7_regionTreeUsesCamelCase（区划树必须返回驼峰 regionName）；接口层仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#layerPermission",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#layerPermission\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：LayerPermissionEvaluatorTest（P308-1..7 权限判定）、EndpointAuthorizationMatrixTest（端点权限矩阵）；HTTP 层仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#templateList",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#templateList\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：GisP3ServiceTest（P3-1..3 模板版本/必填/分页）；HTTP 层仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#bookmarkList",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#bookmarkList\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：GisP3ServiceTest（P3-4..8 书签权限/校验/分页）；HTTP 层仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#printTemplateList",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#printTemplateList\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无离线等价物；出图模板分页仅由 -Pit 实跑覆盖。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#featureExport",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#featureExport\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无等价单测覆盖 HTTP 导出契约；SpatialIoServiceV1Test 仅覆盖 SHP 读取；relativePath 相对路径断言仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#openApiHealth",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#openApiHealth\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无离线等价物；开放接口健康检查（无需签名）仅由 -Pit 实跑覆盖。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#openApiRequiresSignature",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#openApiRequiresSignature\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "单元层：OpenApiSignatureServiceTest（P403-3/5 时间戳/签名不一致 3006、P403-7 缺签名参数被拒）；HTTP 层返回 3006/401 仅 -Pit 实跑。"
+    },
+    {
+      "test": "com.ruoyi.gis.regression.ApiIntegrationRegressionTest#unknownPathNotBusinessData",
+      "tag": "integration",
+      "reason": "接口集成回归：需运行中的应用后端（127.0.0.1:8080，--emg.enabled=true）+ MySQL/PostGIS/Redis；默认 mvn test 无运行环境，由 @Tag(\"integration\") 经父 pom surefire excludedGroups=integration,environment 排除（不执行、不计 skipped）；有后端时 -Pit 真跑，失败即红。",
+      "repro": "mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Pit \"-Dtest=ApiIntegrationRegressionTest#unknownPathNotBusinessData\" \"-Dgis.it.base=http://127.0.0.1:8080\"",
+      "substitute": "无离线等价物；未知路径兜底路由行为仅由 -Pit 实跑覆盖。"
+    },
+    {
+      "test": "com.ruoyi.gis.spatial.GdalV3Test#gdalJni_canReadFileGdbLayer",
+      "tag": "environment",
+      "reason": "需 GDAL Java JNI 原生桥：org.gdal:gdal 3.13.0 的 gdalJNI 静态块加载 gdalalljni（旧探测写的库名 gdal 错误，已修正）。本机诊断：java.library.path 仅 D:\\work\\tools\\jdk-17.0.21.1+2\\bin；OSGeo4W 仅有 gdal312.dll / gdal313.dll（GDAL C 库），全盘无 gdalalljni*.dll / gdaljni*.dll；org.gdal:gdal 3.13.0 jar 只有 class 无原生库。按方案 §3.8 应对：默认关闭 FileGDB，改走 SHP/GeoPackage。默认 mvn test 由 @Tag(\"environment\") 经父 pom excludedGroups 排除。",
+      "repro": "补齐步骤：1) 取与 GDAL 3.13.x 匹配的 Windows x64 预编译 GDAL Java 绑定（GISInternals release zip 的 bin/gdal/java/gdalalljni.dll，或源码 CMake -DBUILD_JAVA_BINDINGS=ON 自编），并保留其依赖的 gdal 原生 dll 目录；2) 把 gdalalljni.dll 所在目录加入 PATH（依赖库）与 JVM 原生库搜索路径后运行：mvn -B -q -o -f ruoyi/pom.xml -pl ruoyi-gis test -Penv -Dtest=GdalV3Test#gdalJni_canReadFileGdbLayer \"-DargLine=-Djava.library.path=<gdalalljni.dll 所在目录>\"；3) 若报 Can't find dependent libraries，把 GDAL bin 目录也加入 PATH 并设 GDAL_DATA / PROJ_LIB。探测库名必须是 gdalalljni（旧写法 System.loadLibrary(\"gdal\") 不会命中）。",
+      "substitute": "默认运行（未打标签、已通过）的替代证据：GdalV3Test#gdalCli_canReadFileGdbStructure（V3-2，GdalCmdUtil/ogrinfo 读出 sample_poi 图层结构）；GdalV3Test#gdalCli_jsonMatchesJniExpectations（V3-5，新增：ogrinfo -json -so 断言 driver=OpenFileGDB、featureCount=3、EPSG:4490，与 JNI 用例断言的 size()==3 / getSrid()==4490 同口径）；GdalV3Test#fileGdbRead_contractHoldsWithOrWithoutJni（V3-4：JNI 缺失时读取必须抛 SpatialException 且错误码∈{2001,2002}，不得静默返回空/半成品）。未覆盖：GDAL 引擎经 JNI 在 JVM 内读取完整图层的通道本身。"
+    }
+  ]
+}
