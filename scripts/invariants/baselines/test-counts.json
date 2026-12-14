@@ -1,0 +1,9 @@
+{
+  "counts": {
+    "backend": 559,
+    "portal": 177,
+    "ruoyi-ui": 43,
+    "plugins": 22,
+    "mutation": 362
+  }
+}

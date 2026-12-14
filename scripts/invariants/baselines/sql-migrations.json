@@ -1,0 +1,94 @@
+{
+  "migrations": [
+    {
+      "path": "sql/V1_0__init_schema.sql",
+      "sha256": "ab08cfdbe2cf695a5195223f6bc8bcddb481e52f9550fcbe069e09fa4bae0ad2",
+      "bytes": 19652
+    },
+    {
+      "path": "sql/V1_10__gis_menu_split.sql",
+      "sha256": "0eebca624dafdac13b7ef5c2883be1360c83253fb09332f140ba8bb5914fb98c",
+      "bytes": 5152
+    },
+    {
+      "path": "sql/V1_11__import_asset_menus.sql",
+      "sha256": "5d5114bbbdbcd001e56ebe879aa016b1b184ce0a5e85375d635ccbc70d70e174",
+      "bytes": 4220
+    },
+    {
+      "path": "sql/V1_12__emg_menus.sql",
+      "sha256": "802bf7d0fa0b7f2fbac1007dbda7a3d2814798b3e142c99f1934d9947bc0c174",
+      "bytes": 23325
+    },
+    {
+      "path": "sql/V1_1__template_version.sql",
+      "sha256": "9e3fa6409d4cc85f248447869d4f047855ba2f1bf8631f83efa3fd9d44f66319",
+      "bytes": 1671
+    },
+    {
+      "path": "sql/V1_2__three_d_metadata.sql",
+      "sha256": "8d57edc03ce2e338b597da6b7b3189f4f9019c10da90c60991a432671b244f97",
+      "bytes": 1691
+    },
+    {
+      "path": "sql/V1_3__gis_menus.sql",
+      "sha256": "0d1df2e66e9dde2b84c0531e529816b3067f14bbc574dd51de304f26acddc4cb",
+      "bytes": 9072
+    },
+    {
+      "path": "sql/V1_4__search_menus.sql",
+      "sha256": "352f4cefa232c8bbe426b3dcf67708e65d3fb689b0fba371be656faad7bd3ebb",
+      "bytes": 3835
+    },
+    {
+      "path": "sql/V1_5__search_page_menu.sql",
+      "sha256": "8b9f6ad2925e5876d3f032691695835418d87c086bb6ef30a0e3d51b6773cd90",
+      "bytes": 817
+    },
+    {
+      "path": "sql/V1_6__open_api_apps.sql",
+      "sha256": "5fa3a5ecb4a3c8b541d97239496cfb136ba43123f7c3e4d2ad459359cbf05b02",
+      "bytes": 2439
+    },
+    {
+      "path": "sql/V1_7__portal_role.sql",
+      "sha256": "be315ef7c053728976b004ee1b3a5a652fc49814aa833836565deacc1047dbfd",
+      "bytes": 7310
+    },
+    {
+      "path": "sql/V1_8__portal_menu_buttons.sql",
+      "sha256": "2b442f330b7588c2b763d964a361ed6f8a25b11b7661ce4781e0c42b8bcc913a",
+      "bytes": 5542
+    },
+    {
+      "path": "sql/V1_9__layer_sort_basemap.sql",
+      "sha256": "8936d4c4a7d874f87e907523cef1fd9787d55668d02e90c1a07e2c0350488252",
+      "bytes": 3610
+    },
+    {
+      "path": "sql/emg/E1_0__init_schema.sql",
+      "sha256": "e8e7d891c84f60bfb70311acdb979c012702a581c6e599f71184744125f7733a",
+      "bytes": 5976
+    },
+    {
+      "path": "sql/emg/E1_1__session_domain.sql",
+      "sha256": "215d3ca22584fb529b3b07525bc0db173bf84f01b991367558af41c90a77362f",
+      "bytes": 11035
+    },
+    {
+      "path": "sql/emg/E1_2__plot_domain.sql",
+      "sha256": "6475c0f9da28a84c38e8b9e431664f8deca877d6df632917f13c1a231b964635",
+      "bytes": 14084
+    },
+    {
+      "path": "sql/emg/E1_3__library_domain.sql",
+      "sha256": "346dc199331c75e856eff106d0d1b6c344691898f85b164f427f452922b364c2",
+      "bytes": 24096
+    },
+    {
+      "path": "sql/emg/E1_4__scheme_domain.sql",
+      "sha256": "b7aba441ef526d7ea0cdda1da24abb253cc5650f22258c976fd973c4238bc2ba",
+      "bytes": 15795
+    }
+  ]
+}

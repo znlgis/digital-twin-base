@@ -1,0 +1,1276 @@
+{
+  "endpoints": [
+    {
+      "module": "emg",
+      "handler": "EmgActionController#bind",
+      "httpMethod": "POST",
+      "path": "/emg/plot/{roomNo}/{plotId}/action",
+      "preAuthorize": "@ss.hasPermi('emg:action:add')",
+      "permission": "emg:action:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgActionController#create",
+      "httpMethod": "POST",
+      "path": "/emg/action",
+      "preAuthorize": "@ss.hasPermi('emg:action:add')",
+      "permission": "emg:action:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgActionController#page",
+      "httpMethod": "GET",
+      "path": "/emg/action/page",
+      "preAuthorize": "@ss.hasPermi('emg:action:list')",
+      "permission": "emg:action:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgActionController#remove",
+      "httpMethod": "DELETE",
+      "path": "/emg/action/{id}",
+      "preAuthorize": "@ss.hasPermi('emg:action:remove')",
+      "permission": "emg:action:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgActionController#unbind",
+      "httpMethod": "DELETE",
+      "path": "/emg/plot/{roomNo}/{plotId}/action",
+      "preAuthorize": "@ss.hasPermi('emg:action:remove')",
+      "permission": "emg:action:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgActionController#update",
+      "httpMethod": "PUT",
+      "path": "/emg/action/{id}",
+      "preAuthorize": "@ss.hasPermi('emg:action:edit')",
+      "permission": "emg:action:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#catalogTree",
+      "httpMethod": "GET",
+      "path": "/emg/icon/catalog/tree",
+      "preAuthorize": "@ss.hasPermi('emg:icon:list')",
+      "permission": "emg:icon:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#delete",
+      "httpMethod": "DELETE",
+      "path": "/emg/icon/{id}",
+      "preAuthorize": "@ss.hasPermi('emg:icon:remove')",
+      "permission": "emg:icon:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#file",
+      "httpMethod": "GET",
+      "path": "/emg/icon/{id}/file",
+      "preAuthorize": "@ss.hasPermi('emg:icon:query')",
+      "permission": "emg:icon:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#importIcons",
+      "httpMethod": "POST",
+      "path": "/emg/icon/import",
+      "preAuthorize": "@ss.hasPermi('emg:icon:add')",
+      "permission": "emg:icon:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#page",
+      "httpMethod": "GET",
+      "path": "/emg/icon/page",
+      "preAuthorize": "@ss.hasPermi('emg:icon:list')",
+      "permission": "emg:icon:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#search",
+      "httpMethod": "GET",
+      "path": "/emg/icon/search",
+      "preAuthorize": "@ss.hasPermi('emg:icon:list')",
+      "permission": "emg:icon:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#update",
+      "httpMethod": "PUT",
+      "path": "/emg/icon/{id}",
+      "preAuthorize": "@ss.hasPermi('emg:icon:edit')",
+      "permission": "emg:icon:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#uploadJson",
+      "httpMethod": "POST",
+      "path": "/emg/icon/json",
+      "preAuthorize": "@ss.hasPermi('emg:icon:add')",
+      "permission": "emg:icon:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgIconController#upload",
+      "httpMethod": "POST",
+      "path": "/emg/icon",
+      "preAuthorize": "@ss.hasPermi('emg:icon:add')",
+      "permission": "emg:icon:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgMemberController#add",
+      "httpMethod": "POST",
+      "path": "/emg/room/{roomNo}/member",
+      "preAuthorize": "@ss.hasPermi('emg:member:add')",
+      "permission": "emg:member:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgMemberController#changePerm",
+      "httpMethod": "PUT",
+      "path": "/emg/room/{roomNo}/member/{userId}/perm",
+      "preAuthorize": "@ss.hasPermi('emg:member:edit')",
+      "permission": "emg:member:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgMemberController#kick",
+      "httpMethod": "POST",
+      "path": "/emg/room/{roomNo}/member/{userId}/kick",
+      "preAuthorize": "@ss.hasPermi('emg:member:edit')",
+      "permission": "emg:member:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgMemberController#list",
+      "httpMethod": "GET",
+      "path": "/emg/room/{roomNo}/member",
+      "preAuthorize": "@ss.hasPermi('emg:member:list')",
+      "permission": "emg:member:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgMemberController#presence",
+      "httpMethod": "GET",
+      "path": "/emg/room/{roomNo}/presence",
+      "preAuthorize": "@ss.hasPermi('emg:member:list')",
+      "permission": "emg:member:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgMemberController#remove",
+      "httpMethod": "DELETE",
+      "path": "/emg/room/{roomNo}/member/{userId}",
+      "preAuthorize": "@ss.hasPermi('emg:member:remove')",
+      "permission": "emg:member:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#batchPerm",
+      "httpMethod": "POST",
+      "path": "/emg/plot/{roomNo}/batch/perm",
+      "preAuthorize": "@ss.hasPermi('emg:plot:edit')",
+      "permission": "emg:plot:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#card",
+      "httpMethod": "GET",
+      "path": "/emg/plot/{roomNo}/{plotId}/card",
+      "preAuthorize": "@ss.hasPermi('emg:plot:query')",
+      "permission": "emg:plot:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#create",
+      "httpMethod": "POST",
+      "path": "/emg/plot/{roomNo}",
+      "preAuthorize": "@ss.hasPermi('emg:plot:add')",
+      "permission": "emg:plot:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#delete",
+      "httpMethod": "DELETE",
+      "path": "/emg/plot/{roomNo}/{plotId}",
+      "preAuthorize": "@ss.hasPermi('emg:plot:remove')",
+      "permission": "emg:plot:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#export",
+      "httpMethod": "GET",
+      "path": "/emg/plot/{roomNo}/export",
+      "preAuthorize": "@ss.hasPermi('emg:plot:export')",
+      "permission": "emg:plot:export"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#importPlots",
+      "httpMethod": "POST",
+      "path": "/emg/plot/{roomNo}/import",
+      "preAuthorize": "@ss.hasPermi('emg:plot:add')",
+      "permission": "emg:plot:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#lock",
+      "httpMethod": "PUT",
+      "path": "/emg/plot/{roomNo}/{plotId}/lock",
+      "preAuthorize": "@ss.hasPermi('emg:plot:edit')",
+      "permission": "emg:plot:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#page",
+      "httpMethod": "GET",
+      "path": "/emg/plot/{roomNo}/page",
+      "preAuthorize": "@ss.hasPermi('emg:plot:list')",
+      "permission": "emg:plot:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#perm",
+      "httpMethod": "PUT",
+      "path": "/emg/plot/{roomNo}/{plotId}/perm",
+      "preAuthorize": "@ss.hasPermi('emg:plot:edit')",
+      "permission": "emg:plot:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#update",
+      "httpMethod": "PUT",
+      "path": "/emg/plot/{roomNo}/{plotId}",
+      "preAuthorize": "@ss.hasPermi('emg:plot:edit')",
+      "permission": "emg:plot:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#visible",
+      "httpMethod": "PUT",
+      "path": "/emg/plot/{roomNo}/{plotId}/visible",
+      "preAuthorize": "@ss.hasPermi('emg:plot:edit')",
+      "permission": "emg:plot:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotController#zindex",
+      "httpMethod": "PUT",
+      "path": "/emg/plot/{roomNo}/zindex",
+      "preAuthorize": "@ss.hasPermi('emg:plot:edit')",
+      "permission": "emg:plot:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotLogController#detail",
+      "httpMethod": "GET",
+      "path": "/emg/log/{roomNo}/{logId}",
+      "preAuthorize": "@ss.hasPermi('emg:log:query')",
+      "permission": "emg:log:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotLogController#export",
+      "httpMethod": "GET",
+      "path": "/emg/log/{roomNo}/export",
+      "preAuthorize": "@ss.hasPermi('emg:log:export')",
+      "permission": "emg:log:export"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotLogController#page",
+      "httpMethod": "GET",
+      "path": "/emg/log/{roomNo}/page",
+      "preAuthorize": "@ss.hasPermi('emg:log:list')",
+      "permission": "emg:log:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotLogController#replay",
+      "httpMethod": "GET",
+      "path": "/emg/log/{roomNo}/replay",
+      "preAuthorize": "@ss.hasPermi('emg:log:replay')",
+      "permission": "emg:log:replay"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotLogController#stat",
+      "httpMethod": "GET",
+      "path": "/emg/log/{roomNo}/stat",
+      "preAuthorize": "@ss.hasPermi('emg:log:list')",
+      "permission": "emg:log:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgPlotLogController#timeline",
+      "httpMethod": "GET",
+      "path": "/emg/log/{roomNo}/timeline",
+      "preAuthorize": "@ss.hasPermi('emg:log:list')",
+      "permission": "emg:log:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#close",
+      "httpMethod": "POST",
+      "path": "/emg/room/{roomNo}/close",
+      "preAuthorize": "@ss.hasPermi('emg:room:edit')",
+      "permission": "emg:room:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#create",
+      "httpMethod": "POST",
+      "path": "/emg/room",
+      "preAuthorize": "@ss.hasPermi('emg:room:add')",
+      "permission": "emg:room:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#delete",
+      "httpMethod": "DELETE",
+      "path": "/emg/room/{roomNo}",
+      "preAuthorize": "@ss.hasPermi('emg:room:remove')",
+      "permission": "emg:room:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#detail",
+      "httpMethod": "GET",
+      "path": "/emg/room/{roomNo}",
+      "preAuthorize": "@ss.hasPermi('emg:room:query')",
+      "permission": "emg:room:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#events",
+      "httpMethod": "GET",
+      "path": "/emg/room/{roomNo}/events",
+      "preAuthorize": "@ss.hasPermi('emg:room:query')",
+      "permission": "emg:room:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#invite",
+      "httpMethod": "POST",
+      "path": "/emg/room/{roomNo}/invite",
+      "preAuthorize": "@ss.hasPermi('emg:room:share')",
+      "permission": "emg:room:share"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#join",
+      "httpMethod": "POST",
+      "path": "/emg/room/{roomNo}/join",
+      "preAuthorize": "@ss.hasPermi('emg:room:query')",
+      "permission": "emg:room:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#page",
+      "httpMethod": "GET",
+      "path": "/emg/room/page",
+      "preAuthorize": "@ss.hasPermi('emg:room:list')",
+      "permission": "emg:room:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgRoomController#update",
+      "httpMethod": "PUT",
+      "path": "/emg/room/{roomNo}",
+      "preAuthorize": "@ss.hasPermi('emg:room:edit')",
+      "permission": "emg:room:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#archive",
+      "httpMethod": "POST",
+      "path": "/emg/scheme/archive",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:add')",
+      "permission": "emg:scheme:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#delete",
+      "httpMethod": "DELETE",
+      "path": "/emg/scheme/{schemeId}",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:remove')",
+      "permission": "emg:scheme:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#export",
+      "httpMethod": "GET",
+      "path": "/emg/scheme/{schemeId}/export",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:export')",
+      "permission": "emg:scheme:export"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#materialize",
+      "httpMethod": "POST",
+      "path": "/emg/scheme/{schemeId}/materialize",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:publish')",
+      "permission": "emg:scheme:publish"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#page",
+      "httpMethod": "GET",
+      "path": "/emg/scheme/page",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:list')",
+      "permission": "emg:scheme:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#publish",
+      "httpMethod": "POST",
+      "path": "/emg/scheme/{schemeId}/publish",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:publish')",
+      "permission": "emg:scheme:publish"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#replay",
+      "httpMethod": "GET",
+      "path": "/emg/scheme/{schemeId}/replay",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:query')",
+      "permission": "emg:scheme:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#restore",
+      "httpMethod": "POST",
+      "path": "/emg/scheme/{schemeId}/version/{versionNo}/restore",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:edit')",
+      "permission": "emg:scheme:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#revoke",
+      "httpMethod": "DELETE",
+      "path": "/emg/scheme/share/{shareId}",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:share')",
+      "permission": "emg:scheme:share"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#share",
+      "httpMethod": "POST",
+      "path": "/emg/scheme/{schemeId}/share",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:share')",
+      "permission": "emg:scheme:share"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#versionDetail",
+      "httpMethod": "GET",
+      "path": "/emg/scheme/{schemeId}/version/{versionNo}",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:query')",
+      "permission": "emg:scheme:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgSchemeController#versions",
+      "httpMethod": "GET",
+      "path": "/emg/scheme/{schemeId}/version",
+      "preAuthorize": "@ss.hasPermi('emg:scheme:list')",
+      "permission": "emg:scheme:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#apply",
+      "httpMethod": "POST",
+      "path": "/emg/template/apply",
+      "preAuthorize": "@ss.hasPermi('emg:template:edit')",
+      "permission": "emg:template:edit"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#createRoom",
+      "httpMethod": "POST",
+      "path": "/emg/template/room",
+      "preAuthorize": "@ss.hasPermi('emg:template:add')",
+      "permission": "emg:template:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#deleteRoom",
+      "httpMethod": "DELETE",
+      "path": "/emg/template/room/{id}",
+      "preAuthorize": "@ss.hasPermi('emg:template:remove')",
+      "permission": "emg:template:remove"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#pageCard",
+      "httpMethod": "GET",
+      "path": "/emg/template/card/page",
+      "preAuthorize": "@ss.hasPermi('emg:template:list')",
+      "permission": "emg:template:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#pageRoom",
+      "httpMethod": "GET",
+      "path": "/emg/template/room/page",
+      "preAuthorize": "@ss.hasPermi('emg:template:list')",
+      "permission": "emg:template:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#pageText",
+      "httpMethod": "GET",
+      "path": "/emg/template/text/page",
+      "preAuthorize": "@ss.hasPermi('emg:template:list')",
+      "permission": "emg:template:list"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#preview",
+      "httpMethod": "GET",
+      "path": "/emg/template/apply/preview",
+      "preAuthorize": "@ss.hasPermi('emg:template:query')",
+      "permission": "emg:template:query"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#saveCard",
+      "httpMethod": "POST",
+      "path": "/emg/template/card",
+      "preAuthorize": "@ss.hasPermi('emg:template:add')",
+      "permission": "emg:template:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#saveText",
+      "httpMethod": "POST",
+      "path": "/emg/template/text",
+      "preAuthorize": "@ss.hasPermi('emg:template:add')",
+      "permission": "emg:template:add"
+    },
+    {
+      "module": "emg",
+      "handler": "EmgTemplateController#updateRoom",
+      "httpMethod": "PUT",
+      "path": "/emg/template/room/{id}",
+      "preAuthorize": "@ss.hasPermi('emg:template:edit')",
+      "permission": "emg:template:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisAssetController#downloadExport",
+      "httpMethod": "GET",
+      "path": "/gis/print/export/{exportId}",
+      "preAuthorize": "@ss.hasPermi('gis:print:query')",
+      "permission": "gis:print:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisAssetController#getInfo",
+      "httpMethod": "GET",
+      "path": "/gis/asset/{assetId}",
+      "preAuthorize": "@ss.hasPermi('gis:asset:query')",
+      "permission": "gis:asset:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisAssetController#page",
+      "httpMethod": "GET",
+      "path": "/gis/asset/page",
+      "preAuthorize": "@ss.hasPermi('gis:asset:list')",
+      "permission": "gis:asset:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisAssetController#remove",
+      "httpMethod": "DELETE",
+      "path": "/gis/asset/{assetId}",
+      "preAuthorize": "@ss.hasPermi('gis:asset:remove')",
+      "permission": "gis:asset:remove"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBasemapController#add",
+      "httpMethod": "POST",
+      "path": "/gis/basemap",
+      "preAuthorize": "@ss.hasPermi('gis:basemap:add')",
+      "permission": "gis:basemap:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBasemapController#defaultBasemap",
+      "httpMethod": "GET",
+      "path": "/gis/basemap/default",
+      "preAuthorize": "@ss.hasPermi('gis:layer:list')",
+      "permission": "gis:layer:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBasemapController#edit",
+      "httpMethod": "PUT",
+      "path": "/gis/basemap",
+      "preAuthorize": "@ss.hasPermi('gis:basemap:edit')",
+      "permission": "gis:basemap:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBasemapController#list",
+      "httpMethod": "GET",
+      "path": "/gis/basemap/list",
+      "preAuthorize": "@ss.hasPermi('gis:layer:list')",
+      "permission": "gis:layer:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBasemapController#remove",
+      "httpMethod": "DELETE",
+      "path": "/gis/basemap/{basemapId}",
+      "preAuthorize": "@ss.hasPermi('gis:basemap:remove')",
+      "permission": "gis:basemap:remove"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBookmarkController#add",
+      "httpMethod": "POST",
+      "path": "/gis/bookmark",
+      "preAuthorize": "@ss.hasPermi('gis:bookmark:add')",
+      "permission": "gis:bookmark:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBookmarkController#edit",
+      "httpMethod": "PUT",
+      "path": "/gis/bookmark",
+      "preAuthorize": "@ss.hasPermi('gis:bookmark:edit')",
+      "permission": "gis:bookmark:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBookmarkController#getInfo",
+      "httpMethod": "GET",
+      "path": "/gis/bookmark/{bookmarkId}",
+      "preAuthorize": "@ss.hasPermi('gis:bookmark:query')",
+      "permission": "gis:bookmark:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBookmarkController#page",
+      "httpMethod": "GET",
+      "path": "/gis/bookmark/page",
+      "preAuthorize": "@ss.hasPermi('gis:bookmark:list')",
+      "permission": "gis:bookmark:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisBookmarkController#remove",
+      "httpMethod": "DELETE",
+      "path": "/gis/bookmark/{bookmarkId}",
+      "preAuthorize": "@ss.hasPermi('gis:bookmark:remove')",
+      "permission": "gis:bookmark:remove"
+    },
+    {
+      "module": "gis",
+      "handler": "GisFeatureController#batch",
+      "httpMethod": "POST",
+      "path": "/gis/feature/batch",
+      "preAuthorize": "@ss.hasPermi('gis:feature:edit')",
+      "permission": "gis:feature:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisFeatureController#export",
+      "httpMethod": "POST",
+      "path": "/gis/feature/export",
+      "preAuthorize": "@ss.hasPermi('gis:feature:export')",
+      "permission": "gis:feature:export"
+    },
+    {
+      "module": "gis",
+      "handler": "GisFeatureController#getInfo",
+      "httpMethod": "GET",
+      "path": "/gis/feature/{layerId}/{featureUuid}",
+      "preAuthorize": "@ss.hasPermi('gis:feature:query')",
+      "permission": "gis:feature:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisFeatureController#page",
+      "httpMethod": "GET",
+      "path": "/gis/feature/page",
+      "preAuthorize": "@ss.hasPermi('gis:feature:list')",
+      "permission": "gis:feature:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisFeatureController#remove",
+      "httpMethod": "DELETE",
+      "path": "/gis/feature/{layerId}/{featureUuid}",
+      "preAuthorize": "@ss.hasPermi('gis:feature:edit')",
+      "permission": "gis:feature:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisFeatureController#update",
+      "httpMethod": "PUT",
+      "path": "/gis/feature",
+      "preAuthorize": "@ss.hasPermi('gis:feature:edit')",
+      "permission": "gis:feature:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisFeatureController#validate",
+      "httpMethod": "POST",
+      "path": "/gis/feature/validate",
+      "preAuthorize": "@ss.hasPermi('gis:feature:query')",
+      "permission": "gis:feature:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisHealthController#health",
+      "httpMethod": "GET",
+      "path": "/gis/health",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#buildTerrain",
+      "httpMethod": "POST",
+      "path": "/gis/terrain/build",
+      "preAuthorize": "@ss.hasPermi('gis:layer:add')",
+      "permission": "gis:layer:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#convert3dTiles",
+      "httpMethod": "POST",
+      "path": "/gis/3dtiles/convert",
+      "preAuthorize": "@ss.hasPermi('gis:layer:add')",
+      "permission": "gis:layer:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#convertBim",
+      "httpMethod": "POST",
+      "path": "/gis/bim/convert",
+      "preAuthorize": "@ss.hasPermi('gis:layer:add')",
+      "permission": "gis:layer:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#importCad",
+      "httpMethod": "POST",
+      "path": "/gis/cad/import",
+      "preAuthorize": "@ss.hasPermi('gis:layer:add')",
+      "permission": "gis:layer:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#importShp",
+      "httpMethod": "POST",
+      "path": "/gis/shp/import",
+      "preAuthorize": "@ss.hasPermi('gis:layer:add')",
+      "permission": "gis:layer:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#inspectCad",
+      "httpMethod": "POST",
+      "path": "/gis/cad/inspect",
+      "preAuthorize": "@ss.hasPermi('gis:asset:query')",
+      "permission": "gis:asset:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#inspectRaster",
+      "httpMethod": "POST",
+      "path": "/gis/raster/inspect",
+      "preAuthorize": "@ss.hasPermi('gis:asset:query')",
+      "permission": "gis:asset:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#inspectShp",
+      "httpMethod": "POST",
+      "path": "/gis/shp/inspect",
+      "preAuthorize": "@ss.hasPermi('gis:asset:query')",
+      "permission": "gis:asset:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisImportController#processRaster",
+      "httpMethod": "POST",
+      "path": "/gis/raster/process",
+      "preAuthorize": "@ss.hasPermi('gis:layer:add')",
+      "permission": "gis:layer:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#addCatalog",
+      "httpMethod": "POST",
+      "path": "/gis/catalog",
+      "preAuthorize": "@ss.hasPermi('gis:catalog:add')",
+      "permission": "gis:catalog:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#addLayer",
+      "httpMethod": "POST",
+      "path": "/gis/layer",
+      "preAuthorize": "@ss.hasPermi('gis:layer:add')",
+      "permission": "gis:layer:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#catalogTree",
+      "httpMethod": "GET",
+      "path": "/gis/catalog/tree",
+      "preAuthorize": "@ss.hasPermi('gis:catalog:list')",
+      "permission": "gis:catalog:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#delCatalog",
+      "httpMethod": "DELETE",
+      "path": "/gis/catalog/{catalogId}",
+      "preAuthorize": "@ss.hasPermi('gis:catalog:remove')",
+      "permission": "gis:catalog:remove"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#delLayer",
+      "httpMethod": "DELETE",
+      "path": "/gis/layer/{layerId}",
+      "preAuthorize": "@ss.hasPermi('gis:layer:remove')",
+      "permission": "gis:layer:remove"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#layerInfo",
+      "httpMethod": "GET",
+      "path": "/gis/layer/{layerId}",
+      "preAuthorize": "@ss.hasPermi('gis:layer:query')",
+      "permission": "gis:layer:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#layerList",
+      "httpMethod": "GET",
+      "path": "/gis/layer/page",
+      "preAuthorize": "@ss.hasPermi('gis:layer:list')",
+      "permission": "gis:layer:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#layerServices",
+      "httpMethod": "GET",
+      "path": "/gis/layer/{layerId}/services",
+      "preAuthorize": "@ss.hasPermi('gis:layer:query')",
+      "permission": "gis:layer:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#publish",
+      "httpMethod": "POST",
+      "path": "/gis/layer/{layerId}/publish",
+      "preAuthorize": "@ss.hasPermi('gis:layer:publish')",
+      "permission": "gis:layer:publish"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#publishRecords",
+      "httpMethod": "GET",
+      "path": "/gis/layer/{layerId}/publish",
+      "preAuthorize": "@ss.hasPermi('gis:layer:query')",
+      "permission": "gis:layer:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#sortCatalogs",
+      "httpMethod": "PUT",
+      "path": "/gis/catalog/sort",
+      "preAuthorize": "@ss.hasPermi('gis:catalog:edit')",
+      "permission": "gis:catalog:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#sortLayers",
+      "httpMethod": "PUT",
+      "path": "/gis/layer/sort",
+      "preAuthorize": "@ss.hasPermi('gis:layer:edit')",
+      "permission": "gis:layer:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#updateCatalog",
+      "httpMethod": "PUT",
+      "path": "/gis/catalog",
+      "preAuthorize": "@ss.hasPermi('gis:catalog:edit')",
+      "permission": "gis:catalog:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#updateLayer",
+      "httpMethod": "PUT",
+      "path": "/gis/layer",
+      "preAuthorize": "@ss.hasPermi('gis:layer:edit')",
+      "permission": "gis:layer:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerController#updateStatus",
+      "httpMethod": "PUT",
+      "path": "/gis/layer/{layerId}/status",
+      "preAuthorize": "@ss.hasPermi('gis:layer:edit')",
+      "permission": "gis:layer:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerPermissionController#grant",
+      "httpMethod": "POST",
+      "path": "/gis/layer/permission",
+      "preAuthorize": "@ss.hasPermi('gis:layer:edit')",
+      "permission": "gis:layer:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerPermissionController#list",
+      "httpMethod": "GET",
+      "path": "/gis/layer/permission/{layerId}",
+      "preAuthorize": "@ss.hasPermi('gis:layer:query')",
+      "permission": "gis:layer:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisLayerPermissionController#revoke",
+      "httpMethod": "DELETE",
+      "path": "/gis/layer/permission/{permId}",
+      "preAuthorize": "@ss.hasPermi('gis:layer:edit')",
+      "permission": "gis:layer:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisPrintController#addTemplate",
+      "httpMethod": "POST",
+      "path": "/gis/print/template",
+      "preAuthorize": "@ss.hasPermi('gis:print:add')",
+      "permission": "gis:print:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisPrintController#archive",
+      "httpMethod": "POST",
+      "path": "/gis/print/archive",
+      "preAuthorize": "@ss.hasPermi('gis:print:export')",
+      "permission": "gis:print:export"
+    },
+    {
+      "module": "gis",
+      "handler": "GisPrintController#delTemplate",
+      "httpMethod": "DELETE",
+      "path": "/gis/print/template/{templateId}",
+      "preAuthorize": "@ss.hasPermi('gis:print:remove')",
+      "permission": "gis:print:remove"
+    },
+    {
+      "module": "gis",
+      "handler": "GisPrintController#editTemplate",
+      "httpMethod": "PUT",
+      "path": "/gis/print/template",
+      "preAuthorize": "@ss.hasPermi('gis:print:edit')",
+      "permission": "gis:print:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisPrintController#exportPage",
+      "httpMethod": "GET",
+      "path": "/gis/print/export/page",
+      "preAuthorize": "@ss.hasPermi('gis:print:list')",
+      "permission": "gis:print:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisPrintController#templatePage",
+      "httpMethod": "GET",
+      "path": "/gis/print/template/page",
+      "preAuthorize": "@ss.hasPermi('gis:print:list')",
+      "permission": "gis:print:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTaskController#add",
+      "httpMethod": "POST",
+      "path": "/gis/task",
+      "preAuthorize": "@ss.hasPermi('gis:task:add')",
+      "permission": "gis:task:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTaskController#cancel",
+      "httpMethod": "POST",
+      "path": "/gis/task/{taskId}/cancel",
+      "preAuthorize": "@ss.hasPermi('gis:task:cancel')",
+      "permission": "gis:task:cancel"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTaskController#getInfo",
+      "httpMethod": "GET",
+      "path": "/gis/task/{taskId}",
+      "preAuthorize": "@ss.hasPermi('gis:task:query')",
+      "permission": "gis:task:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTaskController#log",
+      "httpMethod": "GET",
+      "path": "/gis/task/{taskId}/log",
+      "preAuthorize": "@ss.hasPermi('gis:task:query')",
+      "permission": "gis:task:query"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTaskController#page",
+      "httpMethod": "GET",
+      "path": "/gis/task/page",
+      "preAuthorize": "@ss.hasPermi('gis:task:list')",
+      "permission": "gis:task:list"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTaskController#retry",
+      "httpMethod": "POST",
+      "path": "/gis/task/{taskId}/retry",
+      "preAuthorize": "@ss.hasPermi('gis:task:retry')",
+      "permission": "gis:task:retry"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTemplateController#add",
+      "httpMethod": "POST",
+      "path": "/gis/template",
+      "preAuthorize": "@ss.hasPermi('gis:template:add')",
+      "permission": "gis:template:add"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTemplateController#edit",
+      "httpMethod": "PUT",
+      "path": "/gis/template",
+      "preAuthorize": "@ss.hasPermi('gis:template:edit')",
+      "permission": "gis:template:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "GisTemplateController#page",
+      "httpMethod": "GET",
+      "path": "/gis/template/page",
+      "preAuthorize": "@ss.hasPermi('gis:template:list')",
+      "permission": "gis:template:list"
+    },
+    {
+      "module": "gis",
+      "handler": "OpenApiController#createTask",
+      "httpMethod": "POST",
+      "path": "/open/v1/tasks",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "OpenApiController#features",
+      "httpMethod": "GET",
+      "path": "/open/v1/layers/{layerId}/features",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "OpenApiController#health",
+      "httpMethod": "GET",
+      "path": "/open/v1/health",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "OpenApiController#layers",
+      "httpMethod": "GET",
+      "path": "/open/v1/layers",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "OpenApiController#spatialQuery",
+      "httpMethod": "POST",
+      "path": "/open/v1/spatial/query",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "OpenApiController#task",
+      "httpMethod": "GET",
+      "path": "/open/v1/tasks/{taskId}",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "OpenApiController#token",
+      "httpMethod": "POST",
+      "path": "/open/v1/auth/token",
+      "preAuthorize": null,
+      "permission": null
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#buffer",
+      "httpMethod": "POST",
+      "path": "/gis/search/buffer",
+      "preAuthorize": "@ss.hasPermi('gis:search:buffer')",
+      "permission": "gis:search:buffer"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#business",
+      "httpMethod": "POST",
+      "path": "/gis/search/business",
+      "preAuthorize": "@ss.hasPermi('gis:search:business')",
+      "permission": "gis:search:business"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#export",
+      "httpMethod": "POST",
+      "path": "/gis/search/export",
+      "preAuthorize": "@ss.hasPermi('gis:search:export')",
+      "permission": "gis:search:export"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#fuzzy",
+      "httpMethod": "GET",
+      "path": "/gis/search/fuzzy",
+      "preAuthorize": "@ss.hasPermi('gis:search:fuzzy')",
+      "permission": "gis:search:fuzzy"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#overlay",
+      "httpMethod": "POST",
+      "path": "/gis/search/overlay",
+      "preAuthorize": "@ss.hasPermi('gis:search:overlay')",
+      "permission": "gis:search:overlay"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#place",
+      "httpMethod": "GET",
+      "path": "/gis/search/place",
+      "preAuthorize": "@ss.hasPermi('gis:search:place')",
+      "permission": "gis:search:place"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#region",
+      "httpMethod": "GET",
+      "path": "/gis/search/region",
+      "preAuthorize": "@ss.hasPermi('gis:search:region')",
+      "permission": "gis:search:region"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#regionTree",
+      "httpMethod": "GET",
+      "path": "/gis/search/region/tree",
+      "preAuthorize": "@ss.hasPermi('gis:search:region')",
+      "permission": "gis:search:region"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#toLayer",
+      "httpMethod": "POST",
+      "path": "/gis/search/to-layer",
+      "preAuthorize": "@ss.hasPermi('gis:search:toLayer')",
+      "permission": "gis:search:toLayer"
+    },
+    {
+      "module": "gis",
+      "handler": "SearchController#within",
+      "httpMethod": "POST",
+      "path": "/gis/search/within",
+      "preAuthorize": "@ss.hasPermi('gis:search:within')",
+      "permission": "gis:search:within"
+    },
+    {
+      "module": "gis",
+      "handler": "ThreeDLayerController#check",
+      "httpMethod": "GET",
+      "path": "/gis/3d/layers/{layerCode}/check",
+      "preAuthorize": "@ss.hasPermi('gis:layer:query')",
+      "permission": "gis:layer:query"
+    },
+    {
+      "module": "gis",
+      "handler": "ThreeDLayerController#floors",
+      "httpMethod": "GET",
+      "path": "/gis/3d/layers/{layerId}/floors",
+      "preAuthorize": "@ss.hasPermi('gis:layer:query')",
+      "permission": "gis:layer:query"
+    },
+    {
+      "module": "gis",
+      "handler": "ThreeDLayerController#list",
+      "httpMethod": "GET",
+      "path": "/gis/3d/layers",
+      "preAuthorize": "@ss.hasPermi('gis:layer:list')",
+      "permission": "gis:layer:list"
+    },
+    {
+      "module": "gis",
+      "handler": "ThreeDLayerController#registerMetadata",
+      "httpMethod": "PUT",
+      "path": "/gis/3d/layers/{layerId}/metadata",
+      "preAuthorize": "@ss.hasPermi('gis:layer:edit')",
+      "permission": "gis:layer:edit"
+    },
+    {
+      "module": "gis",
+      "handler": "UploadController#initChunk",
+      "httpMethod": "POST",
+      "path": "/gis/upload/chunk/init",
+      "preAuthorize": "@ss.hasPermi('gis:asset:upload')",
+      "permission": "gis:asset:upload"
+    },
+    {
+      "module": "gis",
+      "handler": "UploadController#mergeChunks",
+      "httpMethod": "POST",
+      "path": "/gis/upload/chunk/merge",
+      "preAuthorize": "@ss.hasPermi('gis:asset:upload')",
+      "permission": "gis:asset:upload"
+    },
+    {
+      "module": "gis",
+      "handler": "UploadController#uploadChunk",
+      "httpMethod": "POST",
+      "path": "/gis/upload/chunk",
+      "preAuthorize": "@ss.hasPermi('gis:asset:upload')",
+      "permission": "gis:asset:upload"
+    },
+    {
+      "module": "gis",
+      "handler": "UploadController#upload",
+      "httpMethod": "POST",
+      "path": "/gis/upload",
+      "preAuthorize": "@ss.hasPermi('gis:asset:upload')",
+      "permission": "gis:asset:upload"
+    }
+  ]
+}
