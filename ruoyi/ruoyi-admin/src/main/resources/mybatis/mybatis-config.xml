@@ -16,5 +16,16 @@ PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
         <!-- 使用驼峰命名法转换字段 -->
 		<!-- <setting name="mapUnderscoreToCamelCase" value="true"/> -->
 	</settings>
-	
+
+	<!--
+	  自定义类型处理器。
+
+	  UuidTypeHandler 解决 PG uuid 列 ↔ java.util.UUID 的映射：MyBatis 没有内置 UUID 处理器，
+	  XML 里 property 指向 UUID 字段时会在「解析期」抛 No typehandler found，整座应用起不来。
+	  集中注册一次，避免在每个 resultMap 上写 javaType + typeHandler（漏一处就启动失败）。
+	-->
+	<typeHandlers>
+		<typeHandler handler="com.ruoyi.gis.config.UuidTypeHandler" javaType="java.util.UUID"/>
+	</typeHandlers>
+
 </configuration>

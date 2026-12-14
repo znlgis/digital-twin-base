@@ -89,7 +89,7 @@
     <select id="selectMaxRoomNoByPrefix" resultType="java.lang.String">
         SELECT max(room_no)
         FROM emg.emg_room
-        WHERE room_no LIKE CONCAT(#{prefix}, '%')
+        WHERE room_no LIKE #{prefix} || '%'
     </select>
 
     <!--
@@ -111,7 +111,7 @@
           ON m.room_id = r.room_id AND m.user_id = #{userId} AND m.status = 'ACTIVE'
         WHERE r.deleted = false
         <if test="keyword != null and keyword != ''">
-            AND r.event_name ILIKE CONCAT('%', #{keyword}, '%')
+            AND r.event_name ILIKE '%' || #{keyword} || '%'
         </if>
         <if test="status != null and status != ''">
             AND (CASE WHEN r.status IN ('PENDING', 'OPEN') AND r.expire_at &lt;= now()
@@ -128,7 +128,7 @@
           ON m.room_id = r.room_id AND m.user_id = #{userId} AND m.status = 'ACTIVE'
         WHERE r.deleted = false
         <if test="keyword != null and keyword != ''">
-            AND r.event_name ILIKE CONCAT('%', #{keyword}, '%')
+            AND r.event_name ILIKE '%' || #{keyword} || '%'
         </if>
         <if test="status != null and status != ''">
             AND (CASE WHEN r.status IN ('PENDING', 'OPEN') AND r.expire_at &lt;= now()
