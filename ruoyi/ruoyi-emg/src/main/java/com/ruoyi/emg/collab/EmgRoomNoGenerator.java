@@ -6,6 +6,7 @@ import com.ruoyi.emg.domain.exception.EmgErrorCode;
 import com.ruoyi.emg.mapper.EmgRoomMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -56,8 +57,14 @@ public class EmgRoomNoGenerator {
      * <p>日期段必须是「运营日」而非 UTC 日：应急指挥按本地时间理解「今天」，
      * 用 UTC 会让晚上 8 点之后建的房间落到第二天，排障时对不上。</p>
      *
+     * <p><b>为什么必须标 @Autowired</b>：本类有两个构造器且没有无参构造器。
+     * Spring 在"多构造器且都没有注解"时只认无参构造器，找不到就抛
+     * {@code NoSuchMethodException: EmgRoomNoGenerator.<init>()}，整座应用起不来。
+     * 这个错在单测里看不见——测试直接 new，根本不经过容器。</p>
+     *
      * @param roomMapper 房间 Mapper
      */
+    @Autowired
     public EmgRoomNoGenerator(EmgRoomMapper roomMapper) {
         this(roomMapper, Clock.systemDefaultZone());
     }
