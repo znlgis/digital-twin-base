@@ -109,6 +109,18 @@ public class SecurityConfig
                     // 这里 permitAll 只是放行到 OpenApiInterceptor，
                     // 签名校验、接口授权、限流都在那里完成——不是不鉴权。
                     .requestMatchers("/open/v1/**").permitAll()
+                    // 协同标绘 WebSocket：/ws/emg/room/{roomNo}
+                    //
+                    // 与 /open/v1/** 同理，permitAll 只是「放行到更专门的拦截器」，
+                    // 不是不鉴权：鉴权在 EmgRoomHandshakeInterceptor 里完成——
+                    // 令牌（401/6101）→ 房间存在与状态（404/403）→ 成员身份（6007/6009），
+                    // 逐层拒绝，任一层不过就拒绝升级并回 X-Emg-Error-Code。
+                    //
+                    // 为什么不能靠 JWT Filter：浏览器 WebSocket API 不支持自定义请求头，
+                    // 令牌只能走查询参数，而平台的 JwtAuthenticationTokenFilter 只认
+                    // Authorization 头。不放行的话握手在 Security 层就被 401 拦掉，
+                    // 业务拦截器根本不会被调用（实测：handshake 返回 401 + /ws 路径）。
+                    .requestMatchers("/ws/**").permitAll()
                     // 除上面外的所有请求全部需要鉴权认证
                     .anyRequest().authenticated();
             })

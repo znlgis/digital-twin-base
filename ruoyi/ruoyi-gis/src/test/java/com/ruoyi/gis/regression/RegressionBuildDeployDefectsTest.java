@@ -127,16 +127,78 @@ class RegressionBuildDeployDefectsTest {
                 .as("proxy_pass 必须带尾斜杠以剥离 /api 前缀")
                 .contains("proxy_pass http://gis_app/;");
 
-        // 只检查生效配置行，忽略注释。
-        // 注释里会描述"错误写法长什么样"（这是有价值的文档），
-        // 直接 doesNotContain 会因为注释而误报——这个坑本测试刚踩过。
-        boolean hasUnstrippedProxyPass = routes.lines()
-                .map(String::trim)
-                .filter(line -> !line.startsWith("#"))
-                .anyMatch(line -> line.contains("proxy_pass http://gis_app;"));
-        assertThat(hasUnstrippedProxyPass)
-                .as("生效配置中不得出现无尾斜杠的 proxy_pass（会导致 /api 前缀不被剥离）")
-                .isFalse();
+        // 逐 location 断言，而不是全局"不得出现无尾斜杠"。
+        //
+        // 早先这里用的是全局否定断言：只要生效行里出现 proxy_pass http://gis_app;
+        // 就判失败。它默认了"所有反向代理都该剥掉前缀"，而这个假设是错的——
+        // 新增的 /ws/ 段必须<b>保留</b>路径（后端注册的就是 /ws/emg/room/{roomNo}），
+        // 写成带尾斜杠反而会把 /ws/ 也剥掉，握手全部 404。
+        //
+        // 全局否定断言的坏处正在这里：它拦住了正确写法。改成按 location 分别断言，
+        // 既能守住"该剥的必须剥"，也能守住"该留的必须留"。
+        //
+        // 注释里会描述"错误写法长什么样"（这是有价值的文档），所以断言只看生效行。
+        assertThat(blockOf(routes, "location /api/"))
+                .as("/api/ 必须剥前缀：应用侧路径是 /gis/health，不含 /api")
+                .contains("proxy_pass http://gis_app/;");
+        assertThat(blockOf(routes, "location /prod-api/"))
+                .as("/prod-api/ 必须剥前缀：管理端 baseURL 是 /prod-api，应用侧仍是 /gis/...")
+                .contains("proxy_pass http://gis_app/;");
+        assertThat(blockOf(routes, "location /api/open/"))
+                .as("/api/open/ 必须剥前缀：应用侧路径是 /open/v1/**")
+                .contains("proxy_pass http://gis_app/;");
+
+        // 反向守一条：WebSocket 段不能剥前缀。
+        String wsBlock = blockOf(routes, "location /ws/");
+        assertThat(wsBlock)
+                .as("WebSocket 段必须存在，否则 /ws/emg/... 落进 SPA 兜底、握手拿到 index.html")
+                .isNotEmpty();
+        assertThat(wsBlock)
+                .as("/ws/ 必须<b>保留</b>路径（无尾斜杠）：后端注册的端点是 /ws/emg/room/{roomNo}")
+                .contains("proxy_pass http://gis_app;");
+        assertThat(wsBlock)
+                .as("/ws/ 必须转发 Upgrade/Connection，否则无法从 HTTP 升级到 WebSocket")
+                .contains("Upgrade")
+                .contains("Connection");
+    }
+
+    /**
+     * 取出某个 location 块的文本（从 location 行到配对的花括号结束）。
+     *
+     * <p>按块断言而不是全局断言，是因为不同反向代理对前缀的处理要求相反：
+     * /api/ 要剥、/ws/ 要留。全局规则必然会误伤其中一方。</p>
+     *
+     * @param conf       nginx 配置全文
+     * @param locationLine location 起始行（如 {@code "location /ws/"}）
+     * @return 块文本；找不到时返回空串
+     */
+    private String blockOf(String conf, String locationLine) {
+        String[] lines = conf.split("\\R");
+        StringBuilder block = new StringBuilder();
+        boolean inside = false;
+        int depth = 0;
+        for (String line : lines) {
+            if (!inside) {
+                if (line.trim().startsWith(locationLine)) {
+                    inside = true;
+                    depth = 0;
+                } else {
+                    continue;
+                }
+            }
+            block.append(line).append('\n');
+            for (char c : line.toCharArray()) {
+                if (c == '{') {
+                    depth++;
+                } else if (c == '}') {
+                    depth--;
+                }
+            }
+            if (depth <= 0 && block.indexOf("{") >= 0) {
+                break;
+            }
+        }
+        return block.toString();
     }
 
     /* ------------------------ #17 冒烟误报（只判状态码） */
