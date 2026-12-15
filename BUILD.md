@@ -74,7 +74,19 @@ cd deploy && docker compose -f docker-compose.dev.yml up -d
 psql -h 127.0.0.1 -p 5432 -U gis -d gisbase -f sql/V1_0__init.sql
 
 # 后端（ruoyi-admin 主类，dev profile）
-mvn -pl ruoyi-admin -am spring-boot:run -Dspring-boot.run.profiles=dev
+# 注意：三个运行时路径有默认值，Windows 本机需显式设置，否则会落到盘根或 /data：
+#   RUOYI_PROFILE  上传根目录（默认 /home/ruoyi/uploadPath）
+#   LOG_PATH       日志目录（默认 /home/ruoyi/logs）
+#   GIS_DATA_ROOT  GIS 数据根目录（默认 /data）；worker 的 TaskDispatcher 还读取系统属性 -Dgis.data.root
+# 推荐用本地脚本启动（自动指向 D:\work\data\gis\web 下的 ruoyi\uploadPath、home\ruoyi\logs、data）：
+pwsh -File scripts/run-backend-local.ps1              # 前台
+pwsh -File scripts/run-backend-local.ps1 -Background  # 后台
+# 或在当前 shell 设置后自行启动：
+#   $env:RUOYI_PROFILE='D:\work\data\gis\web\ruoyi\uploadPath'
+#   $env:LOG_PATH='D:\work\data\gis\web\home\ruoyi\logs'
+#   $env:GIS_DATA_ROOT='D:\work\data\gis\web\data'
+#   mvn -pl ruoyi-admin -am spring-boot:run -Dspring-boot.run.profiles=dev `
+#       -Dspring-boot.run.jvmArguments="-Dgis.data.root=$env:GIS_DATA_ROOT"
 
 # 前端
 cd ruoyi-ui && npm install && npm run dev
