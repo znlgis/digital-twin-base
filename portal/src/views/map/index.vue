@@ -167,10 +167,45 @@ async function onMapReady(client) {
   embedClient.value = client || (mapRef.value && mapRef.value.getClient ? mapRef.value.getClient() : null)
   mapReady.value = true
   mapError.value = ''
+  await applyPendingMapCommand(embedClient.value)
   if (!stack.layers.value.length) {
     await reloadLayers()
   } else {
     await attachPending()
+  }
+}
+
+/**
+ * 消费检索页写入的一次性视图指令（portal-map-command）。
+ * 检索页与地图页是两个路由，iframe 在切换路由时会重建；地图就绪后执行并删除，
+ * 避免刷新同一标签页时反复回到检索结果位置。
+ */
+async function applyPendingMapCommand(client) {
+  if (!client || typeof client.setView !== 'function') return
+  let command = null
+  try {
+    const raw = sessionStorage.getItem('portal-map-command')
+    if (!raw) return
+    sessionStorage.removeItem('portal-map-command')
+    command = JSON.parse(raw)
+  } catch (e) {
+    return
+  }
+  if (!command || typeof command !== 'object') return
+  // 超过十分钟的旧指令不再执行，防止旧标签页恢复后误跳
+  if (command.ts && Date.now() - Number(command.ts) > 10 * 60 * 1000) return
+  try {
+    if (Array.isArray(command.center) && command.center.length === 2) {
+      await client.setView({ center: command.center, zoom: Number(command.zoom) || 15 })
+    } else if (Array.isArray(command.bbox) && command.bbox.length === 4) {
+      const [minLon, minLat, maxLon, maxLat] = command.bbox.map(Number)
+      const center = [(minLon + maxLon) / 2, (minLat + maxLat) / 2]
+      const span = Math.max(maxLon - minLon, maxLat - minLat)
+      const zoom = span > 0 ? Math.max(3, Math.min(18, Math.floor(Math.log2(360 / span)))) : 15
+      await client.setView({ center, zoom })
+    }
+  } catch (e) {
+    ElMessage.warning('视图定位失败：' + ((e && e.message) || '未知原因'))
   }
 }
 
