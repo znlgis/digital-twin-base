@@ -46,7 +46,9 @@ export function normalizeLayer(layer, dimension) {
     specType: LAYER_TYPE_MAP[layer.layerType] || (is3d ? '3d-tiles' : 'vector-tiles'),
     visible: false,
     loaded: false,
-    error: ''
+    error: '',
+    // 后端图层样式（JSON 字符串或对象）。未配置时由 GeoLibre 默认符号兜底。
+    styleJson: layer.styleJson ?? layer.style_json ?? null
   }
 }
 
@@ -67,6 +69,23 @@ export function buildSpec(item, url, beforeId) {
   const twoDSource = isTemplate
     ? { type: 'vector', tiles: [url], minzoom: 3, maxzoom: 18 }
     : { type: 'vector', url }
+  // MVT 的每个源图层都必须声明 source-layer，否则 GeoLibre 只建 source、
+  // 不建样式层（勾选后地图无任何变化）。模板/ TileJSON 两种地址都从
+  // /tilejson/public.<table>(.json 或 /{z}/{x}/{y}.pbf) 中取同名源图层。
+  let sourceLayers
+  if (item.specType === 'vector-tiles') {
+    const matched = String(url).match(/\/tilejson\/([^/?#]+?)(?:\.json)?(?:$|\/|[?#])/)
+    if (matched) sourceLayers = [decodeURIComponent(matched[1])]
+  }
+  let style = {}
+  if (item.styleJson) {
+    try {
+      const parsed = typeof item.styleJson === 'string' ? JSON.parse(item.styleJson) : item.styleJson
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) style = parsed
+    } catch (e) {
+      // 不阻断上图：样式配置损坏时退回默认符号
+    }
+  }
   const spec = {
     id: item.id,
     name: item.name,
@@ -76,7 +95,8 @@ export function buildSpec(item, url, beforeId) {
     source: item.specType === '3d-tiles'
       ? { type: '3d-tiles', url }
       : twoDSource,
-    metadata: { gisLayerId: item.layerId, dimension: item.dimension }
+    metadata: { gisLayerId: item.layerId, dimension: item.dimension, ...(sourceLayers ? { sourceLayers } : {}) },
+    ...(Object.keys(style).length ? { style } : {})
   }
   if (beforeId) {
     spec.beforeId = beforeId
@@ -193,7 +213,14 @@ export function useLayerStack({ getClient, getOrigin, onError = () => {} }) {
     }
     loading.value = [...loading.value, id]
     try {
-      await c.addLayer(buildSpec(item, url))
+      if (item.specType === '3d-tiles' && typeof c.addData === 'function') {
+        // 三维瓦片必须走 GeoLibre 的 addData 通道（内部由插件注册 3D Tiles 控制器），
+        // addLayer 只接受普通二维渲染层，传 type=3d-tiles 不会真正加载。
+        const ids = await c.addData(url, { fit: true })
+        item.remoteId = Array.isArray(ids) ? ids[0] : ids
+      } else {
+        await c.addLayer(buildSpec(item, url))
+      }
       item.loaded = true
       item.error = ''
       return true
@@ -220,7 +247,7 @@ export function useLayerStack({ getClient, getOrigin, onError = () => {} }) {
     const c = client()
     if (!c) return
     try {
-      await c.setLayerVisibility(id, visible)
+      await c.setLayerVisibility(item.remoteId || id, visible)
     } catch (e) {
       onError(e, item)
     }
